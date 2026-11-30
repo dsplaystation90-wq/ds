@@ -6,13 +6,27 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
       - name: Extract ZIP
-        run: |
-          unzip -o DS_GAME_RENTAL_SYSTEM_V1_source_READY.zip -d project
-          find project -type f
+        run: unzip -o DS_GAME_RENTAL_SYSTEM_V1_source_READY.zip -d project
 
-      - name: Build
-        run: echo "ZIP berhasil diekstrak"
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build APK
+        run: |
+          cd project/DS_GAME_RENTAL_SYSTEM_V1
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DS-Game-Rental-APK
+          path: project/DS_GAME_RENTAL_SYSTEM_V1/**/build/outputs/apk/**/*.apk
