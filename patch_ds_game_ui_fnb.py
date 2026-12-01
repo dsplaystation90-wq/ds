@@ -619,7 +619,7 @@ if __name__ == "__main__" and len(sys.argv) > 1:
     if "import java.net.NetworkInterface" not in _ts:
         _ts = _ts.replace("import android.text.format.Formatter", "import android.text.format.Formatter\nimport java.net.NetworkInterface\nimport java.net.Inet4Address", 1)
     _start = _ts.index("    private fun getIpAddress(): String {")
-    _end = _ts.index("\n    }", _start) + len("\n    }")
+    _end = _ts.index("\n}", _start)
     _new_ip = '''    private fun getIpAddress(): String {
         return try {
             val addresses = NetworkInterface.getNetworkInterfaces()?.toList()
