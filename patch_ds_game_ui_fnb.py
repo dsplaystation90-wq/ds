@@ -144,7 +144,7 @@ def rrep(old, new):
     global s
     if old not in s: raise SystemExit("Receipt patch target missing: " + old[:80])
     s = s.replace(old, new, 1)
-rrep("import android.app.Activity\\n", """import android.app.Activity
+rrep("import android.app.Activity\n", """import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothSocket
 import android.content.Intent
@@ -152,12 +152,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 """)
-rrep("import java.net.HttpURLConnection\\n", """import java.io.OutputStream
+rrep("import java.net.HttpURLConnection\n", """import java.io.OutputStream
 import java.nio.charset.Charset
 import java.util.UUID
 import java.net.HttpURLConnection
 """)
-rrep('    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);ensureDefaults();showLogin()}\\n',
+rrep('    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);ensureDefaults();showLogin()}\n',
 '''    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);ensureDefaults();showLogin()}
 
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
