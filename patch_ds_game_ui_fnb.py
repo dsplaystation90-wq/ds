@@ -692,3 +692,30 @@ if __name__ == "__main__" and len(sys.argv) > 1:
                 (if(activeConsole.isBlank()) "" else activeConsole+"\\n")+"SISA WAKTU %02d:%02d:%02d".format(sec/3600,(sec/60)%60,sec%60)
             }''',1)
     _tv.write_text(_ts, encoding="utf-8")
+
+
+# --- Build correction: restore consistent duration field and declare image target ---
+if __name__ == "__main__" and len(sys.argv) > 1:
+    import re as _re
+    from pathlib import Path as _Path
+    _root_fix = _Path(sys.argv[1])
+    _remote_fix = _root_fix / "remote/src/main/java/id/dsgame/remote/MainActivity.kt"
+    _src_fix = _remote_fix.read_text(encoding="utf-8")
+    _src_fix = _src_fix.replace(
+        'val hours=field("Durasi JAM","1",true);val minutePart=field("Durasi MENIT","0",true);val msg=field("Pesan bawah layar")',
+        'val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan bawah layar")')
+    _src_fix = _src_fix.replace(
+        'hours.setText(hour.toString());minutePart.setText("0")',
+        'min.setText((hour*60).toString())')
+    _src_fix = _src_fix.replace(
+        'box.addView(label("Atur durasi lebih detail:",12f,muted));box.addView(hours);box.addView(minutePart);box.addView(msg)',
+        'box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min);box.addView(msg)')
+    _src_fix = _src_fix.replace(
+        'val duration=(hours.text.toString().toIntOrNull()?:0)*60+(minutePart.text.toString().toIntOrNull()?:0)',
+        'val duration=min.text.toString().toIntOrNull()?:0')
+    if "pendingImageTvIndex" in _src_fix and "private var pendingImageTvIndex" not in _src_fix:
+        _src_fix = _re.sub(
+            r'(class\s+MainActivity[^{]*\{)',
+            r'\1\n    private var pendingImageTvIndex: Int = -1',
+            _src_fix, count=1)
+    _remote_fix.write_text(_src_fix, encoding="utf-8")
