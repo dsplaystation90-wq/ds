@@ -751,3 +751,41 @@ if __name__ == "__main__" and len(sys.argv) > 1:
             print("TV launcher category already present or MAIN/LAUNCHER filter not found")
     else:
         raise SystemExit("tvserver AndroidManifest.xml not found")
+
+
+# --- Install the DS BILING logo as the launcher icon for HP and Android TV ---
+if __name__ == "__main__" and len(sys.argv) > 1:
+    import base64 as _b64_icon
+    import re as _re_icon
+    from pathlib import Path as _Path_icon
+    _root_icon = _Path_icon(sys.argv[1])
+    _asset_icon = _Path_icon(__file__).parent / "assets/ds_biling_icon.png.b64"
+    if not _asset_icon.exists():
+        raise SystemExit("DS BILING icon asset not found: " + str(_asset_icon))
+    _icon_bytes = _b64_icon.b64decode(_asset_icon.read_text(encoding="ascii").strip())
+    _modules_icon = ["remote", "tvserver"]
+    for _module_icon in _modules_icon:
+        _res_icon = _root_icon / _module_icon / "src/main/res"
+        if not _res_icon.exists():
+            raise SystemExit("Android resources folder not found: " + str(_res_icon))
+        for _density_icon, _size_icon in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
+            _dir_icon = _res_icon / _density_icon
+            _dir_icon.mkdir(parents=True, exist_ok=True)
+            # CI uses Pillow to resize the original 512px logo to each launcher density.
+            from PIL import Image as _Image_icon
+            import io as _io_icon
+            _im_icon = _Image_icon.open(_io_icon.BytesIO(_icon_bytes)).convert("RGBA").resize((_size_icon, _size_icon), _Image_icon.Resampling.LANCZOS)
+            _im_icon.save(_dir_icon / "ic_launcher.png", format="PNG", optimize=True)
+        _manifest_icon = _root_icon / _module_icon / "src/main/AndroidManifest.xml"
+        if not _manifest_icon.exists():
+            _manifest_icon = next((_root_icon / _module_icon).rglob("AndroidManifest.xml"), None)
+        if _manifest_icon is None or not _manifest_icon.exists():
+            raise SystemExit("AndroidManifest.xml not found for " + _module_icon)
+        _manifest_text_icon = _manifest_icon.read_text(encoding="utf-8")
+        if 'android:icon="@mipmap/ic_launcher"' not in _manifest_text_icon:
+            if re.search(r'<application\\b', _manifest_text_icon):
+                _manifest_text_icon = re.sub(r'<application\\b', '<application android:icon="@mipmap/ic_launcher"', _manifest_text_icon, count=1)
+            else:
+                raise SystemExit("application tag not found in " + str(_manifest_icon))
+        _manifest_icon.write_text(_manifest_text_icon, encoding="utf-8")
+        print("Installed DS BILING launcher icon for " + _module_icon)
