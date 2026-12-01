@@ -390,3 +390,17 @@ r2('''val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Renta
 '''val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola Unit PS & Tarif LOS","Kelola TV","Pesan Sambutan TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")''')
 u=u.replace('    private fun backupInfo(){',"    private fun welcomeSettings(){\n        val enabled=CheckBox(this).apply{text=\"Tampilkan pesan saat tombol MULAI ditekan\";setTextColor(white);isChecked=prefs.getBoolean(\"tv_welcome_enabled\",true)}\n        val message=field(\"Pesan sambutan di TV\",prefs.getString(\"tv_welcome_message\",\"SELAMAT BERMAIN DI DS GAME\")?:\"\")\n        val box=dialogColumn();box.addView(enabled);gap(box,8);box.addView(message)\n        box.addView(label(\"Pesan dikirim ke tampilan TV melalui fitur pesan yang sudah tersedia.\",11f,muted))\n        AlertDialog.Builder(this).setTitle(\"Pesan Sambutan TV\").setView(box).setPositiveButton(\"Simpan\"){_,_->prefs.edit().putBoolean(\"tv_welcome_enabled\",enabled.isChecked).putString(\"tv_welcome_message\",message.text.toString()).apply();Toast.makeText(this,\"Pesan sambutan disimpan\",Toast.LENGTH_SHORT).show()}.setNegativeButton(\"Batal\",null).show()\n    }\n"+'    private fun backupInfo(){',1)
 remote.write_text(u)
+
+# Session billing ledger
+
+r2('''val line=listOf(now.toString(),date,time,tv,minutes.toString(),amount.toString(),user,(unit?.name?:"PS umum").replace("|","/"),rate.toString()).joinToString("|")''',
+'''val line=listOf(now.toString(),date,time,tv,minutes.toString(),amount.toString(),user,(unit?.name?:"PS umum").replace("|","/"),rate.toString()).joinToString("|")
+        val receiptRows=(prefs.getString("ps_receipt_rows","")?:"").lines().filter{it.isNotBlank()}.toMutableList()
+        receiptRows.add(listOf(now.toString(),tv.replace("|","/"),(unit?.name?:"PS umum").replace("|","/"),minutes.toString(),rate.toString(),amount.toString()).joinToString("|"))
+        prefs.edit().putString("ps_receipt_rows",receiptRows.joinToString("\\n")).apply()''')
+r2('''val sale=FnbSale(System.currentTimeMillis(),p.name,q,p.price,user,tv?:"Kasir",shift)''',
+'''val saleTime=System.currentTimeMillis()
+                if(tv!=null && prefs.getLong("bill_started_"+tv,0L)==0L)prefs.edit().putLong("bill_started_"+tv,saleTime).apply()
+                val sale=FnbSale(saleTime,p.name,q,p.price,user,tv?:"Kasir",shift)''')
+
+remote.write_text(u)
