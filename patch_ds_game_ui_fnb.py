@@ -425,3 +425,24 @@ r2('''            row.addView(info)
             actions.addView(btn("Cetak Tagihan",blue){showReceiptEditor(buildCombinedReceipt(tvName))})
             row.addView(actions);c.addView(row);content.addView(c);gap(content,7)''')
 remote.write_text(u)
+
+# Session start timestamps and TV welcome message
+
+r2('''val chosen=availableUnits[which];recordPsSession(names().getOrElse(i){"TV"},duration,chosen);send("/start?minutes="+duration)''',
+'''val chosen=availableUnits[which];val tvName=names().getOrElse(i){"TV"}
+        prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis()).apply()
+        recordPsSession(tvName,duration,chosen);send("/start?minutes="+duration)
+        val welcome=prefs.getString("tv_welcome_message","SELAMAT BERMAIN DI DS GAME")?:""
+        if(prefs.getBoolean("tv_welcome_enabled",true)&&welcome.isNotBlank())send("/text?text="+URLEncoder.encode(welcome,"UTF-8"))''')
+r2('''}else{recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/start?minutes="+duration)}''',
+'''}else{val tvName=names().getOrElse(i){"TV"};prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis()).apply()
+        recordPsSession(tvName,duration,selectedUnit);send("/start?minutes="+duration)
+        val welcome=prefs.getString("tv_welcome_message","SELAMAT BERMAIN DI DS GAME")?:""
+        if(prefs.getBoolean("tv_welcome_enabled",true)&&welcome.isNotBlank())send("/text?text="+URLEncoder.encode(welcome,"UTF-8"))}''')
+r2('''else{prefs.edit().putLong(key,System.currentTimeMillis()).apply();Toast.makeText(this,"Paket LOS dimulai",Toast.LENGTH_SHORT).show()}''',
+'''else{val now=System.currentTimeMillis();val tvName=names().getOrElse(i){"TV"};prefs.edit().putLong(key,now).putLong("bill_started_"+tvName,now).apply();Toast.makeText(this,"Paket LOS dimulai",Toast.LENGTH_SHORT).show()}''')
+r2('''val sale=FnbSale(System.currentTimeMillis(),p.name,q,p.price,user,tv?:"Kasir",shift)''',
+'''val saleTime=System.currentTimeMillis()
+                if(tv!=null && prefs.getLong("bill_started_"+tv,0L)==0L)prefs.edit().putLong("bill_started_"+tv,saleTime).apply()
+                val sale=FnbSale(saleTime,p.name,q,p.price,user,tv?:"Kasir",shift)''')
+remote.write_text(u)
