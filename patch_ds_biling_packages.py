@@ -80,6 +80,9 @@ s = s.replace("unit.rate", "unit.losRate").replace("it.rate", "it.losRate")
 # The assignment editor presents both independent price types explicitly.
 s = s.replace('text=unit.name+" • Rp"+rupiah(unit.losRate)+"/menit"',
               'text=unit.name+" • Rp"+rupiah(unit.hourlyRate)+"/jam • LOS Rp"+rupiah(unit.losRate)+"/menit"')
+# Avoid overloaded sumOf inference in employee report totals.
+s = s.replace('it.value.sumOf{row->row.amount}', 'it.value.fold(0){total,row->total+row.amount}')
+s = s.replace('it.value.sumOf{row->row.qty*row.unitPrice}', 'it.value.fold(0){total,row->total+row.qty*row.unitPrice}')
 # Hourly receipts record the hourly package price, while LOS receipts record per-minute price.
 s = s.replace('val rate=unit?.losRate ?: prefs.getInt("rental_minute",500)',
               'val rate=if(packageLabel=="Paket Per Jam") unit?.hourlyRate ?: 0 else unit?.losRate ?: prefs.getInt("rental_minute",500)')
