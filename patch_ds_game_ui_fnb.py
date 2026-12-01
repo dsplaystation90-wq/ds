@@ -245,7 +245,7 @@ extra = r'''    private fun printSettings(){
             out.write(byteArrayOf(0x1B,0x61,0x00))
             // Thermal printers often cannot render UTF-8; send clean ASCII using the standard PC437 page.
             out.write(byteArrayOf(0x1B,0x74,0x00))
-            val cleaned=text.map{ch->if(ch.code in 32..126 || ch=='\\n' || ch=='\\r' || ch=='\\t') ch else ' '}.joinToString("")
+            val cleaned=text.map{ch->if(ch.code in 32..126 || ch=='\n' || ch=='\r' || ch=='\t') ch else ' '}.joinToString("")
                 .replace(Regex("[ \\t]+")," ")
             out.write(cleaned.toByteArray(Charset.forName("US-ASCII")))
             out.write(byteArrayOf(0x0A,0x0A,0x0A,0x1D,0x56,0x00));out.flush()
