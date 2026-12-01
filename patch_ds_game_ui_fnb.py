@@ -435,3 +435,17 @@ r2('''else{prefs.edit().putLong(key,System.currentTimeMillis()).apply();Toast.ma
 '''else{val now=System.currentTimeMillis();val tvName=names().getOrElse(i){"TV"};prefs.edit().putLong(key,now).putLong("bill_started_"+tvName,now).apply();Toast.makeText(this,"Paket LOS dimulai",Toast.LENGTH_SHORT).show()}''')
 
 remote.write_text(u)
+
+# Kotlin syntax correction and TV welcome overlay on start
+
+u=remote.read_text()
+u=u.replace('private fun receiptPsRows():List<List<String>>=', 'private fun receiptPsRows():List<List<String>> =')
+u=u.replace('recordPsSession(tvName,duration,chosen);send("/start?minutes=$duration")',
+'''recordPsSession(tvName,duration,chosen);send("/start?minutes=$duration")
+        val welcome=prefs.getString("tv_welcome_message","SELAMAT BERMAIN DI DS GAME")?:""
+        if(prefs.getBoolean("tv_welcome_enabled",true)&&welcome.isNotBlank())send("/text?text="+URLEncoder.encode(welcome,"UTF-8"))''')
+u=u.replace('recordPsSession(tvName,duration,selectedUnit);send("/start?minutes=$duration")',
+'''recordPsSession(tvName,duration,selectedUnit);send("/start?minutes=$duration")
+        val welcome=prefs.getString("tv_welcome_message","SELAMAT BERMAIN DI DS GAME")?:""
+        if(prefs.getBoolean("tv_welcome_enabled",true)&&welcome.isNotBlank())send("/text?text="+URLEncoder.encode(welcome,"UTF-8"))''')
+remote.write_text(u)
