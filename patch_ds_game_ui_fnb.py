@@ -523,7 +523,7 @@ object DsBilingLicense {{
             raise RuntimeError(f"MainActivity tidak ditemukan: {main}")
         text = main.read_text(encoding="utf-8")
         if "DsBilingLicense.requireActivation" not in text:
-            pattern = r'(override\s+fun\s+onCreate\s*\(\s*savedInstanceState\s*:\s*Bundle\?\s*\)\s*\{\s*super\.onCreate\(savedInstanceState\)\s*)'
+            pattern = r'(override\s+fun\s+onCreate\s*\(\s*savedInstanceState\s*:\s*Bundle\?\s*\)\s*\{\s*super\.onCreate\(savedInstanceState\)\s*;?\s*)'
             replacement = r'\1\n        if (!DsBilingLicense.requireActivation(this, "' + kind + r'")) return\n'
             text, count = re.subn(pattern, replacement, text, count=1)
             if count != 1:
