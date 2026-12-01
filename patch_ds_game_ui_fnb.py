@@ -532,3 +532,96 @@ if __name__ == "__main__" and len(sys.argv) > 1:
     _ts = _ts[:_start] + _new_ip + _ts[_end:]
     _tv.write_text(_ts, encoding="utf-8")
 
+
+
+# --- DS BILING timer visibility, console label, sleep and message controls ---
+if __name__ == "__main__" and len(sys.argv) > 1:
+    _root = Path(sys.argv[1])
+    _remote = _root / "remote/src/main/java/id/dsgame/remote/MainActivity.kt"
+    _tv = _root / "tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt"
+    _rs = _remote.read_text(encoding="utf-8")
+
+    def _r(old, new, count=1):
+        global _rs
+        if old not in _rs:
+            raise SystemExit("DS BILING timer/UI patch target missing: " + old[:100].replace("\n", " "))
+        _rs = _rs.replace(old, new, count)
+
+    _r('val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan bawah layar")',
+       'val hours=field("Durasi JAM","1",true);val minutePart=field("Durasi MENIT","0",true);val msg=field("Pesan bawah layar")')
+    _r('min.setText((hour*60).toString())', 'hours.setText(hour.toString());minutePart.setText("0")')
+    _r('box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min);box.addView(msg)',
+       'box.addView(label("Atur durasi lebih detail:",12f,cyan,true));box.addView(hours);box.addView(minutePart);box.addView(msg)')
+    _r('val duration=min.text.toString().toIntOrNull()?:0',
+       'val duration=(hours.text.toString().toIntOrNull()?:0)*60+(minutePart.text.toString().toIntOrNull()?:0)', 2)
+
+    _r('recordPsSession(names().getOrElse(i){"TV"},duration,chosen);send("/start?minutes=$duration")',
+       'val tvName=names().getOrElse(i){"TV"};recordPsSession(tvName,duration,chosen);send("/start?minutes=$duration&ps="+URLEncoder.encode(chosen.name,"UTF-8"))')
+    _r('recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/start?minutes=$duration")',
+       'val tvName=names().getOrElse(i){"TV"};recordPsSession(tvName,duration,selectedUnit);send("/start?minutes=$duration&ps="+URLEncoder.encode(selectedUnit?.name?:"PS umum","UTF-8"))')
+
+    _r('"Kirim pesan" to {send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))})',
+       '"Kirim pesan" to {send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))},"Hapus pesan TV" to {send("/clear")},"Sleep / Layar Hitam" to {send("/sleep")},"Bangunkan TV" to {send("/wake")})')
+
+    _r('title("Dashboard TV","Status perangkat dan kontrol rental")',
+       'title("Dashboard TV","Status perangkat, unit PS, dan kontrol rental")\n        content.addView(label("PETUGAS AKTIF: $user",13f,cyan,true))')
+    _r('info.addView(label(n,16f,white,true));val connection=',
+       'info.addView(label(n,16f,white,true));info.addView(label("PS: "+(assignedUnits(i).joinToString(", "){it.name}.ifBlank{"Belum dipilih"}),12f,cyan,true));val connection=')
+
+    _tv_s = _tv.read_text(encoding="utf-8")
+    def _t(old, new, count=1):
+        global _tv_s
+        if old not in _tv_s:
+            raise SystemExit("DS BILING TV timer patch target missing: " + old[:100].replace("\n", " "))
+        _tv_s = _tv_s.replace(old, new, count)
+
+    _t('@Volatile private var message = ""',
+       '@Volatile private var message = ""\n    @Volatile private var activeConsole = ""\n    @Volatile private var sleepMode = false')
+    _t('endAt = System.currentTimeMillis() + mins.coerceIn(1, 1440) * 60000L',
+       'endAt = System.currentTimeMillis() + mins.coerceIn(1, 1440) * 60000L\n                                        activeConsole = java.net.URLDecoder.decode(path.substringAfter("ps=", "").substringBefore("&"), "UTF-8")\n                                        sleepMode = false')
+    _t('path == "/wake" || path == "/unlock" -> { black = false }',
+       'path == "/wake" || path == "/unlock" -> { black = false; sleepMode = false }\n                                    path == "/sleep" -> { sleepMode = true }\n                                    path == "/clear" -> { message = "" }')
+    _t('path == "/stop" -> { endAt = 0L; pausedRemaining = 0L; lossMode = false; lossStart = 0L; black = false; message = "" }',
+       'path == "/stop" -> { endAt = 0L; pausedRemaining = 0L; lossMode = false; lossStart = 0L; black = false; sleepMode = false; message = ""; activeConsole = "" }')
+    _t('val shouldShow = black || lossMode || (endAt > 0 && (showRemaining || remaining <= 5 * 60 * 1000L)) || message.isNotBlank()',
+       'val shouldShow = sleepMode || black || lossMode || endAt > 0 || pausedRemaining > 0L || message.isNotBlank()')
+    _t('''        val text = when {
+            black -> "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR"
+            message.isNotBlank() -> message
+            lossMode -> { val sec = (lossElapsed / 1000).coerceAtLeast(0); "PAKET LOSS\\nDURASI  %02d:%02d:%02d".format(sec / 3600, (sec / 60) % 60, sec % 60) }
+            else -> {
+                val sec = (remaining / 1000).coerceAtLeast(0)
+                "SISA WAKTU  %02d:%02d".format(sec / 60, sec % 60)
+            }
+        }''',
+       '''        val text = when {
+            sleepMode -> ""
+            black -> "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR"
+            message.isNotBlank() -> message
+            lossMode -> { val sec = (lossElapsed / 1000).coerceAtLeast(0); "PAKET LOS\\nDURASI  %02d:%02d:%02d".format(sec / 3600, (sec / 60) % 60, sec % 60) }
+            pausedRemaining > 0L -> {
+                val sec = (pausedRemaining / 1000).coerceAtLeast(0)
+                (if(activeConsole.isBlank()) "" else activeConsole + "\\n") + "TIMER DIJEDA\\nSISA %02d:%02d:%02d".format(sec / 3600, (sec / 60) % 60, sec % 60)
+            }
+            else -> {
+                val sec = (remaining / 1000).coerceAtLeast(0)
+                (if(activeConsole.isBlank()) "" else activeConsole + "\\n") + "SISA WAKTU  %02d:%02d:%02d".format(sec / 3600, (sec / 60) % 60, sec % 60)
+            }
+        }''')
+    _t('''            val v = overlay as? TextView ?: TextView(this).also {
+                it.setTextColor(Color.WHITE); it.textSize = 24f; it.typeface = Typeface.DEFAULT_BOLD; it.setShadowLayer(3f, 0f, 2f, Color.BLACK); it.gravity = Gravity.CENTER
+                it.setPadding(24, 16, 24, 16)''',
+       '''            val v = overlay as? TextView ?: TextView(this).also {
+                it.setTextColor(Color.WHITE); it.textSize = 30f; it.typeface = Typeface.DEFAULT_BOLD; it.setShadowLayer(3f, 0f, 2f, Color.BLACK); it.gravity = Gravity.CENTER
+                it.setPadding(24, 16, 24, 16)''')
+    _t('''            v.text = text
+            try { wm?.updateViewLayout(v, params) } catch (_: Exception) {}''',
+       '''            v.text = text
+            v.setBackgroundColor(if (sleepMode) Color.BLACK else Color.TRANSPARENT)
+            try { wm?.updateViewLayout(v, params) } catch (_: Exception) {}''')
+    # Make the overlay cover the TV screen so Sleep is a true black screen.
+    _t('''WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,''',
+       '''WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,''')
+
+    _remote.write_text(_rs, encoding="utf-8")
+    _tv.write_text(_tv_s, encoding="utf-8")
