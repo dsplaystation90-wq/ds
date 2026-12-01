@@ -479,7 +479,7 @@ import java.security.spec.X509EncodedKeySpec
 object DsBilingLicense {{
     private const val PUBLIC_KEY = """{key}"""
     fun deviceId(a: Activity): String = Settings.Secure.getString(a.contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown-device"
-    fun verify(token: String, device: String, kind: String): Boolean = try {{
+    fun verify(token: String, device: String, kind: String): Boolean {{\n        return try {{
         val p = token.trim().split(".")
         if (p.size != 2) return false
         val payload = Base64.decode(p[0], Base64.DEFAULT)
