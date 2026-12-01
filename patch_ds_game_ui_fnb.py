@@ -355,3 +355,14 @@ remote.write_text(u)
 r2('recordPsSession(names().getOrElse(i){"TV"},duration);send("/start?minutes=$duration")',
    'recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/start?minutes=$duration")')
 remote.write_text(u)
+
+
+# Prompt cashier to choose which console on a shared TV is being rented.
+r2('recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/start?minutes=$duration")',
+'''if(availableUnits.size>1){
+    val options=availableUnits.map{it.name+" • Rp"+rupiah(it.rate)+"/menit"}.toTypedArray()
+    AlertDialog.Builder(this).setTitle("Pilih Unit PS").setItems(options){_,which->
+        val chosen=availableUnits[which];recordPsSession(names().getOrElse(i){"TV"},duration,chosen);send("/start?minutes=$duration")
+    }.show()
+}else{recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/start?minutes=$duration")}''')
+remote.write_text(u)
