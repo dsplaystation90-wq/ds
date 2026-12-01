@@ -433,8 +433,5 @@ r2('''}else{recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit)'''
 ''' }else{val tvName=names().getOrElse(i){"TV"};prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis()).apply();recordPsSession(tvName,duration,selectedUnit)''')
 r2('''else{prefs.edit().putLong(key,System.currentTimeMillis()).apply();Toast.makeText(this,"Paket LOS dimulai",Toast.LENGTH_SHORT).show()}''',
 '''else{val now=System.currentTimeMillis();val tvName=names().getOrElse(i){"TV"};prefs.edit().putLong(key,now).putLong("bill_started_"+tvName,now).apply();Toast.makeText(this,"Paket LOS dimulai",Toast.LENGTH_SHORT).show()}''')
-r2('''val sale=FnbSale(System.currentTimeMillis(),p.name,q,p.price,user,tv?:"Kasir",shift)''',
-'''val saleTime=System.currentTimeMillis()
-                if(tv!=null && prefs.getLong("bill_started_"+tv,0L)==0L)prefs.edit().putLong("bill_started_"+tv,saleTime).apply()
-                val sale=FnbSale(saleTime,p.name,q,p.price,user,tv?:"Kasir",shift)''')
+
 remote.write_text(u)
