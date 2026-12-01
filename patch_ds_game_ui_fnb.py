@@ -26,7 +26,7 @@ rep('    private fun field(hintText:String,value:String="",numeric:Boolean=false
     private fun fnbSales():MutableList<FnbSale> = prefs.getString("fnb_sales","")!!.lines().filter{it.isNotBlank()}.mapNotNull{line->
         val a=line.split("|");if(a.size==7) FnbSale(a[0].toLongOrNull()?:0L,a[1],a[2].toIntOrNull()?:0,a[3].toIntOrNull()?:0,a[4],a[5],a[6].toLongOrNull()?:0L) else null
     }.toMutableList()
-    private fun saveFnbSales(rows:List<FnbSale>){prefs.edit().putString("fnb_sales",rows.joinToString("\\n"){listOf(it.id,it.product.replace("|","/"),it.qty,it.unitPrice,it.employee.replace("|","/"),it.tv.replace("|","/"),it.shiftId).joinToString("|")}).apply()}
+    private fun saveFnbSales(rows:List<FnbSale>){prefs.edit().putString("fnb_sales",rows.joinToString("\n"){listOf(it.id,it.product.replace("|","/"),it.qty,it.unitPrice,it.employee.replace("|","/"),it.tv.replace("|","/"),it.shiftId).joinToString("|")}).apply()}
     private fun updateShiftCounters(productName:String, qtyDelta:Int, revenueDelta:Int){
         val index=products().indexOfFirst{it.name==productName}
         if(index>=0){prefs.edit().putInt("sales_$index",(prefs.getInt("sales_$index",0)+qtyDelta).coerceAtLeast(0)).putInt("revenue_$index",(prefs.getInt("revenue_$index",0)+revenueDelta).coerceAtLeast(0)).apply()}
@@ -191,7 +191,7 @@ extra = r'''    private fun printSettings(){
         content.addView(btn("Pilih Printer Bluetooth",blue){choosePrinter()})
         val mac=prefs.getString("receipt_printer_mac","") ?: ""
         content.addView(label(if(mac.isBlank())"Printer belum dipilih" else "Printer tersimpan: $mac",12f,muted))
-        content.addView(btn("Cetak Tes Printer",green){showReceiptEditor("DS GAME\\nTES CETAK PRINTER\\nBluetooth 58 mm\\n\\nTerima kasih")})
+        content.addView(btn("Cetak Tes Printer",green){showReceiptEditor("DS GAME\nTES CETAK PRINTER\nBluetooth 58 mm\n\nTerima kasih")})
         content.addView(btn("Pilih / Ganti Logo Struk",purple){
             val intent=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="image/*";addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)}
             startActivityForResult(intent,580)
@@ -216,7 +216,7 @@ extra = r'''    private fun printSettings(){
         if(adapter==null||!adapter.isEnabled){Toast.makeText(this,"Aktifkan Bluetooth terlebih dahulu",Toast.LENGTH_LONG).show();return}
         val devices=try{adapter.bondedDevices?.toList()?.sortedBy{it.name ?: it.address} ?: emptyList()}catch(e:SecurityException){emptyList()}
         if(devices.isEmpty()){AlertDialog.Builder(this).setTitle("Belum ada perangkat terpasang").setMessage("Pasangkan VSC TM-58UB melalui Pengaturan Bluetooth Android, lalu kembali.").setPositiveButton("Buka Bluetooth"){_,_->startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))}.setNegativeButton("Tutup",null).show();return}
-        val labels=devices.map{"${it.name ?: "Printer Bluetooth"}\\n${it.address}"}.toTypedArray()
+        val labels=devices.map{"${it.name ?: "Printer Bluetooth"}\n${it.address}"}.toTypedArray()
         AlertDialog.Builder(this).setTitle("Pilih Printer Thermal").setItems(labels){_,which->val d=devices[which];prefs.edit().putString("receipt_printer_mac",d.address).apply();Toast.makeText(this,"Printer dipilih: ${d.name ?: d.address}",Toast.LENGTH_SHORT).show()}.setNegativeButton("Batal",null).show()
     }
     private fun buildFnbReceipt(sale:FnbSale):String{
@@ -261,7 +261,7 @@ s=s.replace(marker, extra + marker, 1)
 remote.write_text(s)
 m=manifest.read_text()
 if "android.permission.BLUETOOTH" not in m:
-    m=m.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>')
+    m=m.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>')
 manifest.write_text(m)
 # PS console catalog and per-TV unit pricing
 u=remote.read_text()
@@ -273,16 +273,16 @@ r2('    private data class PsSale(val timestamp:Long,val date:String,val time:St
 '''    private data class PsSale(val timestamp:Long,val date:String,val time:String,val tv:String,val minutes:Int,val amount:Int,val employee:String,val psUnit:String="PS umum",val rate:Int=0)
     private data class PsUnit(val id:String,val name:String,val rate:Int)
     private fun psUnits():MutableList<PsUnit> = prefs.getString("ps_units","")!!.lines().filter{it.isNotBlank()}.mapNotNull{val a=it.split("|");if(a.size>=3)PsUnit(a[0],a[1],a[2].toIntOrNull()?:0)else null}.toMutableList()
-    private fun savePsUnits(rows:List<PsUnit>){prefs.edit().putString("ps_units",rows.joinToString("\\\\n"){it.id+"|"+it.name.replace("|","/")+"|"+it.rate}).apply()}
+    private fun savePsUnits(rows:List<PsUnit>){prefs.edit().putString("ps_units",rows.joinToString("\\\n"){it.id+"|"+it.name.replace("|","/")+"|"+it.rate}).apply()}
     private fun tvUnitAssignments():MutableList<String> = prefs.getString("tv_ps_units","")!!.lines().toMutableList()
     private fun assignedUnits(i:Int):List<PsUnit>{val ids=tvUnitAssignments().getOrElse(i){""}.split(",").filter{it.isNotBlank()}.toSet();return psUnits().filter{it.id in ids}}
     private fun tvOffline(i:Int)=prefs.getString("tv_modes","")!!.lines().getOrElse(i){"ONLINE"}=="OFFLINE"
-    private fun saveTvMode(i:Int,offline:Boolean){val old=prefs.getString("tv_modes","")!!.lines();val rows=names().indices.map{idx->if(idx==i){if(offline)"OFFLINE" else "ONLINE"}else old.getOrElse(idx){"ONLINE"}};prefs.edit().putString("tv_modes",rows.joinToString("\\\\n")).apply()}
-    private fun saveTvAssignments(i:Int,ids:Set<String>){val old=tvUnitAssignments();val rows=names().indices.map{idx->if(idx==i)ids.joinToString(",")else old.getOrElse(idx){""}};prefs.edit().putString("tv_ps_units",rows.joinToString("\\\\n")).apply()}
+    private fun saveTvMode(i:Int,offline:Boolean){val old=prefs.getString("tv_modes","")!!.lines();val rows=names().indices.map{idx->if(idx==i){if(offline)"OFFLINE" else "ONLINE"}else old.getOrElse(idx){"ONLINE"}};prefs.edit().putString("tv_modes",rows.joinToString("\\\n")).apply()}
+    private fun saveTvAssignments(i:Int,ids:Set<String>){val old=tvUnitAssignments();val rows=names().indices.map{idx->if(idx==i)ids.joinToString(",")else old.getOrElse(idx){""}};prefs.edit().putString("tv_ps_units",rows.joinToString("\\\n")).apply()}
 ''')
 r2('''        if (!prefs.contains("names")) saveTvs(listOf("TV 01"),listOf(""),listOf("8765"),listOf("60"))
 ''','''        if (!prefs.contains("names")) saveTvs(listOf("TV 01"),listOf(""),listOf("8765"),listOf("60"))
-        if (!prefs.contains("ps_units")) prefs.edit().putString("ps_units","PS3-1|PS3 Unit 1|100\\\\nPS4-1|PS4 Unit 1|150\\\\nPS5-1|PS5 Unit 1|200").apply()
+        if (!prefs.contains("ps_units")) prefs.edit().putString("ps_units","PS3-1|PS3 Unit 1|100\\\nPS4-1|PS4 Unit 1|150\\\nPS5-1|PS5 Unit 1|200").apply()
 ''')
 r2('''    private fun recordPsSession(tv:String, minutes:Int) {
         val rate=prefs.getInt("rental_minute",500)
@@ -397,7 +397,7 @@ r2('''val line=listOf(now.toString(),date,time,tv,minutes.toString(),amount.toSt
 '''val line=listOf(now.toString(),date,time,tv,minutes.toString(),amount.toString(),user,(unit?.name?:"PS umum").replace("|","/"),rate.toString()).joinToString("|")
         val receiptRows=(prefs.getString("ps_receipt_rows","")?:"").lines().filter{it.isNotBlank()}.toMutableList()
         receiptRows.add(listOf(now.toString(),tv.replace("|","/"),(unit?.name?:"PS umum").replace("|","/"),minutes.toString(),rate.toString(),amount.toString()).joinToString("|"))
-        prefs.edit().putString("ps_receipt_rows",receiptRows.joinToString("\\n")).apply()''')
+        prefs.edit().putString("ps_receipt_rows",receiptRows.joinToString("\n")).apply()''')
 r2('''val sale=FnbSale(System.currentTimeMillis(),p.name,q,p.price,user,tv?:"Kasir",shift)''',
 '''val saleTime=System.currentTimeMillis()
                 if(tv!=null && prefs.getLong("bill_started_"+tv,0L)==0L)prefs.edit().putLong("bill_started_"+tv,saleTime).apply()
@@ -485,7 +485,7 @@ object DsBilingLicense {{
         if (p.size != 2) return false
         val payload = Base64.decode(p[0], Base64.DEFAULT)
         val sig = Base64.decode(p[1], Base64.DEFAULT)
-        val kb = PUBLIC_KEY.substringAfter("BEGIN PUBLIC KEY").substringBefore("END PUBLIC KEY").replace("\\\\n","").trim()
+        val kb = PUBLIC_KEY.substringAfter("BEGIN PUBLIC KEY").substringBefore("END PUBLIC KEY").replace("\\\n","").trim()
         val key = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(Base64.decode(kb, Base64.DEFAULT)))
         val v = Signature.getInstance("SHA256withRSA")
         v.initVerify(key); v.update(payload)
@@ -500,7 +500,7 @@ object DsBilingLicense {{
         val saved = prefs.getString("token", "") ?: ""
         if (verify(saved, id, kind)) return true
         val box = LinearLayout(a).apply {{ orientation = LinearLayout.VERTICAL; setPadding(28,36,28,28) }}
-        box.addView(TextView(a).apply {{ text = "DS BILING • AKTIVASI LISENSI\\\\nID perangkat ($kind):\\\\n$id"; textSize = 18f }})
+        box.addView(TextView(a).apply {{ text = "DS BILING • AKTIVASI LISENSI\\\nID perangkat ($kind):\\\n$id"; textSize = 18f }})
         val input = EditText(a).apply {{ hint = "Tempel kode lisensi Owner"; minLines = 3 }}
         box.addView(input, ViewGroup.LayoutParams(-1,-2))
         box.addView(Button(a).apply {{ text = "AKTIFKAN"; setOnClickListener {{
@@ -617,9 +617,9 @@ if __name__ == "__main__" and len(sys.argv) > 1:
     _tv = _Path(sys.argv[1]) / "tvserver/src/main/java/id/dsgame/tvserver/MainActivity.kt"
     _ts = _tv.read_text(encoding="utf-8")
     if "import java.net.NetworkInterface" not in _ts:
-        _ts = _ts.replace("import android.text.format.Formatter", "import android.text.format.Formatter\\nimport java.net.NetworkInterface\\nimport java.net.Inet4Address", 1)
+        _ts = _ts.replace("import android.text.format.Formatter", "import android.text.format.Formatter\nimport java.net.NetworkInterface\nimport java.net.Inet4Address", 1)
     _start = _ts.index("    private fun getIpAddress(): String {")
-    _end = _ts.index("\\n    }", _start) + len("\\n    }")
+    _end = _ts.index("\n    }", _start) + len("\n    }")
     _new_ip = '''    private fun getIpAddress(): String {
         return try {
             val addresses = NetworkInterface.getNetworkInterfaces()?.toList()
