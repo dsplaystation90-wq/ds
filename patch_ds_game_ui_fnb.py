@@ -368,19 +368,19 @@ r2('recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/sta
 remote.write_text(u)
 
 
-# Add a Unit return after the multi-console selection branch to satisfy the button callback type.
+# Ensure the multi-console selection click callback returns Unit.
 r2('''if(availableUnits.size>1){
     val options=availableUnits.map{it.name+" • Rp"+rupiah(it.rate)+"/menit"}.toTypedArray()
     AlertDialog.Builder(this).setTitle("Pilih Unit PS").setItems(options){_,which->
-        val chosen=availableUnits[which];recordPsSession(names().getOrElse(i){"TV"},duration,chosen);send("/start?minutes="+duration)
+        val chosen=availableUnits[which];recordPsSession(names().getOrElse(i){"TV"},duration,chosen);send("/start?minutes=$duration")
     }.show()
-}else{recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/start?minutes="+duration)}''',
+}else{recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/start?minutes=$duration")}''',
 '''if(availableUnits.size>1){
     val options=availableUnits.map{it.name+" • Rp"+rupiah(it.rate)+"/menit"}.toTypedArray()
     AlertDialog.Builder(this).setTitle("Pilih Unit PS").setItems(options){_,which->
-        val chosen=availableUnits[which];recordPsSession(names().getOrElse(i){"TV"},duration,chosen);send("/start?minutes="+duration)
+        val chosen=availableUnits[which];recordPsSession(names().getOrElse(i){"TV"},duration,chosen);send("/start?minutes=$duration")
     }.show()
-}else{recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/start?minutes="+duration)}
+}else{recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/start?minutes=$duration")}
 Unit''')
 
 # Add Owner-editable welcome message in the settings list.
