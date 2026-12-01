@@ -180,8 +180,8 @@ rrep('row.addView(info);row.addView(btn("Edit",blue){editFnbSale(sale.id)});row.
 rrep('val rows=fnbSales();rows.add(sale);saveFnbSales(rows);updateShiftCounters(p.name,q,q*p.price);render()',
 '''val rows=fnbSales();rows.add(sale);saveFnbSales(rows);updateShiftCounters(p.name,q,q*p.price);render()
                 showReceiptEditor(buildFnbReceipt(sale))''')
-rrep('val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola TV","Laporan & Riwayat","Backup Data")',
-'val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")')
+rrep('val sections=listOf("Keamanan & Password","Kelola Produk F&B","Edit Paket LOS","Kelola TV","Laporan & Riwayat","Backup Data")',
+'val sections=listOf("Keamanan & Password","Kelola Produk F&B","Edit Paket LOS","Kelola TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")')
 rrep('"Laporan & Riwayat"->{tab="Tagihan";render()};else->backupInfo()',
 '"Printer & Desain Struk"->printSettings();"Laporan & Riwayat"->{tab="Tagihan";render()};else->backupInfo()')
 marker='    private fun backupInfo(){'
@@ -321,9 +321,9 @@ r2('''        AlertDialog.Builder(this).setTitle(names().getOrElse(i){"TV"}).set
 ''')
 # Add settings controls and owner unit editor.
 r2('''val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")''',
-'''val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola Unit PS & Tarif LOS","Kelola TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")''')
+'''val sections=listOf("Keamanan & Password","Kelola Produk F&B","Edit Paket LOS","Kelola TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")''')
 r2('''"Harga Rental & Paket LOS"->rentalSettings();"Kelola TV"->addTv();''',
-'''"Harga Rental & Paket LOS"->rentalSettings();"Kelola Unit PS & Tarif LOS"->psUnitSettings();"Kelola TV"->addTv();''')
+'''"Edit Paket LOS"->psUnitSettings();"Kelola TV"->addTv();''')
 insert = r'''    private fun tvSettings(i:Int){
         val all=psUnits();val selected=assignedUnits(i).map{it.id}.toSet()
         val checks=all.map{unit->CheckBox(this).apply{text=unit.name+" • Rp"+rupiah(unit.rate)+"/menit";setTextColor(white);isChecked=unit.id in selected}}
