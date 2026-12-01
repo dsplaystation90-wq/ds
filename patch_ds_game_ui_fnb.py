@@ -493,6 +493,7 @@ object DsBilingLicense {{
         val d = String(payload, Charsets.UTF_8).split("|")
         d.size == 4 && d[0] == "DSBILING1" && d[1] == device && d[2] == kind && (d[3].toLongOrNull() ?: 0L) > System.currentTimeMillis()
     }} catch (_: Exception) {{ false }}
+    }}
     fun requireActivation(a: Activity, kind: String): Boolean {{
         val prefs = a.getSharedPreferences("dsbiling_license", Activity.MODE_PRIVATE)
         val id = deviceId(a)
