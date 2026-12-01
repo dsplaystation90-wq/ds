@@ -536,6 +536,20 @@ object DsBilingLicense {{
             m = manifest.read_text(encoding="utf-8")
             m = m.replace('android:label="DS GAME"', 'android:label="DS BILING"')
             m = m.replace('android:label="DS GAME TV"', 'android:label="DS BILING TV"')
+            # Remote communicates with the TV server over local HTTP on TCP 8765.
+            # Android 9+ blocks cleartext HTTP unless the app opts in explicitly.
+            for permission in (
+                "android.permission.INTERNET",
+                "android.permission.ACCESS_NETWORK_STATE",
+                "android.permission.ACCESS_WIFI_STATE",
+            ):
+                tag = f'<uses-permission android:name="{permission}" />'
+                if tag not in m and f'android:name="{permission}"' not in m:
+                    m = m.replace("<manifest", "<manifest", 1)
+                    end = m.find(">", m.find("<manifest"))
+                    m = m[:end+1] + "\\n    " + tag + m[end+1:]
+            if "<application" in m and "android:usesCleartextTraffic" not in m:
+                m = m.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
             manifest.write_text(m, encoding="utf-8")
 
 # Run licensing patch after the existing UI/F&B patch.
