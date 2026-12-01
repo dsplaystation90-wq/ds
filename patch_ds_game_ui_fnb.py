@@ -780,8 +780,8 @@ if __name__ == "__main__" and len(sys.argv) > 1:
             raise SystemExit("AndroidManifest.xml not found for " + _module_icon)
         _manifest_text_icon = _manifest_icon.read_text(encoding="utf-8")
         if 'android:icon="@mipmap/ic_launcher"' not in _manifest_text_icon:
-            if _re_icon.search(r'<application\\b', _manifest_text_icon):
-                _manifest_text_icon = _re_icon.sub(r'<application\\b', '<application android:icon="@mipmap/ic_launcher"', _manifest_text_icon, count=1)
+            if _re_icon.search(r'<application\b', _manifest_text_icon):
+                _manifest_text_icon = _re_icon.sub(r'<application\b', '<application android:icon="@mipmap/ic_launcher"', _manifest_text_icon, count=1)
             else:
                 raise SystemExit("application tag not found in " + str(_manifest_icon))
         _manifest_icon.write_text(_manifest_text_icon, encoding="utf-8")
