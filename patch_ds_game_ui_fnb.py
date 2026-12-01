@@ -547,7 +547,7 @@ object DsBilingLicense {{
                 if tag not in m and f'android:name="{permission}"' not in m:
                     m = m.replace("<manifest", "<manifest", 1)
                     end = m.find(">", m.find("<manifest"))
-                    m = m[:end+1] + "\\n    " + tag + m[end+1:]
+                    m = m[:end+1] + "\n    " + tag + m[end+1:]
             if "<application" in m and "android:usesCleartextTraffic" not in m:
                 m = m.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
             manifest.write_text(m, encoding="utf-8")
