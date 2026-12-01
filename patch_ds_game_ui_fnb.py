@@ -349,3 +349,9 @@ insert = r'''    private fun tvSettings(i:Int){
 '''
 u=u.replace('    private fun backupInfo(){',insert+'    private fun backupInfo(){',1)
 remote.write_text(u)
+
+
+# Use the selected console's configured price for normal online timer sessions too.
+r2('recordPsSession(names().getOrElse(i){"TV"},duration);send("/start?minutes=$duration")',
+   'recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/start?minutes=$duration")')
+remote.write_text(u)
