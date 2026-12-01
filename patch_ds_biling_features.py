@@ -37,7 +37,7 @@ replacement = '''    private fun psUnits():MutableList<PsUnit> = (prefs.getStrin
         prefs.edit().putString("ps_units",rows.joinToString("\\n"){listOf(it.id,it.name.replace("|","/"),it.rate,it.hourlyRate,it.losRate).joinToString("|")}).apply()
     }
 '''
-s, count = re.subn(pattern, replacement, s, count=1, flags=re.S)
+s, count = re.subn(pattern, lambda _match: replacement, s, count=1, flags=re.S)
 if count != 1:
     raise SystemExit("Could not upgrade PS unit storage format")
 
@@ -69,7 +69,7 @@ replacement = '''    private fun editPsUnit(old:PsUnit?){
         }.setNegativeButton("Batal",null).show()
     }
 '''
-s, count = re.subn(pattern, replacement, s, count=1, flags=re.S)
+s, count = re.subn(pattern, lambda _match: replacement, s, count=1, flags=re.S)
 if count != 1:
     raise SystemExit("Could not upgrade PS unit editor")
 
