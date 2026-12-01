@@ -80,6 +80,15 @@ s = s.replace("unit.rate", "unit.losRate").replace("it.rate", "it.losRate")
 # The assignment editor presents both independent price types explicitly.
 s = s.replace('text=unit.name+" • Rp"+rupiah(unit.losRate)+"/menit"',
               'text=unit.name+" • Rp"+rupiah(unit.hourlyRate)+"/jam • LOS Rp"+rupiah(unit.losRate)+"/menit"')
+# Replace remaining receipt aggregation sumOf expressions with explicit integer folds.
+s = s.replace('receiptPsRowsForTv(tv).sumOf{it[5].toIntOrNull()?:0}',
+              'receiptPsRowsForTv(tv).fold(0){total,row->total+(row.getOrNull(5)?.toIntOrNull()?:0)}')
+s = s.replace('receiptFnbRows(tv).sumOf{it.qty*it.unitPrice}',
+              'receiptFnbRows(tv).fold(0){total,row->total+row.qty*row.unitPrice}')
+s = s.replace('assignedUnits(idx).sumOf{unit->',
+              'assignedUnits(idx).fold(0){total,unit->')
+s = s.replace('if(began>0L) (((System.currentTimeMillis()-began)/60000L).toInt().coerceAtLeast(1))*unit.losRate else 0',
+              'total + if(began>0L) (((System.currentTimeMillis()-began)/60000L).toInt().coerceAtLeast(1))*unit.losRate else 0')
 # Avoid overloaded sumOf inference in employee report totals.
 s = s.replace('it.value.sumOf{row->row.amount}', 'it.value.fold(0){total,row->total+row.amount}')
 s = s.replace('it.value.sumOf{row->row.qty*row.unitPrice}', 'it.value.fold(0){total,row->total+row.qty*row.unitPrice}')
