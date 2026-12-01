@@ -485,7 +485,7 @@ object DsBilingLicense {{
         if (p.size != 2) return false
         val payload = Base64.decode(p[0], Base64.DEFAULT)
         val sig = Base64.decode(p[1], Base64.DEFAULT)
-        val kb = PUBLIC_KEY.substringAfter("BEGIN PUBLIC KEY").substringBefore("END PUBLIC KEY").replace("\\\n","").trim()
+        val kb = PUBLIC_KEY.substringAfter("-----BEGIN PUBLIC KEY-----").substringBefore("-----END PUBLIC KEY-----").filterNot { it.isWhitespace() }
         val key = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(Base64.decode(kb, Base64.DEFAULT)))
         val v = Signature.getInstance("SHA256withRSA")
         v.initVerify(key); v.update(payload)
@@ -500,7 +500,7 @@ object DsBilingLicense {{
         val saved = prefs.getString("token", "") ?: ""
         if (verify(saved, id, kind)) return true
         val box = LinearLayout(a).apply {{ orientation = LinearLayout.VERTICAL; setPadding(28,36,28,28) }}
-        box.addView(TextView(a).apply {{ text = "DS BILING • AKTIVASI LISENSI\\\nID perangkat ($kind):\\\n$id"; textSize = 18f }})
+        box.addView(TextView(a).apply {{ text = "DS BILING • AKTIVASI LISENSI" + System.lineSeparator() + "ID perangkat ($kind):" + System.lineSeparator() + id; textSize = 18f }})
         val input = EditText(a).apply {{ hint = "Tempel kode lisensi Owner"; minLines = 3 }}
         box.addView(input, ViewGroup.LayoutParams(-1,-2))
         box.addView(Button(a).apply {{ text = "AKTIFKAN"; setOnClickListener {{
