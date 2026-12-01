@@ -766,8 +766,8 @@ if __name__ == "__main__" and len(sys.argv) > 1:
     _modules_icon = ["remote", "tvserver"]
     for _module_icon in _modules_icon:
         _res_icon = _root_icon / _module_icon / "src/main/res"
-        if not _res_icon.exists():
-            raise SystemExit("Android resources folder not found: " + str(_res_icon))
+        # A module may omit an empty res directory in its source ZIP; create it for launcher assets.
+        _res_icon.mkdir(parents=True, exist_ok=True)
         for _density_icon, _size_icon in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
             _dir_icon = _res_icon / _density_icon
             _dir_icon.mkdir(parents=True, exist_ok=True)
