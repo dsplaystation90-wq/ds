@@ -101,10 +101,7 @@ replace_once(
     'box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min);box.addView(msg)',
     'box.addView(label("Atur waktu rental dengan JAM dan MENIT:",12f,muted));box.addView(hours);box.addView(minutePart);box.addView(msg)'
 )
-replace_once(
-    'val duration=min.text.toString().toIntOrNull()?:0',
-    'val duration=(hours.text.toString().toIntOrNull()?:0)*60+(minutePart.text.toString().toIntOrNull()?:0)'
-)
+s = s.replace('val duration=min.text.toString().toIntOrNull()?:0', 'val duration=(hours.text.toString().toIntOrNull()?:0)*60+(minutePart.text.toString().toIntOrNull()?:0)')
 
 # Send the selected console name to the TV, so the TV screen identifies PS3/PS4/PS5.
 s = s.replace(
