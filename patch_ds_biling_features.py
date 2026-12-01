@@ -189,6 +189,7 @@ s = s.replace(
 # Also show the active cashier and employee sales inside the Owner report page.
 if 'private fun bills(){' in s:
     s=s.replace('private fun bills(){','private fun bills(){\n        content.addView(label(activeShiftSummary(),13f,cyan,true))\n        content.addView(label("RINGKASAN PENJUALAN PER KARYAWAN",14f,white,true))\n        content.addView(label(employeeSalesSummary(),12f,muted))',1)
+    s=s.replace('content.addView(label(employeeSalesSummary(),12f,muted)) renderReportScreen("Hari ini")', 'content.addView(label(employeeSalesSummary(),12f,muted));renderReportScreen("Hari ini")', 1)
 
 remote.write_text(s,encoding="utf-8")
 
