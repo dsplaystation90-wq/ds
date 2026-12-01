@@ -14,6 +14,14 @@ jobs:
       - name: Extract Android source project
         run: unzip -o "DS_GAME_RENTAL_SYSTEM_TIMER_MANUAL_EDIT (1).zip" -d project
 
+      - name: Inspect HP-TV network implementation
+        run: |
+          echo "=== TV SERVER SOURCE ==="
+          sed -n '1,320p' project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt
+          echo "=== TV ACTIVITY SOURCE ==="
+          sed -n '1,260p' project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/MainActivity.kt
+          echo "=== REMOTE NETWORK REFERENCES ==="
+          grep -nE '8765|HttpURLConnection|/start|/status|/ping|connect|Menunggu|pemeriksaan|private fun send|fun send' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt || true
       - name: Apply existing rental improvements
         run: python3 patch_ds_game_ui_fnb.py project/DS_GAME_RENTAL_SYSTEM_V1
 
