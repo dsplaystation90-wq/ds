@@ -46,7 +46,7 @@ start=s.index('    private fun foodPage(){')
 end=s.index('    private fun closeShift(){', start)
 new = '''    private fun foodPage(){
         val tvContext=foodTvContext
-        title(if(tvContext==null)"Pesanan & Stok F&B" else "Pesanan F&B • \${tvContext}", "Pilih produk untuk transaksi. Transaksi yang salah bisa diedit atau dibatalkan.")
+        title(if(tvContext==null)"Pesanan & Stok F&B" else "Pesanan F&B • ${tvContext}", "Pilih produk untuk transaksi. Transaksi yang salah bisa diedit atau dibatalkan.")
         if(tvContext!=null) content.addView(btn("← Kembali ke Dashboard TV",panel){foodTvContext=null;tab="Beranda";render()})
         val ps=products()
         if(ps.isEmpty()) content.addView(label("Belum ada produk F&B. Tambahkan produk melalui pengaturan Owner.",13f,muted))
@@ -54,8 +54,8 @@ new = '''    private fun foodPage(){
             val c=card();val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
             val info=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
             info.addView(label(p.name,16f,white,true))
-            info.addView(label("Harga jual Rp\${rupiah(p.price)}",12f,cyan))
-            info.addView(label("Stok tersedia: \${p.stock}",13f,if(p.stock<=5)red else green,true))
+            info.addView(label("Harga jual Rp${rupiah(p.price)}",12f,cyan))
+            info.addView(label("Stok tersedia: ${p.stock}",13f,if(p.stock<=5)red else green,true))
             row.addView(info);row.addView(btn("+ Jual",green){sellProduct(i,tvContext)});c.addView(row);content.addView(c);gap(content,7)
         }
         if(role=="Owner")content.addView(btn("+ Tambah / Edit Produk",purple){productEditor()})
@@ -65,9 +65,9 @@ new = '''    private fun foodPage(){
         sales.forEach{sale->
             val c=card();val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
             val info=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
-            info.addView(label("\${sale.product} × \${sale.qty}",14f,white,true))
-            info.addView(label("\${sale.tv} • \${sale.employee} • \${SimpleDateFormat("dd/MM HH:mm",Locale.US).format(Date(sale.id))}",11f,muted))
-            info.addView(label("Total Rp\${rupiah(sale.qty*sale.unitPrice)}",12f,cyan,true))
+            info.addView(label("${sale.product} × ${sale.qty}",14f,white,true))
+            info.addView(label("${sale.tv} • ${sale.employee} • ${SimpleDateFormat("dd/MM HH:mm",Locale.US).format(Date(sale.id))}",11f,muted))
+            info.addView(label("Total Rp${rupiah(sale.qty*sale.unitPrice)}",12f,cyan,true))
             row.addView(info);row.addView(btn("Edit",blue){editFnbSale(sale.id)});row.addView(btn("Batal",red){cancelFnbSale(sale.id)})
             c.addView(row);content.addView(c);gap(content,5)
         }
@@ -76,7 +76,7 @@ new = '''    private fun foodPage(){
         val ps=products();if(i !in ps.indices)return
         val p=ps[i];if(p.stock<=0){Toast.makeText(this,"Stok habis",Toast.LENGTH_SHORT).show();return}
         val qty=field("Jumlah","1",true);val box=dialogColumn();box.addView(qty)
-        AlertDialog.Builder(this).setTitle("Penjualan \${p.name}").setView(box).setPositiveButton("Simpan Transaksi"){_,_->
+        AlertDialog.Builder(this).setTitle("Penjualan ${p.name}").setView(box).setPositiveButton("Simpan Transaksi"){_,_->
             val q=qty.text.toString().toIntOrNull()?:0
             if(q>0&&q<=p.stock){
                 ps[i]=p.copy(stock=p.stock-q);saveProducts(ps)
@@ -89,7 +89,7 @@ new = '''    private fun foodPage(){
     private fun editFnbSale(id:Long){
         val rows=fnbSales();val index=rows.indexOfFirst{it.id==id};if(index<0)return
         val old=rows[index];val input=field("Jumlah baru",old.qty.toString(),true);val box=dialogColumn();box.addView(input)
-        AlertDialog.Builder(this).setTitle("Edit transaksi \${old.product}").setMessage("Gunakan jika jumlah transaksi salah atau pembayaran gagal.").setView(box).setPositiveButton("Simpan Perubahan"){_,_->
+        AlertDialog.Builder(this).setTitle("Edit transaksi ${old.product}").setMessage("Gunakan jika jumlah transaksi salah atau pembayaran gagal.").setView(box).setPositiveButton("Simpan Perubahan"){_,_->
             val newQty=input.text.toString().toIntOrNull()?:-1
             val ps=products();val pi=ps.indexOfFirst{it.name==old.product}
             if(newQty<0||pi<0){Toast.makeText(this,"Data transaksi tidak valid",Toast.LENGTH_SHORT).show();return@setPositiveButton}
@@ -104,7 +104,7 @@ new = '''    private fun foodPage(){
     private fun cancelFnbSale(id:Long){
         val rows=fnbSales();val index=rows.indexOfFirst{it.id==id};if(index<0)return
         val sale=rows[index]
-        AlertDialog.Builder(this).setTitle("Batalkan transaksi?").setMessage("\${sale.product} × \${sale.qty} akan dikembalikan ke stok. Gunakan untuk transaksi gagal atau salah input.").setPositiveButton("Ya, Batalkan"){_,_->
+        AlertDialog.Builder(this).setTitle("Batalkan transaksi?").setMessage("${sale.product} × ${sale.qty} akan dikembalikan ke stok. Gunakan untuk transaksi gagal atau salah input.").setPositiveButton("Ya, Batalkan"){_,_->
             val ps=products();val pi=ps.indexOfFirst{it.name==sale.product}
             if(pi>=0){ps[pi]=ps[pi].copy(stock=ps[pi].stock+sale.qty);saveProducts(ps)}
             if(sale.shiftId==prefs.getLong("shift_started_at",0L)) updateShiftCounters(sale.product,-sale.qty,-sale.qty*sale.unitPrice)
