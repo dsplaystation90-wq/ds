@@ -263,3 +263,89 @@ m=manifest.read_text()
 if "android.permission.BLUETOOTH" not in m:
     m=m.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>')
 manifest.write_text(m)
+# PS console catalog and per-TV unit pricing
+u=remote.read_text()
+def r2(old,new):
+    global u
+    if old not in u: raise SystemExit("PS patch target missing: "+old[:80])
+    u=u.replace(old,new,1)
+r2('    private data class PsSale(val timestamp:Long,val date:String,val time:String,val tv:String,val minutes:Int,val amount:Int,val employee:String)\n',
+'''    private data class PsSale(val timestamp:Long,val date:String,val time:String,val tv:String,val minutes:Int,val amount:Int,val employee:String,val psUnit:String="PS umum",val rate:Int=0)
+    private data class PsUnit(val id:String,val name:String,val rate:Int)
+    private fun psUnits():MutableList<PsUnit> = prefs.getString("ps_units","")!!.lines().filter{it.isNotBlank()}.mapNotNull{val a=it.split("|");if(a.size>=3)PsUnit(a[0],a[1],a[2].toIntOrNull()?:0)else null}.toMutableList()
+    private fun savePsUnits(rows:List<PsUnit>){prefs.edit().putString("ps_units",rows.joinToString("\\\\n"){it.id+"|"+it.name.replace("|","/")+"|"+it.rate}).apply()}
+    private fun tvUnitAssignments():MutableList<String> = prefs.getString("tv_ps_units","")!!.lines().toMutableList()
+    private fun assignedUnits(i:Int):List<PsUnit>{val ids=tvUnitAssignments().getOrElse(i){""}.split(",").filter{it.isNotBlank()}.toSet();return psUnits().filter{it.id in ids}}
+    private fun tvOffline(i:Int)=prefs.getString("tv_modes","")!!.lines().getOrElse(i){"ONLINE"}=="OFFLINE"
+    private fun saveTvMode(i:Int,offline:Boolean){val old=prefs.getString("tv_modes","")!!.lines();val rows=names().indices.map{idx->if(idx==i){if(offline)"OFFLINE" else "ONLINE"}else old.getOrElse(idx){"ONLINE"}};prefs.edit().putString("tv_modes",rows.joinToString("\\\\n")).apply()}
+    private fun saveTvAssignments(i:Int,ids:Set<String>){val old=tvUnitAssignments();val rows=names().indices.map{idx->if(idx==i)ids.joinToString(",")else old.getOrElse(idx){""}};prefs.edit().putString("tv_ps_units",rows.joinToString("\\\\n")).apply()}
+''')
+r2('''        if (!prefs.contains("names")) saveTvs(listOf("TV 01"),listOf(""),listOf("8765"),listOf("60"))
+''','''        if (!prefs.contains("names")) saveTvs(listOf("TV 01"),listOf(""),listOf("8765"),listOf("60"))
+        if (!prefs.contains("ps_units")) prefs.edit().putString("ps_units","PS3-1|PS3 Unit 1|100\\\\nPS4-1|PS4 Unit 1|150\\\\nPS5-1|PS5 Unit 1|200").apply()
+''')
+r2('''    private fun recordPsSession(tv:String, minutes:Int) {
+        val rate=prefs.getInt("rental_minute",500)
+''','''    private fun recordPsSession(tv:String, minutes:Int, unit:PsUnit?=null) {
+        val rate=unit?.rate ?: prefs.getInt("rental_minute",500)
+''')
+r2('''        val line=listOf(now.toString(),date,time,tv,minutes.toString(),amount.toString(),user).joinToString("|")
+''','''        val line=listOf(now.toString(),date,time,tv,minutes.toString(),amount.toString(),user,(unit?.name?:"PS umum").replace("|","/"),rate.toString()).joinToString("|")
+''')
+r2('''        val a=it.split("|"); if(a.size==7) PsSale(a[0].toLongOrNull()?:0L,a[1],a[2],a[3],a[4].toIntOrNull()?:0,a[5].toIntOrNull()?:0,a[6]) else null
+''','''        val a=it.split("|"); if(a.size>=7) PsSale(a[0].toLongOrNull()?:0L,a[1],a[2],a[3],a[4].toIntOrNull()?:0,a[5].toIntOrNull()?:0,a[6],a.getOrElse(7){"PS umum"},a.getOrElse(8){"0"}.toIntOrNull()?:0) else null
+''')
+# Add TV offline flag and unit assignment UI into the existing TV control dialog.
+r2('''        val host=ips().getOrElse(i){""};val port=ports().getOrElse(i){"8765"};val box=dialogColumn()
+''','''        val host=ips().getOrElse(i){""};val port=ports().getOrElse(i){"8765"};val box=dialogColumn()
+        val availableUnits=assignedUnits(i)
+        val selectedUnit=if(availableUnits.isNotEmpty())availableUnits.first() else null
+        if(selectedUnit!=null)box.addView(label("Unit PS: "+selectedUnit.name+" • Rp"+rupiah(selectedUnit.rate)+"/menit",13f,cyan,true))
+''')
+# Before dialog is displayed, add LOS buttons for all assigned units, including independent offline sessions.
+r2('''        AlertDialog.Builder(this).setTitle(names().getOrElse(i){"TV"}).setView(ScrollView(this).apply{addView(box)}).setNegativeButton("Tutup",null).show()
+''','''        if(role=="Owner")box.addView(btn("Pengaturan TV / Unit PS",purple){tvSettings(i)})
+        availableUnits.forEach{unit->
+            box.addView(btn("Mulai Paket LOS • "+unit.name,green){
+                val key="los_started_"+i+"_"+unit.id
+                if(prefs.getLong(key,0L)>0L)Toast.makeText(this,"LOS unit ini sedang berjalan",Toast.LENGTH_SHORT).show()
+                else{prefs.edit().putLong(key,System.currentTimeMillis()).apply();Toast.makeText(this,"Paket LOS dimulai",Toast.LENGTH_SHORT).show()}
+            })
+            box.addView(btn("Akhiri LOS • "+unit.name,red){
+                val key="los_started_"+i+"_"+unit.id;val began=prefs.getLong(key,0L)
+                if(began<=0L)Toast.makeText(this,"Belum ada sesi LOS aktif",Toast.LENGTH_SHORT).show()
+                else{val elapsed=((System.currentTimeMillis()-began)/60000L).toInt().coerceAtLeast(1);recordPsSession(names().getOrElse(i){"TV"},elapsed,unit);prefs.edit().remove(key).apply();Toast.makeText(this,"LOS "+elapsed+" menit • Rp"+rupiah(elapsed*unit.rate),Toast.LENGTH_LONG).show()}
+            })
+        }
+        AlertDialog.Builder(this).setTitle(names().getOrElse(i){"TV"}).setView(ScrollView(this).apply{addView(box)}).setNegativeButton("Tutup",null).show()
+''')
+# Add settings controls and owner unit editor.
+r2('''val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")''',
+'''val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola Unit PS & Tarif LOS","Kelola TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")''')
+r2('''"Harga Rental & Paket LOS"->rentalSettings();"Kelola TV"->addTv();''',
+'''"Harga Rental & Paket LOS"->rentalSettings();"Kelola Unit PS & Tarif LOS"->psUnitSettings();"Kelola TV"->addTv();''')
+insert = r'''    private fun tvSettings(i:Int){
+        val all=psUnits();val selected=assignedUnits(i).map{it.id}.toSet()
+        val checks=all.map{unit->CheckBox(this).apply{text=unit.name+" • Rp"+rupiah(unit.rate)+"/menit";setTextColor(white);isChecked=unit.id in selected}}
+        val box=dialogColumn();box.addView(label("Pilih unit PS yang terpasang di TV ini. Satu TV dapat memiliki beberapa unit.",12f,muted));checks.forEach{box.addView(it)}
+        val offline=CheckBox(this).apply{text="TV offline / tidak terhubung jaringan";setTextColor(white);isChecked=tvOffline(i)};box.addView(offline)
+        AlertDialog.Builder(this).setTitle("Pengaturan "+names().getOrElse(i){"TV"}).setView(box).setPositiveButton("Simpan"){_,_->saveTvAssignments(i,checks.mapIndexedNotNull{idx,cb->if(cb.isChecked)all[idx].id else null}.toSet());saveTvMode(i,offline.isChecked)}.setNegativeButton("Batal",null).show()
+    }
+    private fun psUnitSettings(){
+        val box=dialogColumn()
+        psUnits().forEach{unit->val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL};row.addView(label(unit.name+" • Rp"+rupiah(unit.rate)+"/menit",13f,white,true),LinearLayout.LayoutParams(0,-2,1f));row.addView(btn("Edit",blue){editPsUnit(unit)});row.addView(btn("Hapus",red){savePsUnits(psUnits().filter{it.id!=unit.id});psUnitSettings()});box.addView(row);gap(box,5)}
+        box.addView(btn("+ Tambah Unit PS",green){editPsUnit(null)})
+        AlertDialog.Builder(this).setTitle("Daftar Unit PS & Tarif LOS").setView(ScrollView(this).apply{addView(box)}).setPositiveButton("Selesai",null).show()
+    }
+    private fun editPsUnit(old:PsUnit?){
+        val name=field("Nama unit, contoh PS3 Unit 1",old?.name?:"");val rate=field("Tarif per menit (Rp)",old?.rate?.toString()?:"100",true)
+        val box=dialogColumn();box.addView(name);gap(box,7);box.addView(rate)
+        AlertDialog.Builder(this).setTitle(if(old==null)"Tambah Unit PS" else "Edit Unit PS").setView(box).setPositiveButton("Simpan"){_,_->
+            val n=name.text.toString().trim();val r=rate.text.toString().toIntOrNull()?:0
+            if(n.isBlank()||r<=0){Toast.makeText(this,"Nama dan tarif harus diisi",Toast.LENGTH_SHORT).show();return@setPositiveButton}
+            val rows=psUnits();if(old==null)rows.add(PsUnit(System.currentTimeMillis().toString(),n,r))else{val idx=rows.indexOfFirst{it.id==old.id};if(idx>=0)rows[idx]=old.copy(name=n,rate=r)};savePsUnits(rows);psUnitSettings()
+        }.setNegativeButton("Batal",null).show()
+    }
+'''
+u=u.replace('    private fun backupInfo(){',insert+'    private fun backupInfo(){',1)
+remote.write_text(u)
