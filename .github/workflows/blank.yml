@@ -1,42 +1,43 @@
-name: Build DS GAME Timer Manual Edit APK
+name: Build DS BILING APKs
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract Timer Manual Edit ZIP
-        run: |
-          unzip -o "DS_GAME_RENTAL_SYSTEM_TIMER_MANUAL_EDIT (1).zip" -d project
+      - name: Extract Android source project
+        run: unzip -o "DS_GAME_RENTAL_SYSTEM_TIMER_MANUAL_EDIT (1).zip" -d project
 
-      - name: Apply DS GAME UI and F&B improvements
-        run: |
-          python3 patch_ds_game_ui_fnb.py project/DS_GAME_RENTAL_SYSTEM_V1
+      - name: Apply existing rental improvements
+        run: python3 patch_ds_game_ui_fnb.py project/DS_GAME_RENTAL_SYSTEM_V1
 
-      - name: Setup Java
+      - name: Apply DS BILING license protection
+        run: python3 -c "import sys; sys.path.insert(0,'.'); import patch_ds_game_ui_fnb as p; p.apply_ds_biling_license('project/DS_GAME_RENTAL_SYSTEM_V1')"
+
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build APK
-        run: |
-          cd project/DS_GAME_RENTAL_SYSTEM_V1
-          gradle assembleDebug
+      - name: Build HP and Android TV APKs
+        working-directory: project/DS_GAME_RENTAL_SYSTEM_V1
+        run: gradle :remote:assembleDebug :tvserver:assembleDebug
 
-      - name: Upload APK
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: DS-GAME-Timer-Manual-Edit-APK
-          path: project/DS_GAME_RENTAL_SYSTEM_V1/**/build/outputs/apk/**/*.apk
+          name: DS-BILING-APKs
+          path: |
+            project/DS_GAME_RENTAL_SYSTEM_V1/remote/build/outputs/apk/debug/*.apk
+            project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
