@@ -771,11 +771,8 @@ if __name__ == "__main__" and len(sys.argv) > 1:
         for _density_icon, _size_icon in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
             _dir_icon = _res_icon / _density_icon
             _dir_icon.mkdir(parents=True, exist_ok=True)
-            # CI uses Pillow to resize the original 512px logo to each launcher density.
-            from PIL import Image as _Image_icon
-            import io as _io_icon
-            _im_icon = _Image_icon.open(_io_icon.BytesIO(_icon_bytes)).convert("RGBA").resize((_size_icon, _size_icon), _Image_icon.Resampling.LANCZOS)
-            _im_icon.save(_dir_icon / "ic_launcher.png", format="PNG", optimize=True)
+            # Android scales the square transparent PNG for each launcher density.
+            (_dir_icon / "ic_launcher.png").write_bytes(_icon_bytes)
         _manifest_icon = _root_icon / _module_icon / "src/main/AndroidManifest.xml"
         if not _manifest_icon.exists():
             _manifest_icon = next((_root_icon / _module_icon).rglob("AndroidManifest.xml"), None)
@@ -783,8 +780,8 @@ if __name__ == "__main__" and len(sys.argv) > 1:
             raise SystemExit("AndroidManifest.xml not found for " + _module_icon)
         _manifest_text_icon = _manifest_icon.read_text(encoding="utf-8")
         if 'android:icon="@mipmap/ic_launcher"' not in _manifest_text_icon:
-            if re.search(r'<application\\b', _manifest_text_icon):
-                _manifest_text_icon = re.sub(r'<application\\b', '<application android:icon="@mipmap/ic_launcher"', _manifest_text_icon, count=1)
+            if _re_icon.search(r'<application\\b', _manifest_text_icon):
+                _manifest_text_icon = _re_icon.sub(r'<application\\b', '<application android:icon="@mipmap/ic_launcher"', _manifest_text_icon, count=1)
             else:
                 raise SystemExit("application tag not found in " + str(_manifest_icon))
         _manifest_icon.write_text(_manifest_text_icon, encoding="utf-8")
