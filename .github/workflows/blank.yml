@@ -12,7 +12,7 @@ jobs:
 
       - name: Extract Multi TV ZIP
         run: |
-          unzip -o DS_GAME_RENTAL_SYSTEM_V1_MULTI_TV_TEST.zip -d project
+          unzip -o DS_GAME_RENTAL_SYSTEM_V1_MULTI_TV_TEST_FIXED.zip -d project
 
       - name: Setup Java
         uses: actions/setup-java@v4
