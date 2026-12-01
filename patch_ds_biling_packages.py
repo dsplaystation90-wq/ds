@@ -105,7 +105,7 @@ s = s.replace('psRows.forEach{r->appendLine(r[2]+" • "+r[3]+" menit");appendLi
                     appendLine("Harga paket per jam: Rp"+rupiah(price));appendLine("Subtotal: Rp"+rupiah(amount))
                 }else{
                     appendLine(r[2]+" • "+minutes+" menit")
-                    appendLine(minutes+" menit x Rp"+rupiah(price)+"/menit = Rp"+rupiah(amount))
+                    appendLine(minutes.toString()+" menit x Rp"+rupiah(price)+"/menit = Rp"+rupiah(amount))
                 }
             }''')
 # Hourly receipts record the hourly package price, while LOS receipts record per-minute price.
