@@ -1,0 +1,213 @@
+from pathlib import Path
+import re
+import sys
+
+root = Path(sys.argv[1])
+remote = root / "remote/src/main/java/id/dsgame/remote/MainActivity.kt"
+s = remote.read_text(encoding="utf-8")
+
+# Store only two independent price types: fixed hourly rental and per-minute LOS.
+pattern = r'    private data class PsUnit\(.*?\n    private fun tvUnitAssignments\(\):'
+replacement = '''    private data class PsUnit(val id:String,val name:String,val hourlyRate:Int,val losRate:Int)
+    private fun psUnits():MutableList<PsUnit> = (prefs.getString("ps_units","") ?: "").lines().filter{it.isNotBlank()}.mapNotNull{line->
+        val a=line.split("|")
+        if(a.size>=3){
+            val legacyRate=a[2].toIntOrNull()?:0
+            val hourly=if(a.size>=5) a[3].toIntOrNull()?:legacyRate*60 else if(a.size==4) a[2].toIntOrNull()?:legacyRate*60 else legacyRate*60
+            val los=if(a.size>=5) a[4].toIntOrNull()?:legacyRate else if(a.size==4) a[3].toIntOrNull()?:legacyRate else legacyRate
+            PsUnit(a[0],a[1],hourly,los)
+        } else null
+    }.toMutableList()
+    private fun savePsUnits(rows:List<PsUnit>){
+        prefs.edit().putString("ps_units",rows.joinToString("\\n"){listOf(it.id,it.name.replace("|","/"),it.hourlyRate,it.losRate).joinToString("|")}).apply()
+    }
+    private fun tvUnitAssignments():
+'''
+s, count = re.subn(pattern, lambda _m: replacement, s, count=1, flags=re.S)
+if count != 1:
+    raise SystemExit("Could not migrate PS unit prices")
+
+# The settings page has two distinct price columns and no per-minute hourly tariff.
+pattern = r'    private fun psUnitSettings\(\)\{.*?\n    \}\n    private fun editPsUnit\(old:PsUnit\?\)\{.*?\n    \}\n'
+replacement = '''    private fun psUnitSettings(){
+        val box=dialogColumn()
+        box.addView(label("PAKET PER JAM — harga tetap untuk setiap 1 jam",14f,cyan,true))
+        psUnits().forEach{unit->
+            val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+            row.addView(label(unit.name+" • Rp"+rupiah(unit.hourlyRate)+"/jam",13f,white,true),LinearLayout.LayoutParams(0,-2,1f))
+            row.addView(btn("Edit",blue){editPsUnit(unit)})
+            row.addView(btn("Hapus",red){savePsUnits(psUnits().filter{it.id!=unit.id});psUnitSettings()})
+            box.addView(row);gap(box,5)
+        }
+        box.addView(label("────────────────────────",11f,muted))
+        box.addView(label("PAKET LOS — tarif berjalan per menit, tanpa batas waktu awal",14f,cyan,true))
+        psUnits().forEach{unit->box.addView(label(unit.name+" • Rp"+rupiah(unit.losRate)+"/menit",13f,white))}
+        box.addView(btn("+ Tambah Unit / Paket PS",green){editPsUnit(null)})
+        AlertDialog.Builder(this).setTitle("Pengaturan Paket Per Jam & LOS").setView(ScrollView(this).apply{addView(box)}).setPositiveButton("Selesai",null).show()
+    }
+    private fun editPsUnit(old:PsUnit?){
+        val name=field("Nama paket / unit, contoh PS5",old?.name?:"")
+        val hourly=field("PAKET PER JAM — harga 1 jam (Rp)",old?.hourlyRate?.toString()?:"0",true)
+        val los=field("PAKET LOS — harga per MENIT (Rp)",old?.losRate?.toString()?:"0",true)
+        val box=dialogColumn()
+        box.addView(label("Harga paket per jam adalah harga tetap untuk setiap jam. Tidak ada tarif per menit pada paket ini.",12f,muted))
+        box.addView(name);gap(box,7);box.addView(hourly);gap(box,7)
+        box.addView(label("LOS dihitung berdasarkan lama pemakaian aktual dalam menit dan dihentikan manual.",12f,muted))
+        box.addView(los)
+        AlertDialog.Builder(this).setTitle(if(old==null)"Tambah Paket PS" else "Edit Paket PS").setView(ScrollView(this).apply{addView(box)}).setPositiveButton("Simpan"){_,_->
+            val n=name.text.toString().trim()
+            val h=hourly.text.toString().toIntOrNull()?:0
+            val l=los.text.toString().toIntOrNull()?:0
+            if(n.isBlank()||h<=0||l<=0){Toast.makeText(this,"Nama paket dan kedua harga harus lebih dari nol",Toast.LENGTH_LONG).show();return@setPositiveButton}
+            val rows=psUnits()
+            if(old==null)rows.add(PsUnit(System.currentTimeMillis().toString(),n,h,l))
+            else{val idx=rows.indexOfFirst{it.id==old.id};if(idx>=0)rows[idx]=old.copy(name=n,hourlyRate=h,losRate=l)}
+            savePsUnits(rows);psUnitSettings()
+        }.setNegativeButton("Batal",null).show()
+    }
+'''
+s, count = re.subn(pattern, lambda _m: replacement, s, count=1, flags=re.S)
+if count != 1:
+    raise SystemExit("Could not replace package settings UI")
+
+# Use the LOS price only as the legacy fallback; hourly sessions always pass a fixed package price.
+s = s.replace('val rate=unit?.rate ?: prefs.getInt("rental_minute",500)',
+              'val rate=unit?.losRate ?: prefs.getInt("rental_minute",500)',1)
+s = s.replace('text=unit.name+" • Rp"+rupiah(unit.rate)+"/menit"',
+              'text=unit.name+" • Rp"+rupiah(unit.hourlyRate)+"/jam • LOS Rp"+rupiah(unit.losRate)+"/menit"',1)
+
+# Replace the complete TV control dialog so both package selectors are above the message field.
+start = s.find('    private fun tvControl(i:Int){')
+end = s.find('    private fun foodPage(){', start)
+if start < 0 or end < 0:
+    raise SystemExit("Could not locate TV control dialog")
+tv_function = '''    private fun tvControl(i:Int){
+        val host=ips().getOrElse(i){""}
+        val port=ports().getOrElse(i){"8765"}
+        val box=dialogColumn()
+        val availableUnits=assignedUnits(i)
+        val hourlySpinner=Spinner(this)
+        val losSpinner=Spinner(this)
+        fun fillPackageSpinner(spinner:Spinner, rows:List<PsUnit>, isLos:Boolean){
+            val labels=if(isLos)rows.map{it.name+" • Rp"+rupiah(it.losRate)+"/menit"}
+                else rows.map{it.name+" • Rp"+rupiah(it.hourlyRate)+"/jam"}
+            spinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_item,labels).also{it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)}
+            spinner.isEnabled=rows.isNotEmpty()
+        }
+        fillPackageSpinner(hourlySpinner,availableUnits,false)
+        fillPackageSpinner(losSpinner,availableUnits,true)
+
+        box.addView(label("PILIH PAKET PER JAM",14f,cyan,true))
+        box.addView(hourlySpinner)
+        box.addView(label("Durasi paket per jam",12f,muted))
+        val hours=field("Jumlah JAM","1",true)
+        val minutePart=field("Tambahan MENIT","0",true)
+        val presets=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        (1..5).forEach{hour->
+            presets.addView(btn("\${hour} Jam",if(hour==1)blue else purple){hours.setText(hour.toString());minutePart.setText("0")},
+                LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(2),0,dp(2),0)})
+        }
+        box.addView(presets);box.addView(hours);box.addView(minutePart)
+        box.addView(label("Durasi lebih dari satu jam dibulatkan ke atas untuk harga paket per jam.",11f,muted))
+        box.addView(label("PILIH PAKET LOS (HITUNG PER MENIT)",14f,cyan,true))
+        box.addView(losSpinner)
+        box.addView(label("Paket LOS tidak memerlukan pengisian jam/menit. Tekan Mulai LOS, lalu Akhiri LOS saat pelanggan selesai.",11f,muted))
+        val msg=field("Pesan bawah layar")
+
+        fun send(path:String){
+            if(host.isBlank()){Toast.makeText(this,"Isi IP TV dahulu",Toast.LENGTH_SHORT).show();return}
+            thread{
+                var error:String?=null
+                try{
+                    val c=(URL("http://$host:$port$path").openConnection() as HttpURLConnection).apply{connectTimeout=4000;readTimeout=4000}
+                    val code=c.responseCode
+                    if(code !in 200..299)error="TV membalas HTTP $code"
+                    c.disconnect()
+                }catch(e:Exception){error=e.localizedMessage?:"Periksa IP dan koneksi TV"}
+                if(error!=null)runOnUiThread{Toast.makeText(this,"Gagal mengirim ke TV: $error",Toast.LENGTH_LONG).show()}
+            }
+        }
+        box.addView(btn("▶ MULAI PAKET PER JAM",green){
+            val unit=availableUnits.getOrNull(hourlySpinner.selectedItemPosition)
+            val duration=(hours.text.toString().toIntOrNull()?:0)*60+(minutePart.text.toString().toIntOrNull()?:0)
+            if(unit==null||duration<=0)Toast.makeText(this,"Pilih paket per jam dan isi durasi yang benar",Toast.LENGTH_LONG).show()
+            else{
+                val billedHours=((duration+59)/60).coerceAtLeast(1)
+                val price=unit.hourlyRate*billedHours
+                val tvName=names().getOrElse(i){"TV"}
+                prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis()).apply()
+                recordPsSession(tvName,duration,unit,price,"Paket Per Jam")
+                send("/start?minutes=$duration&ps="+URLEncoder.encode(unit.name,"UTF-8"))
+            }
+        })
+        box.addView(btn("▶ MULAI PAKET LOS",purple){
+            val unit=availableUnits.getOrNull(losSpinner.selectedItemPosition)
+            if(unit==null)Toast.makeText(this,"Pilih paket LOS dahulu",Toast.LENGTH_SHORT).show()
+            else{
+                val key="los_started_"+i+"_"+unit.id
+                if(prefs.getLong(key,0L)>0L)Toast.makeText(this,"Paket LOS unit ini sudah berjalan",Toast.LENGTH_SHORT).show()
+                else{
+                    prefs.edit().putLong(key,System.currentTimeMillis()).apply()
+                    send("/loss?ps="+URLEncoder.encode(unit.name,"UTF-8"))
+                    Toast.makeText(this,"LOS dimulai: "+unit.name,Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
+        box.addView(btn("■ AKHIRI PAKET LOS",red){
+            val unit=availableUnits.getOrNull(losSpinner.selectedItemPosition)
+            if(unit==null)Toast.makeText(this,"Pilih paket LOS dahulu",Toast.LENGTH_SHORT).show()
+            else{
+                val key="los_started_"+i+"_"+unit.id
+                val began=prefs.getLong(key,0L)
+                if(began<=0L)Toast.makeText(this,"Paket LOS belum dimulai",Toast.LENGTH_SHORT).show()
+                else{
+                    val elapsed=((System.currentTimeMillis()-began)/60000L).toInt().coerceAtLeast(1)
+                    val tvName=names().getOrElse(i){"TV"}
+                    val price=elapsed*unit.losRate
+                    recordPsSession(tvName,elapsed,unit,price,"Paket LOS")
+                    prefs.edit().remove(key).apply();send("/stop")
+                    Toast.makeText(this,"LOS "+elapsed+" menit • Rp"+rupiah(price),Toast.LENGTH_LONG).show()
+                }
+            }
+        })
+        box.addView(btn("✎ Edit / Koreksi Timer",blue){
+            val duration=(hours.text.toString().toIntOrNull()?:0)*60+(minutePart.text.toString().toIntOrNull()?:0)
+            if(duration>0)send("/edit?minutes=$duration")else Toast.makeText(this,"Masukkan durasi yang benar",Toast.LENGTH_SHORT).show()
+        })
+        box.addView(btn("Pause",blue){send("/pause")})
+        box.addView(btn("Lanjutkan",blue){send("/resume")})
+        box.addView(btn("Tambah 30 menit",blue){send("/add?minutes=30")})
+        box.addView(btn("Stop sesi",red){send("/stop")})
+        box.addView(btn("Tampilkan sisa waktu",panel){send("/showtime")})
+        box.addView(btn("Sembunyikan sisa waktu",panel){send("/hidetime")})
+        box.addView(btn("Kunci TV",red){send("/lock")})
+        box.addView(btn("Buka kunci",green){send("/unlock")})
+        box.addView(btn("Kirim pesan",blue){send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))})
+        box.addView(btn("Hapus pesan TV",panel){send("/clear")})
+        box.addView(btn("Sleep / Layar Hitam",panel){send("/sleep")})
+        box.addView(btn("Bangunkan TV",green){send("/wake")})
+        box.addView(btn("Hapus gambar TV",panel){send("/clearimage")})
+        box.addView(btn("Kirim gambar ke TV",purple){
+            pendingImageTvIndex=i
+            val pick=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="image/*";addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)}
+            startActivityForResult(pick,581)
+        })
+        if(role=="Owner"){
+            box.addView(btn("Pengaturan TV / Unit PS",purple){tvSettings(i)})
+            box.addView(btn("Hapus TV",red){
+                val a=names();val b=ips();val c=ports();val d=mins()
+                a.removeAt(i);if(i<b.size)b.removeAt(i);if(i<c.size)c.removeAt(i);if(i<d.size)d.removeAt(i)
+                saveTvs(a,b,c,d);render()
+            })
+        }
+        if(availableUnits.isEmpty())box.addView(label("Belum ada paket PS yang ditetapkan ke TV ini. Atur melalui Pengaturan TV / Unit PS.",12f,yellow,true))
+        AlertDialog.Builder(this).setTitle(names().getOrElse(i){"TV"}).setView(ScrollView(this).apply{addView(box)}).setNegativeButton("Tutup",null).show()
+    }
+
+'''
+s = s[:start] + tv_function + s[end:]
+
+# Rename the Settings entry to make package configuration easy to find.
+s = s.replace("Kelola Unit PS & Tarif LOS","Paket Per Jam & Paket LOS")
+remote.write_text(s,encoding="utf-8")
+print("DS BILING separate hourly and LOS package menus applied")
