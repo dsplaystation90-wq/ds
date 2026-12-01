@@ -14,11 +14,9 @@ jobs:
         run: |
           unzip -o "DS_GAME_RENTAL_SYSTEM_TIMER_MANUAL_EDIT (1).zip" -d project
 
-      - name: Fix TV server Kotlin text assignment
+      - name: Apply DS GAME UI and F&B improvements
         run: |
-          FILE="project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt"
-          sed -i 's/^                text = text$/                this.text = text/' "$FILE"
-          grep -n 'this.text = text' "$FILE"
+          python3 patch_ds_game_ui_fnb.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Setup Java
         uses: actions/setup-java@v4
