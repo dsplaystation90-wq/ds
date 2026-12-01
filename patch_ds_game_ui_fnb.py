@@ -387,10 +387,7 @@ r2('''if(availableUnits.size>1){
 Unit''')
 
 # Add Owner-editable welcome message in the settings list.
-r2('''"Harga Rental & Paket LOS"->rentalSettings();"Kelola Unit PS & Tarif LOS"->psUnitSettings();"Kelola TV"->addTv();''',
-'''"Harga Rental & Paket LOS"->rentalSettings();"Kelola Unit PS & Tarif LOS"->psUnitSettings();"Kelola TV"->addTv();"Pesan Sambutan TV"->welcomeSettings();''')
-r2('''val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola Unit PS & Tarif LOS","Kelola TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")''',
-'''val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola Unit PS & Tarif LOS","Kelola TV","Pesan Sambutan TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")''')
+# Removed obsolete settings replacements; current settings are patched by the package script.
 u=u.replace('    private fun backupInfo(){',"    private fun welcomeSettings(){\n        val enabled=CheckBox(this).apply{text=\"Tampilkan pesan saat tombol MULAI ditekan\";setTextColor(white);isChecked=prefs.getBoolean(\"tv_welcome_enabled\",true)}\n        val message=field(\"Pesan sambutan di TV\",prefs.getString(\"tv_welcome_message\",\"SELAMAT BERMAIN DI DS GAME\")?:\"\")\n        val box=dialogColumn();box.addView(enabled);gap(box,8);box.addView(message)\n        box.addView(label(\"Pesan dikirim ke tampilan TV melalui fitur pesan yang sudah tersedia.\",11f,muted))\n        AlertDialog.Builder(this).setTitle(\"Pesan Sambutan TV\").setView(box).setPositiveButton(\"Simpan\"){_,_->prefs.edit().putBoolean(\"tv_welcome_enabled\",enabled.isChecked).putString(\"tv_welcome_message\",message.text.toString()).apply();Toast.makeText(this,\"Pesan sambutan disimpan\",Toast.LENGTH_SHORT).show()}.setNegativeButton(\"Batal\",null).show()\n    }\n"+'    private fun backupInfo(){',1)
 remote.write_text(u)
 
