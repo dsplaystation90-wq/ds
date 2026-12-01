@@ -120,7 +120,25 @@ tv_function = '''    private fun tvControl(i:Int){
         fun fillPackageSpinner(spinner:Spinner, rows:List<PsUnit>, isLos:Boolean){
             val labels=if(isLos)rows.map{it.name+" • Rp"+rupiah(it.losRate)+"/menit"}
                 else rows.map{it.name+" • Rp"+rupiah(it.hourlyRate)+"/jam"}
-            spinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_item,labels).also{it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)}
+            spinner.adapter=object: ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,labels){
+                override fun getView(position:Int,convertView:android.view.View?,parent:android.view.ViewGroup?):android.view.View{
+                    val item=super.getView(position,convertView,parent) as TextView
+                    item.setTextColor(0xFFFFFFFF.toInt())
+                    item.textSize=15f
+                    item.setPadding(dp(12),dp(10),dp(12),dp(10))
+                    item.setBackgroundColor(0xFF252B52.toInt())
+                    return item
+                }
+                override fun getDropDownView(position:Int,convertView:android.view.View?,parent:android.view.ViewGroup?):android.view.View{
+                    val item=super.getDropDownView(position,convertView,parent) as TextView
+                    item.setTextColor(0xFFFFFFFF.toInt())
+                    item.textSize=15f
+                    item.setPadding(dp(14),dp(13),dp(14),dp(13))
+                    item.setBackgroundColor(0xFF252B52.toInt())
+                    return item
+                }
+            }
+            spinner.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFB8C7FF.toInt()))
             spinner.isEnabled=rows.isNotEmpty()
         }
         fillPackageSpinner(hourlySpinner,availableUnits,false)
