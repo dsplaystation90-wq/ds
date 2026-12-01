@@ -719,3 +719,35 @@ if __name__ == "__main__" and len(sys.argv) > 1:
             r'\1\n    private var pendingImageTvIndex: Int = -1',
             _src_fix, count=1)
     _remote_fix.write_text(_src_fix, encoding="utf-8")
+
+
+# --- Android TV launcher visibility: expose TV app in Android TV Home ---
+if __name__ == "__main__" and len(sys.argv) > 1:
+    import xml.etree.ElementTree as _ET
+    from pathlib import Path as _PathTV
+    _root_tv = _PathTV(sys.argv[1])
+    _manifest_tv = _root_tv / "tvserver/src/main/AndroidManifest.xml"
+    if not _manifest_tv.exists():
+        _candidates = list((_root_tv / "tvserver").rglob("AndroidManifest.xml"))
+        if _candidates:
+            _manifest_tv = _candidates[0]
+    if _manifest_tv.exists():
+        _tree_tv = _ET.parse(_manifest_tv)
+        _app_tv = _tree_tv.getroot()
+        _ns_tv = "{http://schemas.android.com/apk/res/android}"
+        _changed_tv = False
+        for _filter_tv in _app_tv.findall(".//intent-filter"):
+            _actions_tv = [_a.get(_ns_tv + "name") for _a in _filter_tv.findall("action")]
+            _cats_tv = [_c.get(_ns_tv + "name") for _c in _filter_tv.findall("category")]
+            if "android.intent.action.MAIN" in _actions_tv and "android.intent.category.LAUNCHER" in _cats_tv:
+                if "android.intent.category.LEANBACK_LAUNCHER" not in _cats_tv:
+                    _ET.SubElement(_filter_tv, "category", {_ns_tv + "name": "android.intent.category.LEANBACK_LAUNCHER"})
+                    _changed_tv = True
+        if _changed_tv:
+            _ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+            _tree_tv.write(_manifest_tv, encoding="utf-8", xml_declaration=True)
+            print("Added LEANBACK_LAUNCHER to TV launcher activity")
+        else:
+            print("TV launcher category already present or MAIN/LAUNCHER filter not found")
+    else:
+        raise SystemExit("tvserver AndroidManifest.xml not found")
