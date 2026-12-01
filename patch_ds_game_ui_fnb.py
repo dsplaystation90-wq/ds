@@ -485,7 +485,7 @@ object DsBilingLicense {{
         if (p.size != 2) return false
         val payload = Base64.decode(p[0], Base64.DEFAULT)
         val sig = Base64.decode(p[1], Base64.DEFAULT)
-        val kb = PUBLIC_KEY.substringAfter("-----BEGIN PUBLIC KEY-----").substringBefore("-----END PUBLIC KEY-----").filterNot { it.isWhitespace() }
+        val kb = PUBLIC_KEY.substringAfter("-----BEGIN PUBLIC KEY-----").substringBefore("-----END PUBLIC KEY-----").filterNot {{ it.isWhitespace() }}
         val key = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(Base64.decode(kb, Base64.DEFAULT)))
         val v = Signature.getInstance("SHA256withRSA")
         v.initVerify(key); v.update(payload)
