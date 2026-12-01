@@ -242,8 +242,13 @@ extra = r'''    private fun printSettings(){
             val device=adapter.getRemoteDevice(mac);socket=device.createRfcommSocketToServiceRecord(UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"));adapter.cancelDiscovery();socket.connect()
             val out=socket.outputStream;out.write(byteArrayOf(0x1B,0x40));out.write(byteArrayOf(0x1B,0x61,0x01))
             val logo=prefs.getString("receipt_logo_uri","") ?: "";if(logo.isNotBlank())printLogo(out,Uri.parse(logo))
-            out.write(byteArrayOf(0x1B,0x61,0x00));val cleaned=text.replace(Regex("[^\\\\u0009\\\\u000A\\\\u000D\\\\u0020-\\\\u007E\\\\u00A0-\\\\u00FF]"),"?")
-            out.write(cleaned.toByteArray(Charset.forName("CP437")));out.write(byteArrayOf(0x0A,0x0A,0x0A,0x1D,0x56,0x00));out.flush()
+            out.write(byteArrayOf(0x1B,0x61,0x00))
+            // Thermal printers often cannot render UTF-8; send clean ASCII using the standard PC437 page.
+            out.write(byteArrayOf(0x1B,0x74,0x00))
+            val cleaned=text.map{ch->if(ch.code in 32..126 || ch=='\\n' || ch=='\\r' || ch=='\\t') ch else ' '}.joinToString("")
+                .replace(Regex("[ \\t]+")," ")
+            out.write(cleaned.toByteArray(Charset.forName("US-ASCII")))
+            out.write(byteArrayOf(0x0A,0x0A,0x0A,0x1D,0x56,0x00));out.flush()
             runOnUiThread{Toast.makeText(this,"Struk berhasil dikirim ke printer",Toast.LENGTH_LONG).show()}
         }catch(e:Exception){runOnUiThread{Toast.makeText(this,"Gagal mencetak: ${e.message}",Toast.LENGTH_LONG).show()}}finally{try{socket?.close()}catch(_:Exception){}}}
     }
