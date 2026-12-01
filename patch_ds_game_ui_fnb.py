@@ -135,3 +135,131 @@ t=t.replace('                    textSize = 20f\n','                    textSize
 t=t.replace('                text = text\n','                this.text = text\n')
 tvserver.write_text(t)
 print("DS GAME UI/F&B patch applied")
+
+# Bluetooth ESC/POS thermal receipt printing for paired 58 mm printers
+remote = root / "remote/src/main/java/id/dsgame/remote/MainActivity.kt"
+manifest = root / "remote/src/main/AndroidManifest.xml"
+s = remote.read_text()
+def rrep(old, new):
+    global s
+    if old not in s: raise SystemExit("Receipt patch target missing: " + old[:80])
+    s = s.replace(old, new, 1)
+rrep("import android.app.Activity\\n", """import android.app.Activity
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothSocket
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+""")
+rrep("import java.net.HttpURLConnection\\n", """import java.io.OutputStream
+import java.nio.charset.Charset
+import java.util.UUID
+import java.net.HttpURLConnection
+""")
+rrep('    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);ensureDefaults();showLogin()}\\n',
+'''    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);ensureDefaults();showLogin()}
+
+    override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
+        super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==580 && resultCode==RESULT_OK){
+            val uri=data?.data ?: return
+            try { contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch(_:Exception) {}
+            prefs.edit().putString("receipt_logo_uri",uri.toString()).apply()
+            Toast.makeText(this,"Logo struk berhasil dipilih",Toast.LENGTH_SHORT).show()
+        }
+    }
+''')
+rrep('row.addView(info);row.addView(btn("Edit",blue){editFnbSale(sale.id)});row.addView(btn("Batal",red){cancelFnbSale(sale.id)})',
+'''row.addView(info)
+            val actions=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+            actions.addView(btn("PRINT",green){showReceiptEditor(buildFnbReceipt(sale))})
+            actions.addView(btn("Edit",blue){editFnbSale(sale.id)})
+            actions.addView(btn("Batal",red){cancelFnbSale(sale.id)})
+            row.addView(actions)''')
+rrep('val rows=fnbSales();rows.add(sale);saveFnbSales(rows);updateShiftCounters(p.name,q,q*p.price);render()',
+'''val rows=fnbSales();rows.add(sale);saveFnbSales(rows);updateShiftCounters(p.name,q,q*p.price);render()
+                showReceiptEditor(buildFnbReceipt(sale))''')
+rrep('val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola TV","Laporan & Riwayat","Backup Data")',
+'val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")')
+rrep('"Laporan & Riwayat"->{tab="Tagihan";render()};else->backupInfo()',
+'"Printer & Desain Struk"->printSettings();"Laporan & Riwayat"->{tab="Tagihan";render()};else->backupInfo()')
+marker='    private fun backupInfo(){'
+if marker not in s: raise SystemExit("Receipt insertion point missing")
+extra = r'''    private fun printSettings(){
+        title("Printer & Desain Struk","Thermal Bluetooth 58 mm • ESC/POS")
+        content.addView(btn("Pilih Printer Bluetooth",blue){choosePrinter()})
+        val mac=prefs.getString("receipt_printer_mac","") ?: ""
+        content.addView(label(if(mac.isBlank())"Printer belum dipilih" else "Printer tersimpan: $mac",12f,muted))
+        content.addView(btn("Cetak Tes Printer",green){showReceiptEditor("DS GAME\\nTES CETAK PRINTER\\nBluetooth 58 mm\\n\\nTerima kasih")})
+        content.addView(btn("Pilih / Ganti Logo Struk",purple){
+            val intent=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="image/*";addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)}
+            startActivityForResult(intent,580)
+        })
+        content.addView(label(if((prefs.getString("receipt_logo_uri","")?:"").isBlank())"Logo default: DS GAME" else "Logo gambar sudah dipilih",12f,muted))
+        content.addView(btn("Edit Nama, Header & Ucapan",panel){editReceiptBranding()})
+        content.addView(label("Pasangkan printer dari Pengaturan Bluetooth Android sebelum memilihnya di sini.",11f,muted))
+    }
+    private fun editReceiptBranding(){
+        val name=field("Nama usaha",prefs.getString("receipt_name","DS GAME")!!)
+        val header=field("Keterangan bawah nama",prefs.getString("receipt_header","RENTAL PLAYSTATION & CAFE")!!)
+        val address=field("Alamat / nomor telepon",prefs.getString("receipt_address","")!!)
+        val footer=field("Ucapan terima kasih",prefs.getString("receipt_footer","TERIMA KASIH")!!)
+        val box=dialogColumn();listOf(name,header,address,footer).forEach{box.addView(it);gap(box,7)}
+        AlertDialog.Builder(this).setTitle("Edit Desain Struk").setView(box).setPositiveButton("Simpan"){_,_->
+            prefs.edit().putString("receipt_name",name.text.toString()).putString("receipt_header",header.text.toString()).putString("receipt_address",address.text.toString()).putString("receipt_footer",footer.text.toString()).apply()
+            Toast.makeText(this,"Desain struk disimpan",Toast.LENGTH_SHORT).show()
+        }.setNegativeButton("Batal",null).show()
+    }
+    private fun choosePrinter(){
+        val adapter=BluetoothAdapter.getDefaultAdapter()
+        if(adapter==null||!adapter.isEnabled){Toast.makeText(this,"Aktifkan Bluetooth terlebih dahulu",Toast.LENGTH_LONG).show();return}
+        val devices=try{adapter.bondedDevices?.toList()?.sortedBy{it.name ?: it.address} ?: emptyList()}catch(e:SecurityException){emptyList()}
+        if(devices.isEmpty()){AlertDialog.Builder(this).setTitle("Belum ada perangkat terpasang").setMessage("Pasangkan VSC TM-58UB melalui Pengaturan Bluetooth Android, lalu kembali.").setPositiveButton("Buka Bluetooth"){_,_->startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))}.setNegativeButton("Tutup",null).show();return}
+        val labels=devices.map{"${it.name ?: "Printer Bluetooth"}\\n${it.address}"}.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Pilih Printer Thermal").setItems(labels){_,which->val d=devices[which];prefs.edit().putString("receipt_printer_mac",d.address).apply();Toast.makeText(this,"Printer dipilih: ${d.name ?: d.address}",Toast.LENGTH_SHORT).show()}.setNegativeButton("Batal",null).show()
+    }
+    private fun buildFnbReceipt(sale:FnbSale):String{
+        val date=SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(sale.id))
+        return buildString{
+            appendLine(prefs.getString("receipt_name","DS GAME"));appendLine(prefs.getString("receipt_header","RENTAL PLAYSTATION & CAFE"))
+            val address=prefs.getString("receipt_address","") ?: "";if(address.isNotBlank())appendLine(address)
+            appendLine("--------------------------------");appendLine("STRUK PEMBAYARAN F&B");appendLine("No: FNB-${sale.id}");appendLine("Tanggal: $date")
+            appendLine("TV: ${sale.tv}");appendLine("Kasir: ${sale.employee}");appendLine("--------------------------------")
+            appendLine(sale.product);appendLine("${sale.qty} x Rp${rupiah(sale.unitPrice)}");appendLine("TOTAL: Rp${rupiah(sale.qty*sale.unitPrice)}")
+            appendLine("--------------------------------");appendLine(prefs.getString("receipt_footer","TERIMA KASIH"))
+        }
+    }
+    private fun showReceiptEditor(initial:String){
+        val editor=EditText(this).apply{setText(initial);setTextColor(white);setHintTextColor(muted);textSize=13f;setSingleLine(false);minLines=12;gravity=Gravity.TOP;setPadding(dp(12),dp(10),dp(12),dp(10));background=android.graphics.drawable.GradientDrawable().apply{setColor(panel2);cornerRadius=dp(8).toFloat()}}
+        val box=dialogColumn();box.addView(label("Periksa dan edit isi struk sebelum dicetak:",12f,cyan,true));box.addView(editor,LinearLayout.LayoutParams(-1,dp(280)))
+        AlertDialog.Builder(this).setTitle("Edit Struk 58 mm").setView(ScrollView(this).apply{addView(box)}).setPositiveButton("PRINT"){_,_->printReceipt(editor.text.toString())}.setNegativeButton("Tutup",null).show()
+    }
+    private fun printReceipt(text:String){
+        val adapter=BluetoothAdapter.getDefaultAdapter();if(adapter==null||!adapter.isEnabled){Toast.makeText(this,"Aktifkan Bluetooth",Toast.LENGTH_LONG).show();return}
+        val mac=prefs.getString("receipt_printer_mac","") ?: "";if(mac.isBlank()){choosePrinter();return}
+        thread{var socket:BluetoothSocket?=null;try{
+            val device=adapter.getRemoteDevice(mac);socket=device.createRfcommSocketToServiceRecord(UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"));adapter.cancelDiscovery();socket.connect()
+            val out=socket.outputStream;out.write(byteArrayOf(0x1B,0x40));out.write(byteArrayOf(0x1B,0x61,0x01))
+            val logo=prefs.getString("receipt_logo_uri","") ?: "";if(logo.isNotBlank())printLogo(out,Uri.parse(logo))
+            out.write(byteArrayOf(0x1B,0x61,0x00));val cleaned=text.replace(Regex("[^\\\\u0009\\\\u000A\\\\u000D\\\\u0020-\\\\u007E\\\\u00A0-\\\\u00FF]"),"?")
+            out.write(cleaned.toByteArray(Charset.forName("CP437")));out.write(byteArrayOf(0x0A,0x0A,0x0A,0x1D,0x56,0x00));out.flush()
+            runOnUiThread{Toast.makeText(this,"Struk berhasil dikirim ke printer",Toast.LENGTH_LONG).show()}
+        }catch(e:Exception){runOnUiThread{Toast.makeText(this,"Gagal mencetak: ${e.message}",Toast.LENGTH_LONG).show()}}finally{try{socket?.close()}catch(_:Exception){}}}
+    }
+    private fun printLogo(out:OutputStream,uri:Uri){try{
+        val bitmap=contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)} ?: return
+        val width=384;val height=(bitmap.height.toFloat()*width/bitmap.width).toInt().coerceAtLeast(1).coerceAtMost(240);val scaled=Bitmap.createScaledBitmap(bitmap,width,height,true)
+        val rowBytes=(width+7)/8;val data=ByteArray(rowBytes*height)
+        for(y in 0 until height)for(x in 0 until width){val c=scaled.getPixel(x,y);val gray=(Color.red(c)*299+Color.green(c)*587+Color.blue(c)*114)/1000;if(gray<160){val k=y*rowBytes+x/8;data[k]=(data[k].toInt() or (0x80 shr (x%8))).toByte()}}
+        out.write(byteArrayOf(0x1B,0x61,0x01));out.write(byteArrayOf(0x1D,0x76,0x30,0x00,(rowBytes and 255).toByte(),(rowBytes shr 8).toByte(),(height and 255).toByte(),(height shr 8).toByte()));out.write(data);out.write(byteArrayOf(10))
+        scaled.recycle();if(bitmap!==scaled)bitmap.recycle()
+    }catch(_:Exception){}}
+
+'''
+s=s.replace(marker, extra + marker, 1)
+remote.write_text(s)
+m=manifest.read_text()
+if "android.permission.BLUETOOTH" not in m:
+    m=m.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>')
+manifest.write_text(m)
