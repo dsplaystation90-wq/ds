@@ -555,3 +555,83 @@ object DsBilingLicense {{
 # Run licensing patch after the existing UI/F&B patch.
 if __name__ == "__main__" and len(sys.argv) > 1:
     apply_ds_biling_license(sys.argv[1])
+
+    # --- HP/TV live connection check and actionable command errors ---
+    from pathlib import Path as _Path
+    _remote = _Path(sys.argv[1]) / "remote/src/main/java/id/dsgame/remote/MainActivity.kt"
+    _rs = _remote.read_text(encoding="utf-8")
+    _old_status = 'info.addView(label(if(ip.isBlank())"● IP belum diisi" else "● Menunggu pemeriksaan koneksi",12f,yellow,true));info.addView(label("--:--:--",22f,white,true))'
+    _new_status = 'val connection=label(if(ip.isBlank())"● IP belum diisi" else "● Memeriksa koneksi...",12f,yellow,true);info.addView(connection);if(ip.isNotBlank())checkTvConnection(ip,ports().getOrElse(i){"8765"},connection);info.addView(label("--:--:--",22f,white,true))'
+    if _old_status in _rs:
+        _rs = _rs.replace(_old_status, _new_status, 1)
+    elif _new_status not in _rs:
+        raise SystemExit("Dashboard connection status patch target not found")
+    _helper = '''    private fun checkTvConnection(host:String, port:String, target:TextView) {
+        thread {
+            var connected = false
+            try {
+                val c = (URL("http://$host:$port/").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"; connectTimeout = 2500; readTimeout = 2500; useCaches = false
+                }
+                val code = c.responseCode
+                val body = (if(code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }?.trim().orEmpty()
+                connected = code == 200 && body == "OK"
+                c.disconnect()
+            } catch (_: Exception) { }
+            runOnUiThread {
+                if (!isFinishing) {
+                    target.text = if (connected) "● TERHUBUNG" else "● TIDAK TERHUBUNG"
+                    target.setTextColor(if (connected) green else red)
+                }
+            }
+        }
+    }
+
+'''
+    if "private fun checkTvConnection(" not in _rs:
+        _mark = "    private fun dashboard(){"
+        if _mark not in _rs: raise SystemExit("Dashboard insertion point not found")
+        _rs = _rs.replace(_mark, _helper + _mark, 1)
+    # Replace silent command failures with visible feedback and validate HTTP status.
+    _old_send = 'fun send(path:String){if(host.isBlank()){Toast.makeText(this,"Isi IP TV dahulu",Toast.LENGTH_SHORT).show();return};thread{try{val c=URL("http://$host:$port$path").openConnection() as HttpURLConnection;c.connectTimeout=3000;c.readTimeout=3000;c.inputStream.close();c.disconnect()}catch(_:Exception){} }}'
+    _new_send = '''fun send(path:String){
+            if(host.isBlank()){Toast.makeText(this,"Isi IP TV dahulu",Toast.LENGTH_SHORT).show();return}
+            thread {
+                var error:String?=null
+                try {
+                    val c=(URL("http://$host:$port$path").openConnection() as HttpURLConnection).apply { connectTimeout=4000;readTimeout=4000;requestMethod="GET" }
+                    val code=c.responseCode
+                    if(code !in 200..299) error="TV membalas HTTP $code"
+                    c.disconnect()
+                } catch(e:Exception) { error=e.localizedMessage ?: "Periksa IP dan koneksi TV" }
+                if(error!=null) runOnUiThread { Toast.makeText(this,"Gagal mengirim ke TV: $error",Toast.LENGTH_LONG).show() }
+            }
+        }'''
+    if _old_send in _rs:
+        _rs = _rs.replace(_old_send, _new_send, 1)
+    elif "Gagal mengirim ke TV:" not in _rs:
+        raise SystemExit("TV command sender patch target not found")
+    _remote.write_text(_rs, encoding="utf-8")
+
+    # Display the active IPv4 address even on Android versions restricting WifiManager.connectionInfo.
+    _tv = _Path(sys.argv[1]) / "tvserver/src/main/java/id/dsgame/tvserver/MainActivity.kt"
+    _ts = _tv.read_text(encoding="utf-8")
+    if "import java.net.NetworkInterface" not in _ts:
+        _ts = _ts.replace("import android.text.format.Formatter", "import android.text.format.Formatter\\nimport java.net.NetworkInterface\\nimport java.net.Inet4Address", 1)
+    _start = _ts.index("    private fun getIpAddress(): String {")
+    _end = _ts.index("\\n    }", _start) + len("\\n    }")
+    _new_ip = '''    private fun getIpAddress(): String {
+        return try {
+            val addresses = NetworkInterface.getNetworkInterfaces()?.toList()
+                ?.flatMap { it.inetAddresses.toList() }
+                ?.filterIsInstance<Inet4Address>()
+                ?.filter { !it.isLoopbackAddress && it.hostAddress != null }
+                ?: emptyList()
+            val local = addresses.firstOrNull { it.hostAddress.startsWith("192.168.") || it.hostAddress.startsWith("10.") || it.hostAddress.startsWith("172.") }
+                ?: addresses.firstOrNull()
+            local?.hostAddress ?: "IP belum tersedia"
+        } catch (_: Exception) { "IP belum tersedia" }
+    }'''
+    _ts = _ts[:_start] + _new_ip + _ts[_end:]
+    _tv.write_text(_ts, encoding="utf-8")
+
