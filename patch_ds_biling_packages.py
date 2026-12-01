@@ -31,38 +31,30 @@ if count != 1:
 pattern = r'    private fun psUnitSettings\(\)\{.*?\n    \}\n    private fun editPsUnit\(old:PsUnit\?\)\{.*?\n    \}\n'
 replacement = '''    private fun psUnitSettings(){
         val box=dialogColumn()
-        box.addView(label("PAKET PER JAM — harga tetap untuk setiap 1 jam",14f,cyan,true))
+        box.addView(label("EDIT PAKET LOS — tarif per menit",14f,cyan,true))
+        box.addView(label("Atur harga LOS untuk PS3, PS4, dan PS5 di sini. Harga yang disimpan langsung dipakai pada pilihan Paket LOS di menu TV.",12f,muted))
         psUnits().forEach{unit->
             val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-            row.addView(label(unit.name+" • Rp"+rupiah(unit.hourlyRate)+"/jam",13f,white,true),LinearLayout.LayoutParams(0,-2,1f))
-            row.addView(btn("Edit",blue){editPsUnit(unit)})
-            row.addView(btn("Hapus",red){savePsUnits(psUnits().filter{it.id!=unit.id});psUnitSettings()})
+            row.addView(label(unit.name+" • Rp"+rupiah(unit.losRate)+"/menit",13f,white,true),LinearLayout.LayoutParams(0,-2,1f))
+            row.addView(btn("Edit LOS",blue){editLosRate(unit)})
             box.addView(row);gap(box,5)
         }
-        box.addView(label("────────────────────────",11f,muted))
-        box.addView(label("PAKET LOS — tarif berjalan per menit, tanpa batas waktu awal",14f,cyan,true))
-        psUnits().forEach{unit->box.addView(label(unit.name+" • Rp"+rupiah(unit.losRate)+"/menit",13f,white))}
-        box.addView(btn("+ Tambah Unit / Paket PS",green){editPsUnit(null)})
-        AlertDialog.Builder(this).setTitle("Pengaturan Paket Per Jam & LOS").setView(ScrollView(this).apply{addView(box)}).setPositiveButton("Selesai",null).show()
+        if(psUnits().isEmpty()) box.addView(label("Belum ada unit PS3/PS4/PS5. Tambahkan unit terlebih dahulu pada Pengaturan Unit PS.",12f,yellow,true))
+        AlertDialog.Builder(this).setTitle("Edit Paket LOS").setView(ScrollView(this).apply{addView(box)}).setPositiveButton("Selesai",null).show()
     }
-    private fun editPsUnit(old:PsUnit?){
-        val name=field("Nama paket / unit, contoh PS5",old?.name?:"")
-        val hourly=field("PAKET PER JAM — harga 1 jam (Rp)",old?.hourlyRate?.toString()?:"0",true)
-        val los=field("PAKET LOS — harga per MENIT (Rp)",old?.losRate?.toString()?:"0",true)
+    private fun editLosRate(old:PsUnit){
+        val los=field("Harga Paket LOS "+old.name+" per MENIT (Rp)",old.losRate.toString(),true)
         val box=dialogColumn()
-        box.addView(label("Harga paket per jam adalah harga tetap untuk setiap jam. Tidak ada tarif per menit pada paket ini.",12f,muted))
-        box.addView(name);gap(box,7);box.addView(hourly);gap(box,7)
-        box.addView(label("LOS dihitung berdasarkan lama pemakaian aktual dalam menit dan dihentikan manual.",12f,muted))
+        box.addView(label("Harga ini akan langsung tersinkron dengan pilihan Paket LOS pada menu TV.",12f,muted))
         box.addView(los)
-        AlertDialog.Builder(this).setTitle(if(old==null)"Tambah Paket PS" else "Edit Paket PS").setView(ScrollView(this).apply{addView(box)}).setPositiveButton("Simpan"){_,_->
-            val n=name.text.toString().trim()
-            val h=hourly.text.toString().toIntOrNull()?:0
-            val l=los.text.toString().toIntOrNull()?:0
-            if(n.isBlank()||h<=0||l<=0){Toast.makeText(this,"Nama paket dan kedua harga harus lebih dari nol",Toast.LENGTH_LONG).show();return@setPositiveButton}
+        AlertDialog.Builder(this).setTitle("Edit Paket LOS — "+old.name).setView(box).setPositiveButton("Simpan"){_,_->
+            val price=los.text.toString().toIntOrNull()?:0
+            if(price<=0){Toast.makeText(this,"Harga LOS harus lebih dari nol",Toast.LENGTH_LONG).show();return@setPositiveButton}
             val rows=psUnits()
-            if(old==null)rows.add(PsUnit(System.currentTimeMillis().toString(),n,h,l))
-            else{val idx=rows.indexOfFirst{it.id==old.id};if(idx>=0)rows[idx]=old.copy(name=n,hourlyRate=h,losRate=l)}
-            savePsUnits(rows);psUnitSettings()
+            val idx=rows.indexOfFirst{it.id==old.id}
+            if(idx>=0) rows[idx]=old.copy(losRate=price)
+            savePsUnits(rows)
+            psUnitSettings()
         }.setNegativeButton("Batal",null).show()
     }
 '''
@@ -249,6 +241,6 @@ tv_function = '''    private fun tvControl(i:Int){
 s = s[:start] + tv_function + s[end:]
 
 # Rename the Settings entry to make package configuration easy to find.
-s = s.replace("Kelola Unit PS & Tarif LOS","Paket Per Jam & Paket LOS")
+s = s.replace("Edit Paket LOS","Paket Per Jam & Paket LOS")
 remote.write_text(s,encoding="utf-8")
 print("DS BILING separate hourly and LOS package menus applied")
