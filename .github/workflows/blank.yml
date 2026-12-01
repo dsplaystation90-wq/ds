@@ -32,6 +32,8 @@ jobs:
 
       - name: Apply DS BILING requested rental features
         run: python3 patch_ds_biling_features.py project/DS_GAME_RENTAL_SYSTEM_V1
+      - name: Apply separate hourly and LOS package menus
+        run: python3 patch_ds_biling_packages.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Inspect patched Kotlin lines
         run: |
           sed -n '108,124p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
