@@ -449,3 +449,93 @@ u=u.replace('recordPsSession(tvName,duration,selectedUnit);send("/start?minutes=
         val welcome=prefs.getString("tv_welcome_message","SELAMAT BERMAIN DI DS GAME")?:""
         if(prefs.getBoolean("tv_welcome_enabled",true)&&welcome.isNotBlank())send("/text?text="+URLEncoder.encode(welcome,"UTF-8"))''')
 remote.write_text(u)
+
+
+# --- DS BILING signed device licensing patch ---
+def apply_ds_biling_license(project_dir):
+    from pathlib import Path
+    import re
+    root = Path(project_dir)
+    public_key = """-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu63HnYTLdDanNBpPszAy
++VNESekJF+uFifG1scpGj63o8flpYVPzbwGFdpQfNO0nYUZsb9Ct3A9qphGoU4l1
+SUPX6c2ubRYVoFIPe+roOegznhCvOI4wZ5+f+AjMjRugN/aPVcekeO4cmg1WJBsW
+b5rCQvnWuC2iiEvLGkQYwIH2O4P8g/6JPafakybUw4fUy3+RG+CF5FzG2cYvZz11
+GxF+xuuJFJbrxSK2XEF151Md5DU1JmHxg4YTZlhvWcg4KQiBtnFKSxIoGvCgnCK4
+vd0uB5Cl6LMtdQZWboOSuS+8895DB33Apuv9FnDMqt2V5fnlI9ijs1InZQ9IvAl7
+FwIDAQAB
+-----END PUBLIC KEY-----"""
+    helper = '''package {package}
+
+import android.app.Activity
+import android.provider.Settings
+import android.util.Base64
+import android.widget.*
+import android.view.ViewGroup
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
+
+object DsBilingLicense {{
+    private const val PUBLIC_KEY = """{key}"""
+    fun deviceId(a: Activity): String = Settings.Secure.getString(a.contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown-device"
+    fun verify(token: String, device: String, kind: String): Boolean = try {{
+        val p = token.trim().split(".")
+        if (p.size != 2) return false
+        val payload = Base64.decode(p[0], Base64.DEFAULT)
+        val sig = Base64.decode(p[1], Base64.DEFAULT)
+        val kb = PUBLIC_KEY.substringAfter("BEGIN PUBLIC KEY").substringBefore("END PUBLIC KEY").replace("\\\\n","").trim()
+        val key = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(Base64.decode(kb, Base64.DEFAULT)))
+        val v = Signature.getInstance("SHA256withRSA")
+        v.initVerify(key); v.update(payload)
+        if (!v.verify(sig)) return false
+        val d = String(payload, Charsets.UTF_8).split("|")
+        d.size == 4 && d[0] == "DSBILING1" && d[1] == device && d[2] == kind && (d[3].toLongOrNull() ?: 0L) > System.currentTimeMillis()
+    }} catch (_: Exception) {{ false }}
+    fun requireActivation(a: Activity, kind: String): Boolean {{
+        val prefs = a.getSharedPreferences("dsbiling_license", Activity.MODE_PRIVATE)
+        val id = deviceId(a)
+        val saved = prefs.getString("token", "") ?: ""
+        if (verify(saved, id, kind)) return true
+        val box = LinearLayout(a).apply {{ orientation = LinearLayout.VERTICAL; setPadding(28,36,28,28) }}
+        box.addView(TextView(a).apply {{ text = "DS BILING • AKTIVASI LISENSI\\\\nID perangkat ($kind):\\\\n$id"; textSize = 18f }})
+        val input = EditText(a).apply {{ hint = "Tempel kode lisensi Owner"; minLines = 3 }}
+        box.addView(input, ViewGroup.LayoutParams(-1,-2))
+        box.addView(Button(a).apply {{ text = "AKTIFKAN"; setOnClickListener {{
+            val t = input.text.toString().trim()
+            if (verify(t,id,kind)) {{ prefs.edit().putString("token",t).apply(); a.recreate() }}
+            else Toast.makeText(a,"Kode lisensi tidak valid untuk perangkat ini",Toast.LENGTH_LONG).show()
+        }} }})
+        a.setContentView(box)
+        return false
+    }}
+}}
+'''
+    for module, package, kind in [
+        ("remote", "id.dsgame.remote", "OWNER_OR_STAFF"),
+        ("tvserver", "id.dsgame.tvserver", "TV")
+    ]:
+        src = root / module / "src/main/java" / Path(*package.split("."))
+        src.mkdir(parents=True, exist_ok=True)
+        (src / "DsBilingLicense.kt").write_text(helper.format(package=package, key=public_key), encoding="utf-8")
+        main = src / "MainActivity.kt"
+        if not main.exists():
+            raise RuntimeError(f"MainActivity tidak ditemukan: {main}")
+        text = main.read_text(encoding="utf-8")
+        if "DsBilingLicense.requireActivation" not in text:
+            pattern = r'(override\s+fun\s+onCreate\s*\(\s*savedInstanceState\s*:\s*Bundle\?\s*\)\s*\{\s*super\.onCreate\(savedInstanceState\)\s*)'
+            replacement = r'\1\n        if (!DsBilingLicense.requireActivation(this, "' + kind + r'")) return\n'
+            text, count = re.subn(pattern, replacement, text, count=1)
+            if count != 1:
+                raise RuntimeError(f"Gagal memasang pemeriksaan lisensi pada {main}")
+            main.write_text(text, encoding="utf-8")
+        manifest = root / module / "src/main/AndroidManifest.xml"
+        if manifest.exists():
+            m = manifest.read_text(encoding="utf-8")
+            m = m.replace('android:label="DS GAME"', 'android:label="DS BILING"')
+            m = m.replace('android:label="DS GAME TV"', 'android:label="DS BILING TV"')
+            manifest.write_text(m, encoding="utf-8")
+
+# Run licensing patch after the existing UI/F&B patch.
+if __name__ == "__main__" and len(sys.argv) > 1:
+    apply_ds_biling_license(sys.argv[1])
