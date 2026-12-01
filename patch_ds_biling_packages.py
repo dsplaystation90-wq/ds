@@ -121,7 +121,8 @@ tv_function = '''    private fun tvControl(i:Int){
         val host=ips().getOrElse(i){""}
         val port=ports().getOrElse(i){"8765"}
         val box=dialogColumn()
-        val availableUnits=assignedUnits(i)
+        val assigned=assignedUnits(i)
+        val availableUnits=if(assigned.isNotEmpty()) assigned else psUnits()
         val hourlySpinner=Spinner(this)
         val losSpinner=Spinner(this)
         fun fillPackageSpinner(spinner:Spinner, rows:List<PsUnit>, isLos:Boolean){
@@ -133,6 +134,7 @@ tv_function = '''    private fun tvControl(i:Int){
         fillPackageSpinner(hourlySpinner,availableUnits,false)
         fillPackageSpinner(losSpinner,availableUnits,true)
 
+        if(assigned.isEmpty() && availableUnits.isNotEmpty()) box.addView(label("Belum ada unit yang ditetapkan khusus untuk TV ini. Daftar berikut menampilkan semua paket PS yang sudah dibuat.",11f,yellow,true))
         box.addView(label("PILIH PAKET PER JAM",14f,cyan,true))
         box.addView(hourlySpinner)
         box.addView(label("Durasi paket per jam",12f,muted))
@@ -236,7 +238,10 @@ tv_function = '''    private fun tvControl(i:Int){
                 saveTvs(a,b,c,d);render()
             })
         }
-        if(availableUnits.isEmpty())box.addView(label("Belum ada paket PS yang ditetapkan ke TV ini. Atur melalui Pengaturan TV / Unit PS.",12f,yellow,true))
+        if(availableUnits.isEmpty()){
+            box.addView(label("BELUM ADA PAKET PS. Tambahkan paket dan tarif terlebih dahulu agar pilihan Per Jam dan LOS muncul.",12f,yellow,true))
+            if(role=="Owner")box.addView(btn("+ TAMBAH PAKET PS SEKARANG",green){psUnitSettings()})
+        }
         AlertDialog.Builder(this).setTitle(names().getOrElse(i){"TV"}).setView(ScrollView(this).apply{addView(box)}).setNegativeButton("Tutup",null).show()
     }
 
