@@ -121,7 +121,7 @@ tv_function = '''    private fun tvControl(i:Int){
             val labels=if(isLos)rows.map{it.name+" • Rp"+rupiah(it.losRate)+"/menit"}
                 else rows.map{it.name+" • Rp"+rupiah(it.hourlyRate)+"/jam"}
             spinner.adapter=object: ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,labels){
-                override fun getView(position:Int,convertView:android.view.View?,parent:android.view.ViewGroup?):android.view.View{
+                override fun getView(position:Int,convertView:android.view.View?,parent:android.view.ViewGroup):android.view.View{
                     val item=super.getView(position,convertView,parent) as TextView
                     item.setTextColor(0xFFFFFFFF.toInt())
                     item.textSize=15f
