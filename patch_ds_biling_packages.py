@@ -92,6 +92,22 @@ s = s.replace('if(began>0L) (((System.currentTimeMillis()-began)/60000L).toInt()
 # Avoid overloaded sumOf inference in employee report totals.
 s = s.replace('it.value.sumOf{row->row.amount}', 'it.value.fold(0){total,row->total+row.amount}')
 s = s.replace('it.value.sumOf{row->row.qty*row.unitPrice}', 'it.value.fold(0){total,row->total+row.qty*row.unitPrice}')
+# Store the package type in receipt rows so hourly receipts never display a per-minute rate.
+s = s.replace('receiptRows.add(listOf(now.toString(),tv.replace("|","/"),(unit?.name?:"PS umum").replace("|","/"),minutes.toString(),rate.toString(),amount.toString()).joinToString("|"))',
+              'receiptRows.add(listOf(now.toString(),tv.replace("|","/"),((unit?.name?:"PS umum")+if(packageLabel.isBlank()) "" else " - "+packageLabel).replace("|","/"),minutes.toString(),rate.toString(),amount.toString()).joinToString("|"))')
+s = s.replace('psRows.forEach{r->appendLine(r[2]+" • "+r[3]+" menit");appendLine(r[3]+" x Rp"+rupiah(r[4].toIntOrNull()?:0)+" = Rp"+rupiah(r[5].toIntOrNull()?:0))}',
+'''psRows.forEach{r->
+                val minutes=r[3].toIntOrNull()?:0
+                val price=r[4].toIntOrNull()?:0
+                val amount=r[5].toIntOrNull()?:0
+                if(r[2].contains("Paket Per Jam")){
+                    appendLine(r[2]);appendLine("Durasi: "+((minutes+59)/60)+" jam")
+                    appendLine("Harga paket per jam: Rp"+rupiah(price));appendLine("Subtotal: Rp"+rupiah(amount))
+                }else{
+                    appendLine(r[2]+" • "+minutes+" menit")
+                    appendLine(minutes+" menit x Rp"+rupiah(price)+"/menit = Rp"+rupiah(amount))
+                }
+            }''')
 # Hourly receipts record the hourly package price, while LOS receipts record per-minute price.
 s = s.replace('val rate=unit?.losRate ?: prefs.getInt("rental_minute",500)',
               'val rate=if(packageLabel=="Paket Per Jam") unit?.hourlyRate ?: 0 else unit?.losRate ?: prefs.getInt("rental_minute",500)')
