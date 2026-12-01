@@ -1,4 +1,4 @@
-name: Build APK
+name: Build Multi TV APK
 
 on:
   workflow_dispatch:
@@ -10,14 +10,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract ZIP
+      - name: Extract Multi TV ZIP
         run: |
-          unzip -o DS_GAME_RENTAL_SYSTEM_V1_source_READY.zip -d project
-
-      - name: Fix Kotlin
-        run: |
-          FILE="project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt"
-          sed -i 's/text = text/this.text = text/' "$FILE"
+          unzip -o DS_GAME_RENTAL_SYSTEM_V1_MULTI_TV_TEST.zip -d project
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -33,5 +28,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: APK
+          name: Multi-TV-APK
           path: project/DS_GAME_RENTAL_SYSTEM_V1/**/build/outputs/apk/**/*.apk
