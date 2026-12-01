@@ -21,6 +21,8 @@ jobs:
           echo "=== TV ACTIVITY SOURCE ==="
           sed -n '1,260p' project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/MainActivity.kt
           echo "=== REMOTE NETWORK REFERENCES ==="
+          echo "=== REMOTE MAIN ACTIVITY (CONNECTION UI) ==="
+          sed -n '1,180p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
           echo "=== ALL REMOTE NETWORK REFERENCES ==="
           grep -RInE '8765|HttpURLConnection|/start|/status|/ping|connect|Menunggu|pemeriksaan|private fun send|fun send|Socket|serverIp|tvIp|ipAddress' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java || true
           echo "=== REMOTE SOURCE FILE LIST ==="
