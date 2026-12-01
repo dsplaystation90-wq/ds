@@ -609,7 +609,7 @@ if __name__ == "__main__" and len(sys.argv) > 1:
             }
         }''')
     _t('''            val v = overlay as? TextView ?: TextView(this).also {
-                it.setTextColor(Color.WHITE); it.textSize = 24f; it.typeface = Typeface.DEFAULT_BOLD; it.setShadowLayer(3f, 0f, 2f, Color.BLACK); it.gravity = Gravity.CENTER
+                it.setTextColor(Color.WHITE); it.textSize = 27f; it.typeface = Typeface.DEFAULT_BOLD; it.setShadowLayer(3f, 0f, 2f, Color.BLACK); it.gravity = Gravity.CENTER
                 it.setPadding(24, 16, 24, 16)''',
        '''            val v = overlay as? TextView ?: TextView(this).also {
                 it.setTextColor(Color.WHITE); it.textSize = 30f; it.typeface = Typeface.DEFAULT_BOLD; it.setShadowLayer(3f, 0f, 2f, Color.BLACK); it.gravity = Gravity.CENTER
