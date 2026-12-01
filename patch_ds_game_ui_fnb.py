@@ -534,94 +534,161 @@ if __name__ == "__main__" and len(sys.argv) > 1:
 
 
 
-# --- DS BILING timer visibility, console label, sleep and message controls ---
+
+# --- DS BILING timer repair, broadcast messages and image transfer ---
 if __name__ == "__main__" and len(sys.argv) > 1:
-    _root = Path(sys.argv[1])
+    from pathlib import Path as _P
+    _root = _P(sys.argv[1])
     _remote = _root / "remote/src/main/java/id/dsgame/remote/MainActivity.kt"
     _tv = _root / "tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt"
     _rs = _remote.read_text(encoding="utf-8")
 
-    def _r(old, new, count=1):
+    def _rp(old, new):
         global _rs
-        if old not in _rs:
-            raise SystemExit("DS BILING timer/UI patch target missing: " + old[:100].replace("\n", " "))
-        _rs = _rs.replace(old, new, count)
+        if old in _rs: _rs = _rs.replace(old, new, 1)
 
-    _r('val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan bawah layar")',
-       'val hours=field("Durasi JAM","1",true);val minutePart=field("Durasi MENIT","0",true);val msg=field("Pesan bawah layar")')
-    _r('min.setText((hour*60).toString())', 'hours.setText(hour.toString());minutePart.setText("0")')
-    _r('box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min);box.addView(msg)',
-       'box.addView(label("Atur durasi lebih detail:",12f,cyan,true));box.addView(hours);box.addView(minutePart);box.addView(msg)')
-    _r('val duration=min.text.toString().toIntOrNull()?:0',
-       'val duration=(hours.text.toString().toIntOrNull()?:0)*60+(minutePart.text.toString().toIntOrNull()?:0)', 2)
+    # Use separate hour/minute fields. Keep legacy manual minutes if the source differs.
+    _rp('val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan bawah layar")',
+        'val hours=field("Durasi JAM","1",true);val minutePart=field("Durasi MENIT","0",true);val msg=field("Pesan bawah layar")')
+    _rp('min.setText((hour*60).toString())','hours.setText(hour.toString());minutePart.setText("0")')
+    _rp('box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min);box.addView(msg)',
+        'box.addView(label("Atur durasi lebih detail:",12f,muted));box.addView(hours);box.addView(minutePart);box.addView(msg)')
+    _rp('val duration=min.text.toString().toIntOrNull()?:0',
+        'val duration=(hours.text.toString().toIntOrNull()?:0)*60+(minutePart.text.toString().toIntOrNull()?:0)')
 
-    _r('recordPsSession(names().getOrElse(i){"TV"},duration,chosen);send("/start?minutes=$duration")',
-       'val tvName=names().getOrElse(i){"TV"};recordPsSession(tvName,duration,chosen);send("/start?minutes=$duration&ps="+URLEncoder.encode(chosen.name,"UTF-8"))')
-    _r('recordPsSession(names().getOrElse(i){"TV"},duration,selectedUnit);send("/start?minutes=$duration")',
-       'val tvName=names().getOrElse(i){"TV"};recordPsSession(tvName,duration,selectedUnit);send("/start?minutes=$duration&ps="+URLEncoder.encode(selectedUnit?.name?:"PS umum","UTF-8"))')
+    # TV controls: clear message, sleep, wake, clear image, choose image for this TV.
+    _rp('"Kirim pesan" to {send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))})',
+        '"Kirim pesan" to {send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))},"Hapus pesan TV" to {send("/clear")},"Sleep / Layar Hitam" to {send("/sleep")},"Bangunkan TV" to {send("/wake")},"Hapus gambar TV" to {send("/clearimage")},"Kirim gambar ke TV" to {pendingImageTvIndex=i;val pick=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="image/*";addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)};startActivityForResult(pick,581)})')
 
-    _r('"Kirim pesan" to {send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))})',
-       '"Kirim pesan" to {send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))},"Hapus pesan TV" to {send("/clear")},"Sleep / Layar Hitam" to {send("/sleep")},"Bangunkan TV" to {send("/wake")})')
+    # Add broadcast messaging option to Settings.
+    _rp('"Pesan Sambutan TV"->welcomeSettings();',
+        '"Pesan Sambutan TV"->welcomeSettings();"Kirim Pesan ke Semua TV"->broadcastMessage();')
+    if "private fun broadcastMessage()" not in _rs:
+        _rp('    private fun backupInfo(){',
+'''    private fun broadcastMessage(){
+        val msg=field("Pesan untuk seluruh TV")
+        AlertDialog.Builder(this).setTitle("Kirim Pesan ke Semua TV").setView(msg)
+            .setPositiveButton("Kirim"){_,_->val value=msg.text.toString().trim()
+                if(value.isNotBlank()) names().indices.forEach{i->sendToTv(ips().getOrElse(i){""},ports().getOrElse(i){"8765"},"/text?text="+URLEncoder.encode(value,"UTF-8"))}
+            }.setNegativeButton("Batal",null).show()
+    }
+    private fun sendToTv(host:String,port:String,path:String){
+        if(host.isBlank())return
+        thread{try{val c=(URL("http://"+host+":"+port+path).openConnection() as HttpURLConnection).apply{connectTimeout=3500;readTimeout=3500};c.responseCode;c.disconnect()}catch(_:Exception){}}
+    }
+    private fun backupInfo(){''')
 
-    _r('title("Dashboard TV","Status perangkat dan kontrol rental")',
-       'title("Dashboard TV","Status perangkat, unit PS, dan kontrol rental")\n        content.addView(label("PETUGAS AKTIF: $user",13f,cyan,true))')
-    _r('info.addView(label(n,16f,white,true));val connection=',
-       'info.addView(label(n,16f,white,true));info.addView(label("PS: "+(assignedUnits(i).joinToString(", "){it.name}.ifBlank{"Belum dipilih"}),12f,cyan,true));val connection=')
+    if "pendingImageTvIndex" not in _rs:
+        _rp('private var foodTvContext:String?=null','private var foodTvContext:String?=null\n    private var pendingImageTvIndex:Int=-1')
+    if "private fun sendImageToTv(" not in _rs:
+        _rp('    private fun dashboard(){',
+'''    private fun sendImageToTv(index:Int,uri:android.net.Uri){
+        val host=ips().getOrElse(index){""};val port=ports().getOrElse(index){"8765"}
+        if(host.isBlank()){Toast.makeText(this,"IP TV belum diisi",Toast.LENGTH_LONG).show();return}
+        thread{
+            try{
+                val bytes=contentResolver.openInputStream(uri)?.use{it.readBytes()} ?: throw Exception("Gambar tidak bisa dibaca")
+                if(bytes.size>8*1024*1024)throw Exception("Ukuran gambar maksimal 8 MB")
+                val c=(URL("http://"+host+":"+port+"/image").openConnection() as HttpURLConnection).apply{
+                    requestMethod="POST";doOutput=true;connectTimeout=10000;readTimeout=15000
+                    setRequestProperty("Content-Type","application/octet-stream")
+                }
+                c.outputStream.use{it.write(bytes)}
+                val code=c.responseCode;c.disconnect()
+                if(code !in 200..299)throw Exception("TV membalas HTTP "+code)
+                runOnUiThread{Toast.makeText(this,"Gambar berhasil dikirim ke "+names().getOrElse(index){"TV"},Toast.LENGTH_LONG).show()}
+            }catch(e:Exception){runOnUiThread{Toast.makeText(this,"Gagal kirim gambar: "+e.localizedMessage,Toast.LENGTH_LONG).show()}}
+        }
+    }
+    private fun dashboard(){''')
 
-    _tv_s = _tv.read_text(encoding="utf-8")
-    def _t(old, new, count=1):
-        global _tv_s
-        if old not in _tv_s:
-            raise SystemExit("DS BILING TV timer patch target missing: " + old[:100].replace("\n", " "))
-        _tv_s = _tv_s.replace(old, new, count)
+    # Extend existing onActivityResult (used by the receipt logo picker).
+    _rp('''if(requestCode==580 && resultCode==RESULT_OK){''',
+        '''if(requestCode==581 && resultCode==RESULT_OK){
+            val uri=data?.data
+            if(uri!=null && pendingImageTvIndex>=0)sendImageToTv(pendingImageTvIndex,uri)
+            pendingImageTvIndex=-1
+        }
+        if(requestCode==580 && resultCode==RESULT_OK){''')
+    _remote.write_text(_rs, encoding="utf-8")
 
-    _t('@Volatile private var message = ""',
-       '@Volatile private var message = ""\n    @Volatile private var activeConsole = ""\n    @Volatile private var sleepMode = false')
-    _t('endAt = System.currentTimeMillis() + mins.coerceIn(1, 1440) * 60000L',
-       'endAt = System.currentTimeMillis() + mins.coerceIn(1, 1440) * 60000L\n                                        activeConsole = java.net.URLDecoder.decode(path.substringAfter("ps=", "").substringBefore("&"), "UTF-8")\n                                        sleepMode = false')
-    _t('path == "/wake" || path == "/unlock" -> { black = false }',
-       'path == "/wake" || path == "/unlock" -> { black = false; sleepMode = false }\n                                    path == "/sleep" -> { sleepMode = true }\n                                    path == "/clear" -> { message = "" }')
-    _t('path == "/stop" -> { endAt = 0L; pausedRemaining = 0L; lossMode = false; lossStart = 0L; black = false; message = "" }',
-       'path == "/stop" -> { endAt = 0L; pausedRemaining = 0L; lossMode = false; lossStart = 0L; black = false; sleepMode = false; message = ""; activeConsole = "" }')
-    _t('val shouldShow = black || lossMode || (endAt > 0 && (showRemaining || remaining <= 5 * 60 * 1000L)) || message.isNotBlank()',
-       'val shouldShow = sleepMode || black || lossMode || endAt > 0 || pausedRemaining > 0L || message.isNotBlank()')
-    _t('''        val text = when {
-            black -> "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR"
-            message.isNotBlank() -> message
-            lossMode -> { val sec = (lossElapsed / 1000).coerceAtLeast(0); "PAKET LOSS\\nDURASI  %02d:%02d:%02d".format(sec / 3600, (sec / 60) % 60, sec % 60) }
-            else -> {
+    # TV HTTP server accepts POST /image binary data and displays it full-screen.
+    _ts = _tv.read_text(encoding="utf-8")
+    if "import java.io.ByteArrayOutputStream" not in _ts:
+        _ts = _ts.replace("import java.net.ServerSocket",
+            "import java.net.ServerSocket\nimport java.io.ByteArrayOutputStream\nimport android.graphics.BitmapFactory\nimport android.widget.ImageView",1)
+    _ts = _ts.replace('@Volatile private var message = ""',
+        '@Volatile private var message = ""\n    @Volatile private var imageBytes: ByteArray? = null\n    @Volatile private var activeConsole = ""\n    @Volatile private var sleepMode = false',1)
+    old = '''val input = socket.getInputStream().bufferedReader()
+                                val first = input.readLine() ?: ""
+                                while (input.readLine()?.isNotEmpty() == true) { }
+                                val path = first.split(" ").getOrNull(1) ?: "/"'''
+    new = '''val raw = socket.getInputStream()
+                                val headerBuffer = ByteArrayOutputStream()
+                                var matched = 0
+                                while (headerBuffer.size() < 16384 && matched < 4) {
+                                    val b = raw.read()
+                                    if (b < 0) break
+                                    headerBuffer.write(b)
+                                    matched = when { matched == 0 && b == 13 -> 1; matched == 1 && b == 10 -> 2; matched == 2 && b == 13 -> 3; matched == 3 && b == 10 -> 4; b == 13 -> 1; else -> 0 }
+                                }
+                                val headerText = headerBuffer.toString("UTF-8")
+                                val first = headerText.lineSequence().firstOrNull().orEmpty()
+                                val method = first.substringBefore(" ")
+                                val path = first.split(" ").getOrNull(1) ?: "/"
+                                val length = headerText.lineSequence().firstOrNull { it.startsWith("Content-Length:", true) }?.substringAfter(":")?.trim()?.toIntOrNull() ?: 0
+                                val requestBody = if (method == "POST" && length in 1..(8*1024*1024)) {
+                                    val data = ByteArray(length); var offset = 0
+                                    while (offset < length) { val count = raw.read(data, offset, length-offset); if (count < 0) break; offset += count }
+                                    if (offset == length) data else ByteArray(0)
+                                } else ByteArray(0)'''
+    if old in _ts: _ts = _ts.replace(old,new,1)
+    _ts = _ts.replace('''                                when {
+                                    path.startsWith("/start?") -> {''',
+        '''                                if (method == "POST" && path == "/image" && requestBody.isNotEmpty()) {
+                                    imageBytes = requestBody; message = ""; black = false; sleepMode = false
+                                } else when {
+                                    path == "/clearimage" -> imageBytes = null
+                                    path == "/clear" -> message = ""
+                                    path == "/sleep" -> { sleepMode = true; imageBytes = null }
+                                    path == "/wake" || path == "/unlock" -> { black = false; sleepMode = false }
+                                    path.startsWith("/start?") -> {''',1)
+    _ts = _ts.replace('endAt = System.currentTimeMillis() + mins.coerceIn(1, 1440) * 60000L',
+        'endAt = System.currentTimeMillis() + mins.coerceIn(1, 1440) * 60000L\n                                        activeConsole = java.net.URLDecoder.decode(path.substringAfter("ps=", "").substringBefore("&"), "UTF-8")\n                                        sleepMode = false\n                                        imageBytes = null',1)
+    _ts = _ts.replace('path == "/stop" -> { endAt = 0L; pausedRemaining = 0L; lossMode = false; lossStart = 0L; black = false; message = "" }',
+        'path == "/stop" -> { endAt = 0L; pausedRemaining = 0L; lossMode = false; lossStart = 0L; black = false; sleepMode = false; message = ""; activeConsole = ""; imageBytes = null }',1)
+    _ts = _ts.replace('val shouldShow = black || lossMode || (endAt > 0 && (showRemaining || remaining <= 5 * 60 * 1000L)) || message.isNotBlank()',
+        'val shouldShow = sleepMode || imageBytes != null || black || lossMode || endAt > 0 || pausedRemaining > 0L || message.isNotBlank()',1)
+    _ts = _ts.replace('''        if (!shouldShow) { removeOverlay(); return }
+        val text = when {''',
+        '''        if (!shouldShow) { removeOverlay(); return }
+        val currentImage = imageBytes
+        if (currentImage != null) {
+            runOnMain {
+                val iv = overlay as? ImageView ?: ImageView(this).also { view ->
+                    view.scaleType = ImageView.ScaleType.FIT_CENTER
+                    overlay = view
+                    try {
+                        val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_SYSTEM_ALERT
+                        wm?.addView(view, WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.CENTER })
+                    } catch (_: Exception) { overlay = null }
+                }
+                iv.setBackgroundColor(Color.BLACK)
+                iv.setImageBitmap(BitmapFactory.decodeByteArray(currentImage, 0, currentImage.size))
+            }
+            return
+        }
+        val text = when {''',1)
+    _ts = _ts.replace('''            black -> "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR"''',
+        '''            sleepMode -> ""
+            black -> "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR"''',1)
+    _ts = _ts.replace('''            else -> {
                 val sec = (remaining / 1000).coerceAtLeast(0)
                 "SISA WAKTU  %02d:%02d".format(sec / 60, sec % 60)
-            }
-        }''',
-       '''        val text = when {
-            sleepMode -> ""
-            black -> "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR"
-            message.isNotBlank() -> message
-            lossMode -> { val sec = (lossElapsed / 1000).coerceAtLeast(0); "PAKET LOS\\nDURASI  %02d:%02d:%02d".format(sec / 3600, (sec / 60) % 60, sec % 60) }
-            pausedRemaining > 0L -> {
-                val sec = (pausedRemaining / 1000).coerceAtLeast(0)
-                (if(activeConsole.isBlank()) "" else activeConsole + "\\n") + "TIMER DIJEDA\\nSISA %02d:%02d:%02d".format(sec / 3600, (sec / 60) % 60, sec % 60)
-            }
+            }''',
+        '''            pausedRemaining > 0L -> { val sec=(pausedRemaining/1000).coerceAtLeast(0); (if(activeConsole.isBlank()) "" else activeConsole+"\\n")+"TIMER DIJEDA\\nSISA %02d:%02d:%02d".format(sec/3600,(sec/60)%60,sec%60) }
             else -> {
                 val sec = (remaining / 1000).coerceAtLeast(0)
-                (if(activeConsole.isBlank()) "" else activeConsole + "\\n") + "SISA WAKTU  %02d:%02d:%02d".format(sec / 3600, (sec / 60) % 60, sec % 60)
-            }
-        }''')
-    _t('''            val v = overlay as? TextView ?: TextView(this).also {
-                it.setTextColor(Color.WHITE); it.textSize = 27f; it.typeface = Typeface.DEFAULT_BOLD; it.setShadowLayer(3f, 0f, 2f, Color.BLACK); it.gravity = Gravity.CENTER
-                it.setPadding(24, 16, 24, 16)''',
-       '''            val v = overlay as? TextView ?: TextView(this).also {
-                it.setTextColor(Color.WHITE); it.textSize = 30f; it.typeface = Typeface.DEFAULT_BOLD; it.setShadowLayer(3f, 0f, 2f, Color.BLACK); it.gravity = Gravity.CENTER
-                it.setPadding(24, 16, 24, 16)''')
-    _t('''            v.text = text
-            try { wm?.updateViewLayout(v, params) } catch (_: Exception) {}''',
-       '''            v.text = text
-            v.setBackgroundColor(if (sleepMode) Color.BLACK else Color.TRANSPARENT)
-            try { wm?.updateViewLayout(v, params) } catch (_: Exception) {}''')
-    # Make the overlay cover the TV screen so Sleep is a true black screen.
-    _t('''WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,''',
-       '''WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,''')
-
-    _remote.write_text(_rs, encoding="utf-8")
-    _tv.write_text(_tv_s, encoding="utf-8")
+                (if(activeConsole.isBlank()) "" else activeConsole+"\\n")+"SISA WAKTU %02d:%02d:%02d".format(sec/3600,(sec/60)%60,sec%60)
+            }''',1)
+    _tv.write_text(_ts, encoding="utf-8")
