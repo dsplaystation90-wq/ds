@@ -45,6 +45,9 @@ jobs:
       - name: Make HP timer authoritative and mirror it to TV
         run: python3 patch_ds_biling_hp_timer_authority.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add autonomous TV rental deadline and keep TV screen timer-free
+        run: python3 patch_ds_biling_tv_autonomous_timer.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Add DS BILING revenue reports, cashier shifts and printing
         run: python3 patch_ds_biling_reports.py project/DS_GAME_RENTAL_SYSTEM_V1
 
