@@ -174,5 +174,62 @@ if tv_marker not in s:
 if 'PILIH PAKET LOS VIP ROOM' not in s:
     s=s.replace(tv_marker,tv_insert+tv_marker,1)
 
+
+# Owner setting: message/sambutan duration on TV, default 15 seconds.
+if 'private fun welcomeSettings()' in s:
+    s=s.replace(
+        'val message=field("Pesan sambutan di TV",prefs.getString("tv_welcome_message","SELAMAT BERMAIN DI DS GAME")?:"")',
+        'val message=field("Pesan sambutan di TV",prefs.getString("tv_welcome_message","SELAMAT BERMAIN DI DS GAME")?:"")\n        val duration=field("Durasi tampil di TV (detik)",prefs.getInt("tv_message_duration_seconds",15).toString(),true)',
+        1
+    )
+    s=s.replace(
+        'val box=dialogColumn();box.addView(enabled);gap(box,8);box.addView(message)',
+        'val box=dialogColumn();box.addView(enabled);gap(box,8);box.addView(message);gap(box,8);box.addView(label("Durasi standar 15 detik. Pesan akan hilang otomatis setelah durasi ini.",11f,muted));box.addView(duration)',
+        1
+    )
+    s=s.replace(
+        'putString("tv_welcome_message",message.text.toString()).apply()',
+        'putString("tv_welcome_message",message.text.toString()).putInt("tv_message_duration_seconds",(duration.text.toString().toIntOrNull()?:15).coerceIn(1,600)).apply()',
+        1
+    )
+# Append configured duration to welcome message sends and manual message send actions.
+s=s.replace('send("/text?text="+URLEncoder.encode(welcome,"UTF-8"))',
+            'send("/text?text="+URLEncoder.encode(welcome,"UTF-8")+"&seconds="+prefs.getInt("tv_message_duration_seconds",15))')
+s=s.replace('send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))',
+            'send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8")+"&seconds="+prefs.getInt("tv_message_duration_seconds",15))')
+# Apply the same setting to broadcast messages.
+s=s.replace('"/text?text="+URLEncoder.encode(value,"UTF-8"))',
+            '"/text?text="+URLEncoder.encode(value,"UTF-8")+"&seconds="+prefs.getInt("tv_message_duration_seconds",15))')
+
+# TV-side expiry: message expires independently of rental timer. Refresh loop removes overlay.
+tv = root / "tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt"
+t = tv.read_text(encoding="utf-8")
+if '@Volatile private var messageExpiresAt' not in t:
+    t=t.replace('@Volatile private var message = ""',
+                '@Volatile private var message = ""\n    @Volatile private var messageExpiresAt = 0L',1)
+# Find the TV message command and store its requested TTL.
+text_patterns=[
+    (r'(path\.startsWith\("/text[^"]*"\)\s*->\s*\{\s*message\s*=\s*[^;\n]+)',
+     r'\1\n                                        messageExpiresAt = System.currentTimeMillis() + (path.substringAfter("seconds=", "15").substringBefore("&").toLongOrNull() ?: 15L).coerceIn(1L,600L) * 1000L'),
+    (r'(path\s*==\s*"/text"\s*->\s*\{\s*message\s*=\s*[^;\n]+)',
+     r'\1\n                                        messageExpiresAt = System.currentTimeMillis() + (path.substringAfter("seconds=", "15").substringBefore("&").toLongOrNull() ?: 15L).coerceIn(1L,600L) * 1000L')
+]
+import re as _re
+matched=False
+for pattern,repl in text_patterns:
+    t,n=_re.subn(pattern,repl,t,count=1)
+    if n: matched=True;break
+if not matched and 'messageExpiresAt = System.currentTimeMillis()' not in t:
+    raise SystemExit("TV text-message route not found for duration expiry")
+# Clear message at expiry on each overlay refresh.
+if 'System.currentTimeMillis() >= messageExpiresAt' not in t:
+    m=_re.search(r'(private fun refreshOverlay\(\)\s*\{)',t)
+    if not m: raise SystemExit("TV overlay refresh function not found")
+    pos=m.end()
+    t=t[:pos]+'\n        if (messageExpiresAt > 0L && System.currentTimeMillis() >= messageExpiresAt) { message = ""; messageExpiresAt = 0L }\n'+t[pos:]
+# Manual clear resets expiry too.
+t=t.replace('path == "/clear" -> message = ""','path == "/clear" -> { message = ""; messageExpiresAt = 0L }')
+tv.write_text(t,encoding="utf-8")
+
 p.write_text(s,encoding="utf-8")
 print("DS BILING Reguler/VIP room pricing patch applied")
