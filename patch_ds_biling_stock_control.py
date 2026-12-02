@@ -134,10 +134,9 @@ helpers = r'''
                         val encoded=Base64.encodeToString(report.toByteArray(Charsets.UTF_8),Base64.NO_WRAP)
                         val archiveLine=listOf(closedAt,"SHIFT-STOK",user.replace("|","/"),psRevenue,fnbRevenue,encoded).joinToString("|")
                         val oldArchive=prefs.getString("rpt_archive","")?:""
-                        prefs.edit().putString("rpt_archive",listOf(oldArchive,archiveLine).filter{it.isNotBlank()}.joinToString("\\n"))
+                        prefs.edit().putString("rpt_archive",listOf(oldArchive,archiveLine).filter{it.isNotBlank()}.joinToString("\n"))
                             .putString("last_stock_count_employee",user).putLong("last_stock_count_at",closedAt).putInt("last_stock_shortage_value",totalShort).apply()
                         saveProducts(updated)
-                        inputs.forEachIndexed{i,pair->stockAuditAdd(user,pair.first.name,pair.first.stock,actuals[i]!!,pair.first.cost,reason.text.toString().trim().ifBlank{"Tidak ada selisih"})}
                         if(totalShort>0)Toast.makeText(this,"Kekurangan stok tercatat: Rp"+rupiah(totalShort),Toast.LENGTH_LONG).show()
                         Toast.makeText(this,"Laporan shift tersimpan. Pilih 'Save as PDF' pada layar cetak untuk menyimpan dan mengirim ke Owner.",Toast.LENGTH_LONG).show()
                         rptPrintA4(report)
