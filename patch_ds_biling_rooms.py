@@ -10,7 +10,7 @@ s = p.read_text(encoding="utf-8")
 # records are migrated by copying their existing tariff into both room types.
 s = s.replace(
     'private data class PsUnit(val id:String,val name:String,val hourlyRate:Int,val losRate:Int)',
-    'private data class PsUnit(val id:String,val name:String,val hourlyRegular:Int,val losRegular:Int,val hourlyVip:Int,val losVip:Int){ val hourlyRate:Int get()=hourlyRegular; val losRate:Int get()=losRegular }',
+    'private data class PsUnit(val id:String,val name:String,val hourlyRegular:Int,val losRegular:Int,val hourlyVip:Int,val losVip:Int,val hourlyVvip:Int,val losVvip:Int){ val hourlyRate:Int get()=hourlyRegular; val losRate:Int get()=losRegular }',
     1
 )
 pat = r'    private fun psUnits\(\):MutableList<PsUnit> = .*?\n    private fun tvUnitAssignments\(\):'
@@ -18,16 +18,17 @@ rep = '''    private fun psUnits():MutableList<PsUnit> = (prefs.getString("ps_un
         val a=line.split("|")
         if(a.size>=3){
             val legacy=a[2].toIntOrNull()?:0
-            val hr:Int; val lr:Int; val hv:Int; val lv:Int
-            if(a.size>=6){hr=a[2].toIntOrNull()?:0;lr=a[3].toIntOrNull()?:0;hv=a[4].toIntOrNull()?:hr;lv=a[5].toIntOrNull()?:lr}
-            else if(a.size>=5){hr=a[3].toIntOrNull()?:legacy*60;lr=a[4].toIntOrNull()?:legacy;hv=hr;lv=lr}
-            else if(a.size==4){hr=a[2].toIntOrNull()?:legacy*60;lr=a[3].toIntOrNull()?:legacy;hv=hr;lv=lr}
-            else {hr=legacy*60;lr=legacy;hv=hr;lv=lr}
-            PsUnit(a[0],a[1],hr,lr,hv,lv)
+            val hr:Int; val lr:Int; val hv:Int; val lv:Int; val hh:Int; val lh:Int
+            if(a.size>=8){hr=a[2].toIntOrNull()?:0;lr=a[3].toIntOrNull()?:0;hv=a[4].toIntOrNull()?:hr;lv=a[5].toIntOrNull()?:lr;hh=a[6].toIntOrNull()?:hr;lh=a[7].toIntOrNull()?:lr}
+            else if(a.size>=6){hr=a[2].toIntOrNull()?:0;lr=a[3].toIntOrNull()?:0;hv=a[4].toIntOrNull()?:hr;lv=a[5].toIntOrNull()?:lr;hh=hv;lh=lv}
+            else if(a.size>=5){hr=a[3].toIntOrNull()?:legacy*60;lr=a[4].toIntOrNull()?:legacy;hv=hr;lv=lr;hh=hv;lh=lv}
+            else if(a.size==4){hr=a[2].toIntOrNull()?:legacy*60;lr=a[3].toIntOrNull()?:legacy;hv=hr;lv=lr;hh=hv;lh=lv}
+            else {hr=legacy*60;lr=legacy;hv=hr;lv=lr;hh=hr;lh=lr}
+            PsUnit(a[0],a[1],hr,lr,hv,lv,hh,lh)
         } else null
     }.toMutableList()
     private fun savePsUnits(rows:List<PsUnit>){
-        prefs.edit().putString("ps_units",rows.joinToString("\\n"){listOf(it.id,it.name.replace("|","/"),it.hourlyRegular,it.losRegular,it.hourlyVip,it.losVip).joinToString("|")}).apply()
+        prefs.edit().putString("ps_units",rows.joinToString("\\n"){listOf(it.id,it.name.replace("|","/"),it.hourlyRegular,it.losRegular,it.hourlyVip,it.losVip,it.hourlyVvip,it.losVvip).joinToString("|")}).apply()
     }
     private fun tvUnitAssignments():
 '''
@@ -38,8 +39,8 @@ if n!=1: raise SystemExit("Room pricing migration target not found")
 pat = r'    private fun psUnitSettings\(\)\{.*?\n    \}\n    private fun editLosRate\(old:PsUnit\)\{.*?\n    \}\n'
 rep = '''    private fun psUnitSettings(){
         val box=dialogColumn()
-        box.addView(label("HARGA REGULER ROOM & VIP ROOM",14f,cyan,true))
-        box.addView(label("Atur harga Paket Per Jam dan Paket LOS secara terpisah untuk setiap unit PS. Tarif Reguler dan VIP tidak saling mengubah.",12f,muted))
+        box.addView(label("HARGA REGULER, VIP & VVIP ROOM",14f,cyan,true))
+        box.addView(label("Atur harga Paket Per Jam dan Paket LOS secara terpisah untuk setiap unit PS. Tarif Reguler, VIP, dan VVIP tidak saling mengubah.",12f,muted))
         psUnits().forEach{unit->
             val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
             row.addView(label(unit.name+"\\nReguler: Rp"+rupiah(unit.hourlyRegular)+"/jam • LOS Rp"+rupiah(unit.losRegular)+"/menit\\nVIP: Rp"+rupiah(unit.hourlyVip)+"/jam • LOS Rp"+rupiah(unit.losVip)+"/menit",12f,white,true),LinearLayout.LayoutParams(0,-2,1f))
@@ -54,14 +55,17 @@ rep = '''    private fun psUnitSettings(){
         val rl=field("Reguler Room - Paket LOS per MENIT (Rp)",old.losRegular.toString(),true)
         val vh=field("VIP Room - Paket Per Jam (Rp)",old.hourlyVip.toString(),true)
         val vl=field("VIP Room - Paket LOS per MENIT (Rp)",old.losVip.toString(),true)
+        val hh=field("VVIP Room - Paket Per Jam (Rp)",old.hourlyVvip.toString(),true)
+        val hl=field("VVIP Room - Paket LOS per MENIT (Rp)",old.losVvip.toString(),true)
         val box=dialogColumn()
-        listOf(rh,rl,vh,vl).forEach{box.addView(it);gap(box,6)}
+        listOf(rh,rl,vh,vl,hh,hl).forEach{box.addView(it);gap(box,6)}
         AlertDialog.Builder(this).setTitle("Edit Harga - "+old.name).setView(ScrollView(this).apply{addView(box)}).setPositiveButton("Simpan"){_,_->
             val a=rh.text.toString().toIntOrNull()?:0;val b=rl.text.toString().toIntOrNull()?:0
             val c=vh.text.toString().toIntOrNull()?:0;val d=vl.text.toString().toIntOrNull()?:0
-            if(a<=0||b<=0||c<=0||d<=0){Toast.makeText(this,"Semua harga harus lebih dari nol",Toast.LENGTH_LONG).show();return@setPositiveButton}
+            val e=hh.text.toString().toIntOrNull()?:0;val f=hl.text.toString().toIntOrNull()?:0
+            if(a<=0||b<=0||c<=0||d<=0||e<=0||f<=0){Toast.makeText(this,"Semua harga harus lebih dari nol",Toast.LENGTH_LONG).show();return@setPositiveButton}
             val rows=psUnits();val idx=rows.indexOfFirst{it.id==old.id}
-            if(idx>=0)rows[idx]=old.copy(hourlyRegular=a,losRegular=b,hourlyVip=c,losVip=d)
+            if(idx>=0)rows[idx]=old.copy(hourlyRegular=a,losRegular=b,hourlyVip=c,losVip=d,hourlyVvip=e,losVvip=f)
             savePsUnits(rows);psUnitSettings()
         }.setNegativeButton("Batal",null).show()
     }
@@ -74,22 +78,22 @@ s=s.replace('val hourlySpinner=Spinner(this)\n        val losSpinner=Spinner(thi
 '''val roomSpinner=Spinner(this)
         val hourlySpinner=Spinner(this)
         val losSpinner=Spinner(this)
-        roomSpinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_item,listOf("Reguler Room","VIP Room")).also{it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)}
-        roomSpinner.setSelection(if(prefs.getString("room_type_"+i,"Reguler")=="VIP")1 else 0)''',1)
+        roomSpinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_item,listOf("Reguler Room","VIP Room","VVIP Room")).also{it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)}
+        roomSpinner.setSelection(if(prefs.getString("room_type_"+i,"Reguler")=="VIP")1 else if(prefs.getString("room_type_"+i,"Reguler")=="VVIP")2 else 0)''',1)
 s=s.replace('fun fillPackageSpinner(spinner:Spinner, rows:List<PsUnit>, isLos:Boolean){\n            val labels=if(isLos)rows.map{it.name+" • Rp"+rupiah(it.losRate)+"/menit"}\n                else rows.map{it.name+" • Rp"+rupiah(it.hourlyRate)+"/jam"}',
-'''fun fillPackageSpinner(spinner:Spinner, rows:List<PsUnit>, isLos:Boolean, isVip:Boolean){
-            val labels=if(isLos)rows.map{it.name+" • Rp"+rupiah(if(isVip)it.losVip else it.losRegular)+"/menit"}
-                else rows.map{it.name+" • Rp"+rupiah(if(isVip)it.hourlyVip else it.hourlyRegular)+"/jam"}''',1)
+'''fun fillPackageSpinner(spinner:Spinner, rows:List<PsUnit>, isLos:Boolean, room:Int){
+            val labels=if(isLos)rows.map{it.name+" • Rp"+rupiah(when(room){1->it.losVip;2->it.losVvip;else->it.losRegular})+"/menit"}
+                else rows.map{it.name+" • Rp"+rupiah(when(room){1->it.hourlyVip;2->it.hourlyVvip;else->it.hourlyRegular})+"/jam"}''',1)
 s=s.replace('fillPackageSpinner(hourlySpinner,availableUnits,false)\n        fillPackageSpinner(losSpinner,availableUnits,true)',
-'''fillPackageSpinner(hourlySpinner,availableUnits,false,roomSpinner.selectedItemPosition==1)
-        fillPackageSpinner(losSpinner,availableUnits,true,roomSpinner.selectedItemPosition==1)
+'''fillPackageSpinner(hourlySpinner,availableUnits,false,roomSpinner.selectedItemPosition)
+        fillPackageSpinner(losSpinner,availableUnits,true,roomSpinner.selectedItemPosition)
         roomSpinner.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{
             override fun onNothingSelected(parent:android.widget.AdapterView<*>?){}
             override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:android.view.View?,position:Int,id:Long){
-                val vip=position==1
-                prefs.edit().putString("room_type_"+i,if(vip)"VIP" else "Reguler").apply()
-                fillPackageSpinner(hourlySpinner,availableUnits,false,vip)
-                fillPackageSpinner(losSpinner,availableUnits,true,vip)
+                val room=when(position){1->"VIP";2->"VVIP";else->"Reguler"}
+                prefs.edit().putString("room_type_"+i,room).apply()
+                fillPackageSpinner(hourlySpinner,availableUnits,false,position)
+                fillPackageSpinner(losSpinner,availableUnits,true,position)
             }
         }
         box.addView(label("JENIS RUANGAN TV INI",14f,cyan,true))
