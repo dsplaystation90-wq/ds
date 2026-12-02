@@ -69,7 +69,8 @@ helpers=r'''
             prefs.edit().putLong(timerKey(i,"end"),0L).putString(timerKey(i,"mode"),"LOCKED").apply()
         }
         val current=timerState(i)
-        val path=if(current=="LOCKED")"/lock" else if(current=="IDLE")"/stop" else "/text?text="+URLEncoder.encode(timerDisplay(i),"UTF-8")
+        if(current=="IDLE")return
+        val path=if(current=="LOCKED")"/lock" else "/text?text="+URLEncoder.encode(timerDisplay(i),"UTF-8")
         try{
             val c=(URL("http://$host:$port$path").openConnection() as HttpURLConnection).apply{connectTimeout=1200;readTimeout=1200}
             c.responseCode;c.disconnect()
@@ -121,10 +122,13 @@ oldsend='''        fun send(path:String){
 newsend='''        fun send(path:String){
             if(path.startsWith("/start?")||path.startsWith("/loss")||path.startsWith("/edit?")||
                 path=="/pause"||path=="/resume"||path.startsWith("/add?")||path=="/stop"||
-                path=="/lock"||path=="/unlock"||path=="/black"||path=="/wake"){
+                path=="/lock"||path=="/unlock"||path=="/black"||path=="/wake"||
+                path=="/showtime"||path=="/hidetime"){
                 updateLocalTimer(i,path)
+                if(path=="/stop"||path=="/hidetime"){
+                    thread{try{val c=(URL("http://$host:$port/stop").openConnection() as HttpURLConnection).apply{connectTimeout=2500;readTimeout=2500};c.responseCode;c.disconnect()}catch(_:Exception){}}
+                }else mirrorTimerToTv(i)
                 Toast.makeText(this,"Timer HP diperbarui: "+timerDisplay(i),Toast.LENGTH_SHORT).show()
-                mirrorTimerToTv(i)
                 return
             }
             if(host.isBlank()){Toast.makeText(this,"Isi IP TV dahulu",Toast.LENGTH_SHORT).show();return}
