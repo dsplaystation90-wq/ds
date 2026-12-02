@@ -100,7 +100,7 @@ helpers = r'''
                         val closedAt=System.currentTimeMillis()
                         val shiftStart=prefs.getLong("active_shift_started_at",prefs.getLong("shift_started_at",closedAt))
                         val psRows=psSessions().filter{it.timestamp in shiftStart..closedAt && it.employee.equals(user,true)}
-                        val fnbRows=fnbSales().filter{it.id in shiftStart..closedAt && it.employee.equals(user,true)}
+                        val fnbRows=fnbSales().filter{it.orderId in shiftStart..closedAt && it.employee.equals(user,true)}
                         val psRevenue=psRows.sumOf{it.amount}
                         val fnbRevenue=fnbRows.sumOf{it.qty*it.unitPrice}
                         val totalShort=inputs.indices.sumOf{i->(inputs[i].first.stock-actuals[i]!!).coerceAtLeast(0)*inputs[i].first.cost}
@@ -126,7 +126,7 @@ helpers = r'''
                             appendLine("PENDAPATAN RENTAL PS: Rp"+rupiah(psRevenue))
                             appendLine("PENDAPATAN F&B: Rp"+rupiah(fnbRevenue))
                             appendLine("TOTAL PENDAPATAN SHIFT: Rp"+rupiah(psRevenue+fnbRevenue))
-                            appendLine("Jumlah sesi PS: "+psRows.size+" | Transaksi F&B: "+fnbRows.size)
+                            appendLine("Jumlah sesi PS: "+psRows.size+" | Transaksi F&B: "+fnbRows.map{it.orderId}.distinct().size)
                             appendLine("----------------------------------------")
                             appendLine("Tanda tangan karyawan: __________________")
                             appendLine("Pemeriksaan Owner: ______________________")
