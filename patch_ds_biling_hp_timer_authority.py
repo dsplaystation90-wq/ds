@@ -128,26 +128,25 @@ send_start=part.find("fun send(path:String){")
 send_end=part.find('        box.addView(btn("▶ MULAI PAKET PER JAM"',send_start)
 if send_start<0 or send_end<0: raise SystemExit("TV control sender bounds not found")
 newsend='''fun send(path:String){
-            val timerCommand=path.startsWith("/start?")||path.startsWith("/loss")||path.startsWith("/edit?")||path=="/pause"||path=="/resume"||path.startsWith("/add?")||path=="/stop"||path=="/lock"||path=="/unlock"||path=="/black"||path=="/wake"||path=="/showtime"||path=="/hidetime"
-            if(timerCommand){
-                updateLocalTimer(i,path)
-                if(path=="/stop"||path=="/hidetime"){
-                    if(host.isNotBlank())thread{try{val c=(URL("http://$host:$port/stop").openConnection() as HttpURLConnection).apply{connectTimeout=2500;readTimeout=2500};c.responseCode;c.disconnect()}catch(_:Exception){}}
-                }else mirrorTimerToTv(i)
-                Toast.makeText(this,"Timer HP diperbarui: "+timerDisplay(i),Toast.LENGTH_SHORT).show()
-                return
-            }
             if(host.isBlank()){Toast.makeText(this,"Isi IP TV dahulu",Toast.LENGTH_SHORT).show();return}
+            val timerCommand=path.startsWith("/start?")||path.startsWith("/loss")||path.startsWith("/edit?")||path=="/pause"||path=="/resume"||path.startsWith("/add?")||path=="/stop"||path=="/lock"||path=="/unlock"||path=="/black"||path=="/wake"||path=="/showtime"||path=="/hidetime"
+            if(timerCommand)updateLocalTimer(i,path)
+            val tvPath=when(path){
+                "/lock","/black","/sleep"->"/sleep"
+                "/unlock","/wake"->"/wake"
+                "/stop","/hidetime"->"/stop"
+                else->if(timerCommand)"/clear" else path
+            }
             thread{
                 var error:String?=null
                 try{
-                    val c=(URL("http://$host:$port$path").openConnection() as HttpURLConnection).apply{connectTimeout=4000;readTimeout=4000}
+                    val c=(URL("http://$host:$port$tvPath").openConnection() as HttpURLConnection).apply{connectTimeout=4000;readTimeout=4000;requestMethod="GET"}
                     val code=c.responseCode
                     if(code !in 200..299)error="TV membalas HTTP $code"
                     c.disconnect()
                 }catch(e:Exception){error=e.localizedMessage?:"Periksa IP dan koneksi TV"}
+                if(error==null && timerCommand)runOnUiThread{Toast.makeText(this,"Perintah berhasil: "+tvPath,Toast.LENGTH_SHORT).show()}
                 if(error!=null)runOnUiThread{Toast.makeText(this,"Gagal mengirim ke TV: $error",Toast.LENGTH_LONG).show()}
-                else runOnUiThread{Toast.makeText(this,"Perintah berhasil dikirim ke TV",Toast.LENGTH_SHORT).show()}
             }
         }
         '''
