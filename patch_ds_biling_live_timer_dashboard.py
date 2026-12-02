@@ -44,7 +44,7 @@ if n!=1: raise SystemExit("TV overlay visibility condition not found")
 tv.write_text(t,encoding="utf-8")
 
 r=remote.read_text(encoding="utf-8")
-old='''            info.addView(label("--:--:--",22f,white,true))'''
+old='''info.addView(label("--:--:--",22f,white,true))'''
 new='''            val timerLabel=label("MENGHUBUNGKAN TIMER...",13f,white,true)
             info.addView(timerLabel)
             thread {
