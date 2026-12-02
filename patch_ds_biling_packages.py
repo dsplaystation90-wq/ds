@@ -163,12 +163,6 @@ tv_function = '''    private fun tvControl(i:Int){
         val msg=field("Ketik pesan yang ingin ditampilkan di TV")
         box.addView(label("PESAN UNTUK TV INI",14f,cyan,true))
         box.addView(msg)
-        box.addView(btn("KIRIM PESAN KE TV",blue){
-            val value=msg.text.toString().trim()
-            if(value.isBlank())Toast.makeText(this,"Isi pesan terlebih dahulu",Toast.LENGTH_SHORT).show()
-            else send("/text?text="+URLEncoder.encode(value,"UTF-8")+"&seconds="+prefs.getInt("tv_message_duration_seconds",15))
-        })
-
         fun send(path:String){
             if(host.isBlank()){Toast.makeText(this,"Isi IP TV dahulu",Toast.LENGTH_SHORT).show();return}
             thread{
