@@ -160,7 +160,14 @@ tv_function = '''    private fun tvControl(i:Int){
         box.addView(label("PILIH PAKET LOS (HITUNG PER MENIT)",14f,cyan,true))
         box.addView(losSpinner)
         box.addView(label("Paket LOS tidak memerlukan pengisian jam/menit. Tekan Mulai LOS, lalu Akhiri LOS saat pelanggan selesai.",11f,muted))
-        val msg=field("Pesan bawah layar")
+        val msg=field("Ketik pesan yang ingin ditampilkan di TV")
+        box.addView(label("PESAN UNTUK TV INI",14f,cyan,true))
+        box.addView(msg)
+        box.addView(btn("KIRIM PESAN KE TV",blue){
+            val value=msg.text.toString().trim()
+            if(value.isBlank())Toast.makeText(this,"Isi pesan terlebih dahulu",Toast.LENGTH_SHORT).show()
+            else send("/text?text="+URLEncoder.encode(value,"UTF-8")+"&seconds="+prefs.getInt("tv_message_duration_seconds",15))
+        })
 
         fun send(path:String){
             if(host.isBlank()){Toast.makeText(this,"Isi IP TV dahulu",Toast.LENGTH_SHORT).show();return}
@@ -232,7 +239,6 @@ tv_function = '''    private fun tvControl(i:Int){
         box.addView(btn("Sembunyikan sisa waktu",panel){send("/hidetime")})
         box.addView(btn("Kunci TV",red){send("/lock")})
         box.addView(btn("Buka kunci",green){send("/unlock")})
-        box.addView(btn("Kirim pesan",blue){send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))})
         box.addView(btn("Hapus pesan TV",panel){send("/clear")})
         box.addView(btn("Sleep / Layar Hitam",panel){send("/sleep")})
         box.addView(btn("Bangunkan TV",green){send("/wake")})
