@@ -130,8 +130,14 @@ new = '''    private fun foodPage(){
                 FnbSale(orderTime*100L+index,item.product,item.qty,item.unitPrice,employee,tv,shift,orderTime)
             }
             saveProducts(ps);rows.addAll(added);saveFnbSales(rows)
+            val linkedTv=fnbCartTv
             fnbCart.clear();fnbCartTv=null;render()
-            showReceiptEditor(buildFnbReceipt(added))
+            val linkedIndex=names().indexOf(linkedTv ?: "")
+            if(linkedIndex>=0 && timerState(linkedIndex)!="IDLE"){
+                Toast.makeText(this,"Pesanan F&B berhasil dimasukkan ke tagihan rental "+linkedTv+". Struk gabungan dicetak saat tagihan PS ditutup.",Toast.LENGTH_LONG).show()
+            }else{
+                showReceiptEditor(buildFnbReceipt(added))
+            }
         }.setNegativeButton("Periksa lagi",null).show()
     }
     private fun sellProduct(i:Int,tv:String?){
