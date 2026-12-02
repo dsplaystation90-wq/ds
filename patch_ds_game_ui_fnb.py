@@ -120,7 +120,10 @@ new = '''    private fun foodPage(){
         AlertDialog.Builder(this).setTitle("Proses transaksi F&B?").setMessage("${items.size} jenis produk • Total Rp${rupiah(total)}\\nSatu struk thermal akan dicetak.").setPositiveButton("Simpan & Cetak"){_,_->
             val orderTime=System.currentTimeMillis()
             val shift=prefs.getLong("shift_started_at",0L)
-            val tv=fnbCartTv?:"Kasir"
+            val linkedTv=fnbCartTv
+            val linkedIndex=names().indexOf(linkedTv ?: "")
+            val linkedToRental=linkedIndex>=0 && timerState(linkedIndex)!="IDLE"
+            val tv=if(linkedToRental) linkedTv!! else "Kasir"
             val employee=user
             val rows=fnbSales()
             val added=items.mapIndexed{index,item->
@@ -130,10 +133,8 @@ new = '''    private fun foodPage(){
                 FnbSale(orderTime*100L+index,item.product,item.qty,item.unitPrice,employee,tv,shift,orderTime)
             }
             saveProducts(ps);rows.addAll(added);saveFnbSales(rows)
-            val linkedTv=fnbCartTv
             fnbCart.clear();fnbCartTv=null;render()
-            val linkedIndex=names().indexOf(linkedTv ?: "")
-            if(linkedIndex>=0 && timerState(linkedIndex)!="IDLE"){
+            if(linkedToRental){
                 Toast.makeText(this,"Pesanan F&B berhasil dimasukkan ke tagihan rental "+linkedTv+". Struk gabungan dicetak saat tagihan PS ditutup.",Toast.LENGTH_LONG).show()
             }else{
                 showReceiptEditor(buildFnbReceipt(added))
