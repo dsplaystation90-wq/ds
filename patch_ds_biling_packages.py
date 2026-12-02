@@ -195,6 +195,8 @@ tv_function = '''    private fun tvControl(i:Int){
                 val key="los_started_"+i+"_"+unit.id
                 if(prefs.getLong(key,0L)>0L)Toast.makeText(this,"Paket LOS unit ini sudah berjalan",Toast.LENGTH_SHORT).show()
                 else{
+                    val tvName=names().getOrElse(i){"TV"}
+                    if(prefs.getLong("bill_started_"+tvName,0L)<=0L) prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis()).apply()
                     prefs.edit().putLong(key,System.currentTimeMillis()).apply()
                     send("/loss?ps="+URLEncoder.encode(unit.name,"UTF-8"))
                     Toast.makeText(this,"LOS dimulai: "+unit.name,Toast.LENGTH_SHORT).show()
