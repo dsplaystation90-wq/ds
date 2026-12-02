@@ -208,7 +208,7 @@ tv = root / "tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt"
 t = tv.read_text(encoding="utf-8")
 if '@Volatile private var messageExpiresAt' not in t:
     t=t.replace('@Volatile private var message = ""',
-                '@Volatile private var message = ""\\n    @Volatile private var messageExpiresAt = 0L',1)
+                '@Volatile private var message = ""\n    @Volatile private var messageExpiresAt = 0L',1)
 # Add a /text route before the /start route. This is the server's actual dispatch structure.
 t=t.replace('''                                when {
                                     path.startsWith("/start?") -> {''',
