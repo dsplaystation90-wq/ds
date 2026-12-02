@@ -45,7 +45,9 @@ rep('            row.addView(info);row.addView(btn("Menu",green){tvControl(i)});
 rep('val n=field("Nama TV");val ip=field("IP TV");val p=field("Port","8765",true)\n        val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};box.addView(n);box.addView(ip);box.addView(p)', 'val n=field("Nama TV");val ip=field("IP TV");val p=field("Port","8765",true)\n        val box=dialogColumn();box.addView(n);gap(box,8);box.addView(ip);gap(box,8);box.addView(p)')
 rep('val host=ips().getOrElse(i){""};val port=ports().getOrElse(i){"8765"};val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}', 'val host=ips().getOrElse(i){""};val port=ports().getOrElse(i){"8765"};val box=dialogColumn()')
 
-start=s.index('    private fun foodPage(){
+start=s.index('    private fun foodPage(){')
+end=s.index('    private fun closeShift(){', start)
+new = '''    private fun foodPage(){
         val tvContext=foodTvContext
         title(if(tvContext==null)"Pesanan & Stok F&B" else "Pesanan F&B • ${tvContext}", "Tambahkan beberapa produk ke keranjang, lalu cetak satu struk thermal.")
         if(tvContext!=null) content.addView(btn("← Kembali ke Dashboard TV",panel){foodTvContext=null;tab="Beranda";render()})
@@ -230,16 +232,10 @@ rrep('    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(saved
         }
     }
 ''')
-rrep('row.addView(info);row.addView(btn("Edit",blue){editFnbSale(sale.id)});row.addView(btn("Batal",red){cancelFnbSale(sale.id)})',
-'''row.addView(info)
-            val actions=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-            actions.addView(btn("PRINT",green){showReceiptEditor(buildFnbReceipt(sale))})
-            actions.addView(btn("Edit",blue){editFnbSale(sale.id)})
-            actions.addView(btn("Batal",red){cancelFnbSale(sale.id)})
-            row.addView(actions)''')
+# Riwayat transaksi sudah menampilkan satu tombol cetak per orderId pada tampilan keranjang.
 rrep('val rows=fnbSales();rows.add(sale);saveFnbSales(rows);updateShiftCounters(p.name,q,q*p.price);render()',
 '''val rows=fnbSales();rows.add(sale);saveFnbSales(rows);updateShiftCounters(p.name,q,q*p.price);render()
-                showReceiptEditor(buildFnbReceipt(sale))''')
+                showReceiptEditor(buildFnbReceipt(listOf(sale)))''')
 rrep('val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola TV","Laporan & Riwayat","Backup Data")',
 'val sections=listOf("Keamanan & Password","Kelola Produk F&B","Edit Paket LOS","Kelola TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")')
 rrep('"Laporan & Riwayat"->{tab="Tagihan";render()};else->backupInfo()',
