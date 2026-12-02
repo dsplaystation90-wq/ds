@@ -91,6 +91,7 @@ old='info.addView(label("--:--:--",22f,white,true))'
 new='''val timerLabel=label(timerDisplay(i),16f,white,true)
             info.addView(timerLabel)
             thread {
+                while(!timerLabel.isAttachedToWindow) Thread.sleep(100)
                 while(timerLabel.isAttachedToWindow){
                     val mode=timerState(i)
                     if(mode=="RUNNING"&&prefs.getLong(timerKey(i,"end"),0L)<=System.currentTimeMillis()){
@@ -107,7 +108,9 @@ elif 'val timerLabel=label("MENGHUBUNGKAN TIMER..."' in r:
     pattern=r'            val timerLabel=label\("MENGHUBUNGKAN TIMER\.\.\.",13f,white,true\).*?\n            \}'
     replacement='''            val timerLabel=label(timerDisplay(i),16f,white,true)
             info.addView(timerLabel)
-            thread { while(timerLabel.isAttachedToWindow) {
+            thread {
+                while(!timerLabel.isAttachedToWindow) Thread.sleep(100)
+                while(timerLabel.isAttachedToWindow) {
                 if(timerState(i)=="RUNNING" && prefs.getLong(timerKey(i,"end"),0L)<=System.currentTimeMillis()) prefs.edit().putLong(timerKey(i,"end"),0L).putString(timerKey(i,"mode"),"LOCKED").apply()
                 val shown=timerDisplay(i); runOnUiThread{if(timerLabel.isAttachedToWindow)timerLabel.text=shown}; mirrorTimerToTv(i); Thread.sleep(1000)
             } }'''
