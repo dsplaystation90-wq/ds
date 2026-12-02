@@ -153,6 +153,11 @@ if "updateLocalTimer(i,path)" not in part: raise SystemExit("HP local timer upda
 r=r[:start]+part+r[end:]
 if "timerDisplay(i)" not in r or "private fun timerKey(i:Int" not in r: raise SystemExit("HP dashboard timer state/display is missing")
 
+if "private fun timerKey(i:Int" not in r or "val timerLabel=label(timerDisplay(i)" not in r:
+    raise SystemExit("HP timer helpers/dashboard did not get inserted; refusing to build")
+if 'info.addView(label("--:--:--",22f,white,true))' in r or 'MENGHUBUNGKAN TIMER...' in r:
+    raise SystemExit("Old nonfunctional dashboard timer placeholder remains")
+remote.write_text(r,encoding="utf-8")
 print("HP authoritative offline timer, reconnect synchronization, TV sleep-on-expiry, full Menu TV and message feedback verified")
 
 # TV's timer text is only a mirror received through /text; TV no longer calculates a separate timer.
