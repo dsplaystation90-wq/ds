@@ -658,7 +658,10 @@ if __name__ == "__main__" and len(sys.argv) > 1:
     _ts = _ts.replace('path == "/stop" -> { endAt = 0L; pausedRemaining = 0L; lossMode = false; lossStart = 0L; black = false; message = "" }',
         'path == "/stop" -> { endAt = 0L; pausedRemaining = 0L; lossMode = false; lossStart = 0L; black = false; sleepMode = false; message = ""; activeConsole = ""; imageBytes = null }',1)
     _ts = _ts.replace('val shouldShow = black || lossMode || (endAt > 0 && (showRemaining || remaining <= 5 * 60 * 1000L)) || message.isNotBlank()',
-        'val shouldShow = sleepMode || imageBytes != null || black || lossMode || endAt > 0 || pausedRemaining > 0L || message.isNotBlank()',1)
+        'val shouldShow = sleepMode || imageBytes != null || black || endAt > 0 || pausedRemaining > 0L || message.isNotBlank()',1)
+    # LOS duration is tracked internally for billing, but never shown as a TV overlay.
+    _ts = _ts.replace('val shouldShow = sleepMode || imageBytes != null || black || lossMode || endAt > 0 || pausedRemaining > 0L || message.isNotBlank()',
+        'val shouldShow = sleepMode || imageBytes != null || black || endAt > 0 || pausedRemaining > 0L || message.isNotBlank()',1)
     _ts = _ts.replace('''        if (!shouldShow) { removeOverlay(); return }
         val text = when {''',
         '''        if (!shouldShow) { removeOverlay(); return }
