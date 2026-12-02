@@ -43,12 +43,12 @@ rep = '''    private fun psUnitSettings(){
         box.addView(label("Atur harga Paket Per Jam dan Paket LOS secara terpisah untuk setiap unit PS. Tarif Reguler, VIP, dan VVIP tidak saling mengubah.",12f,muted))
         psUnits().forEach{unit->
             val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-            row.addView(label(unit.name+"\\nReguler: Rp"+rupiah(unit.hourlyRegular)+"/jam • LOS Rp"+rupiah(unit.losRegular)+"/menit\\nVIP: Rp"+rupiah(unit.hourlyVip)+"/jam • LOS Rp"+rupiah(unit.losVip)+"/menit",12f,white,true),LinearLayout.LayoutParams(0,-2,1f))
+            row.addView(label(unit.name+"\\nReguler: Rp"+rupiah(unit.hourlyRegular)+"/jam • LOS Rp"+rupiah(unit.losRegular)+"/menit\\nVIP: Rp"+rupiah(unit.hourlyVip)+"/jam • LOS Rp"+rupiah(unit.losVip)+"/menit\\nVVIP: Rp"+rupiah(unit.hourlyVvip)+"/jam • LOS Rp"+rupiah(unit.losVvip)+"/menit",12f,white,true),LinearLayout.LayoutParams(0,-2,1f))
             row.addView(btn("Edit Harga",blue){editRoomRates(unit)})
             box.addView(row);gap(box,7)
         }
         if(psUnits().isEmpty()) box.addView(label("Belum ada unit PS3/PS4/PS5. Tambahkan unit terlebih dahulu pada Pengaturan Unit PS.",12f,yellow,true))
-        AlertDialog.Builder(this).setTitle("Harga Reguler & VIP").setView(ScrollView(this).apply{addView(box)}).setPositiveButton("Selesai",null).show()
+        AlertDialog.Builder(this).setTitle("Harga Reguler, VIP & VVIP").setView(ScrollView(this).apply{addView(box)}).setPositiveButton("Selesai",null).show()
     }
     private fun editRoomRates(old:PsUnit){
         val rh=field("Reguler Room - Paket Per Jam (Rp)",old.hourlyRegular.toString(),true)
@@ -99,14 +99,14 @@ s=s.replace('fillPackageSpinner(hourlySpinner,availableUnits,false)\n        fil
         box.addView(label("JENIS RUANGAN TV INI",14f,cyan,true))
         box.addView(roomSpinner)''',1)
 s=s.replace('val price=unit.hourlyRate*billedHours',
-            'val vip=roomSpinner.selectedItemPosition==1\n                val roomName=if(vip)"VIP Room" else "Reguler Room"\n                val price=(if(vip)unit.hourlyVip else unit.hourlyRegular)*billedHours',1)
+            'val room=roomSpinner.selectedItemPosition\n                val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}\n                val hourly=when(room){1->unit.hourlyVip;2->unit.hourlyVvip;else->unit.hourlyRegular}\n                val price=hourly*billedHours',1)
 s=s.replace('recordPsSession(tvName,duration,unit,price,"Paket Per Jam")',
             'recordPsSession(tvName,duration,unit,price,roomName+" - Paket Per Jam")',1)
 s=s.replace('val price=elapsed*unit.losRate\n                    recordPsSession(tvName,elapsed,unit,price,"Paket LOS")',
-            'val vip=roomSpinner.selectedItemPosition==1\n                    val roomName=if(vip)"VIP Room" else "Reguler Room"\n                    val price=elapsed*(if(vip)unit.losVip else unit.losRegular)\n                    recordPsSession(tvName,elapsed,unit,price,roomName+" - Paket LOS")',1)
+            'val room=roomSpinner.selectedItemPosition\n                    val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}\n                    val los=when(room){1->unit.losVip;2->unit.losVvip;else->unit.losRegular}\n                    val price=elapsed*los\n                    recordPsSession(tvName,elapsed,unit,price,roomName+" - Paket LOS")',1)
 
 # Rename the settings entry to the room tariff editor.
-s=s.replace('Paket Per Jam & Paket LOS','Harga Reguler & VIP')
-s=s.replace('Edit Paket LOS','Harga Reguler & VIP')
+s=s.replace('Paket Per Jam & Paket LOS','Harga Reguler, VIP & VVIP')
+s=s.replace('Edit Paket LOS','Harga Reguler, VIP & VVIP')
 p.write_text(s,encoding="utf-8")
 print("DS BILING Reguler/VIP room pricing patch applied")
