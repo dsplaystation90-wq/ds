@@ -117,7 +117,7 @@ new = '''    private fun foodPage(){
         val items=fnbCart.toList();val ps=products()
         for(item in items){val i=ps.indexOfFirst{it.name==item.product};if(i<0||ps[i].stock<item.qty){Toast.makeText(this,"Stok ${item.product} tidak cukup. Periksa kembali.",Toast.LENGTH_LONG).show();return}}
         val total=items.sumOf{it.qty*it.unitPrice}
-        AlertDialog.Builder(this).setTitle("Proses transaksi F&B?").setMessage("${items.size} jenis produk • Total Rp${rupiah(total)}\nSatu struk thermal akan dicetak.").setPositiveButton("Simpan & Cetak"){_,_->
+        AlertDialog.Builder(this).setTitle("Proses transaksi F&B?").setMessage("${items.size} jenis produk • Total Rp${rupiah(total)}\\nSatu struk thermal akan dicetak.").setPositiveButton("Simpan & Cetak"){_,_->
             val orderTime=System.currentTimeMillis()
             val shift=prefs.getLong("shift_started_at",0L)
             val tv=fnbCartTv?:"Kasir"
