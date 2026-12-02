@@ -42,6 +42,9 @@ jobs:
       - name: Add live timer status to HP dashboard
         run: python3 patch_ds_biling_live_timer_dashboard.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Make HP timer authoritative and mirror it to TV
+        run: python3 patch_ds_biling_hp_timer_authority.py project/DS_GAME_RENTAL_SYSTEM_V1
+
 
       - name: Inspect patched Kotlin lines
         run: |
