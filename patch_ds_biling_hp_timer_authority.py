@@ -154,8 +154,12 @@ newsend='''        fun send(path:String){
                 else runOnUiThread{Toast.makeText(this,"Perintah berhasil dikirim ke TV",Toast.LENGTH_SHORT).show()}
             }
         }'''
-if oldsend in part:part=part.replace(oldsend,newsend,1)
-else:raise SystemExit("TV control send handler changed; refusing patch")
+if oldsend in part:
+    part=part.replace(oldsend,newsend,1)
+else:
+    # Existing source has a compact one-line send() implementation.
+    part,n=re.subn(r'        fun send\\(path:String\\)\\{.*?\\n        val actions=',newsend+'\\n        val actions=',part,count=1,flags=re.S)
+    if n!=1: raise SystemExit("TV control send handler not found in known source variants")
 # Ensure message entry is visible, multiline, and explicitly labeled before the send button.
 part=part.replace('val msg=field("Pesan bawah layar")','val msg=field("Tulis pesan yang ingin ditampilkan di TV")',1)
 if 'label("PESAN UNTUK TV"' not in part:
