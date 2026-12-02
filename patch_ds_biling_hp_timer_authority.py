@@ -147,7 +147,10 @@ newsend='''        fun send(path:String){
 if oldsend in part:part=part.replace(oldsend,newsend,1)
 else:raise SystemExit("TV control send handler changed; refusing patch")
 # Ensure message entry is visible, multiline, and explicitly labeled before the send button.
-part=part.replace('val msg=field("Pesan bawah layar")','val msg=field("Ketik pesan yang ingin ditampilkan di TV")',1)
+part=part.replace('val msg=field("Pesan bawah layar")','val msg=field("Tulis pesan yang ingin ditampilkan di TV")',1)
+if 'label("PESAN UNTUK TV"' not in part:
+    part=part.replace('val msg=field("Tulis pesan yang ingin ditampilkan di TV")','val msg=field("Tulis pesan yang ingin ditampilkan di TV")\n        box.addView(label("PESAN UNTUK TV",14f,cyan,true))',1)
+part=part.replace('btn("Kirim pesan",blue)','btn("KIRIM PESAN KE TV",blue)')
 if 'box.addView(label("PESAN UNTUK TV"' not in part:
     part=part.replace('val msg=field("Ketik pesan yang ingin ditampilkan di TV")',
                       'val msg=field("Ketik pesan yang ingin ditampilkan di TV")\n        box.addView(label("PESAN UNTUK TV",14f,cyan,true))',1)
@@ -161,4 +164,10 @@ print("HP authoritative timer, TV mirror, visible message field and actionable n
 t=tv.read_text(encoding="utf-8")
 if 'val shouldShow = black || message.isNotBlank()' not in t:
     t=re.sub(r'val shouldShow = .*','val shouldShow = black || message.isNotBlank()',t,count=1)
+
+# Restore missing clear-message and sleep routes in the TV server.
+line='path.startsWith("/text?") -> message = java.net.URLDecoder.decode(path.substringAfter("text=", "").substringBefore("&"), "UTF-8")'
+if line in t and 'path == "/clear" -> message = ""' not in t:
+    t=t.replace(line, 'path == "/clear" -> message = ""\n                                    path == "/sleep" -> { black = true; endAt = 0L }\n                                    path.startsWith("/text?") -> { black = false; message = java.net.URLDecoder.decode(path.substringAfter("text=", "").substringBefore("&"), "UTF-8") }',1)
+
 tv.write_text(t,encoding="utf-8")
