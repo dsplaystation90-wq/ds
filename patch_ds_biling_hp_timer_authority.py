@@ -149,6 +149,11 @@ newsend='''fun send(path:String){
                 if(error!=null)runOnUiThread{Toast.makeText(this,"Gagal mengirim ke TV: $error",Toast.LENGTH_LONG).show()}
             }
         }
+        box.addView(btn("KIRIM PESAN KE TV",blue){
+            val value=msg.text.toString().trim()
+            if(value.isBlank())Toast.makeText(this,"Isi pesan terlebih dahulu",Toast.LENGTH_SHORT).show()
+            else send("/text?text="+URLEncoder.encode(value,"UTF-8")+"&seconds="+prefs.getInt("tv_message_duration_seconds",15))
+        })
         '''
 part=part[:send_start]+newsend+part[send_end:]
 if "updateLocalTimer(i,path)" not in part: raise SystemExit("HP local timer update was not inserted into TV actions")
