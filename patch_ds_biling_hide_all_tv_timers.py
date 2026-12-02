@@ -1,24 +1,20 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import sys
-
-root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("project/DS_GAME_RENTAL_SYSTEM_V1")
-tvserver = root / "tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt"
-if not tvserver.exists():
-    raise SystemExit(f"TV server source not found: {tvserver}")
-
-source = tvserver.read_text(encoding="utf-8")
-old = "val shouldShow = black || lossMode || (endAt > 0 && (showRemaining || remaining <= 5 * 60 * 1000L)) || message.isNotBlank()"
-new = "val shouldShow = black || message.isNotBlank()"
-count = source.count(old)
-if count == 0:
-    if new in source:
-        print("TV timer overlay already disabled for all rental modes")
-        raise SystemExit(0)
-    raise SystemExit("Expected TV overlay condition not found; refusing unsafe patch")
-if count != 1:
-    raise SystemExit(f"Expected one TV overlay condition, found {count}; refusing unsafe patch")
-
-source = source.replace(old, new, 1)
-tvserver.write_text(source, encoding="utf-8")
-print("Disabled all TV rental duration overlays; timer state and expiry black screen remain active")
+root=Path(sys.argv[1]) if len(sys.argv)>1 else Path("project/DS_GAME_RENTAL_SYSTEM_V1")
+p=root/"tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt"
+s=p.read_text(encoding="utf-8")
+variants=[
+"val shouldShow = black || lossMode || (endAt > 0 && (showRemaining || remaining <= 5 * 60 * 1000L)) || message.isNotBlank()",
+"val shouldShow = sleepMode || imageBytes != null || black || lossMode || endAt > 0 || pausedRemaining > 0L || message.isNotBlank()",
+"val shouldShow = sleepMode || imageBytes != null || black || endAt > 0 || pausedRemaining > 0L || message.isNotBlank()",
+"val shouldShow = black || message.isNotBlank()"
+]
+new="val shouldShow = sleepMode || imageBytes != null || black || message.isNotBlank()"
+if new in s:
+ print("TV duration overlay already hidden"); raise SystemExit(0)
+for old in variants:
+ if old in s:
+  s=s.replace(old,new,1);p.write_text(s,encoding="utf-8")
+  print("Hidden timer overlays for hourly and LOS; expiry lock retained"); raise SystemExit(0)
+raise SystemExit("TV overlay condition unknown; refusing unsafe change")
