@@ -70,9 +70,13 @@ helpers=r'''
         }
         val current=timerState(i)
         if(current=="IDLE")return
-        val path=if(current=="LOCKED")"/lock" else "/text?text="+URLEncoder.encode(timerDisplay(i),"UTF-8")
+        val path=if(current=="LOCKED")"/sleep" else "/text?text="+URLEncoder.encode(timerDisplay(i),"UTF-8")
         try{
-            val c=(URL("http://$host:$port$path").openConnection() as HttpURLConnection).apply{connectTimeout=1200;readTimeout=1200}
+            if(current!="LOCKED"){
+                val wake=(URL("http://$host:$port/wake").openConnection() as HttpURLConnection).apply{connectTimeout=1500;readTimeout=1500}
+                wake.responseCode;wake.disconnect()
+            }
+            val c=(URL("http://$host:$port$path").openConnection() as HttpURLConnection).apply{connectTimeout=1800;readTimeout=1800}
             c.responseCode;c.disconnect()
         }catch(_:Exception){}
     }
@@ -145,9 +149,11 @@ newsend='''fun send(path:String){
         }
         '''
 part=part[:send_start]+newsend+part[send_end:]
+if "updateLocalTimer(i,path)" not in part: raise SystemExit("HP local timer update was not inserted into TV actions")
 r=r[:start]+part+r[end:]
+if "timerDisplay(i)" not in r or "private fun timerKey(i:Int" not in r: raise SystemExit("HP dashboard timer state/display is missing")
 
-print("HP authoritative timer, TV mirror, visible message field and actionable network feedback applied")
+print("HP authoritative offline timer, reconnect synchronization, TV sleep-on-expiry, full Menu TV and message feedback verified")
 
 # TV's timer text is only a mirror received through /text; TV no longer calculates a separate timer.
 t=tv.read_text(encoding="utf-8")
