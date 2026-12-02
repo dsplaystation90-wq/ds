@@ -201,34 +201,32 @@ s=s.replace('send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))'
 s=s.replace('"/text?text="+URLEncoder.encode(value,"UTF-8"))',
             '"/text?text="+URLEncoder.encode(value,"UTF-8")+"&seconds="+prefs.getInt("tv_message_duration_seconds",15))')
 
-# TV-side expiry: message expires independently of rental timer. Refresh loop removes overlay.
+# TV-side expiry: message expires independently of rental timer.
+# The source TV server is patched by the earlier UI/F&B script, so add TTL support
+# at the exact route/overlay replacement points used by that script.
 tv = root / "tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt"
 t = tv.read_text(encoding="utf-8")
 if '@Volatile private var messageExpiresAt' not in t:
     t=t.replace('@Volatile private var message = ""',
-                '@Volatile private var message = ""\n    @Volatile private var messageExpiresAt = 0L',1)
-# Find the TV message command and store its requested TTL.
-text_patterns=[
-    (r'(path\.startsWith\("/text[^"]*"\)\s*->\s*\{\s*message\s*=\s*[^;\n]+)',
-     r'\1\n                                        messageExpiresAt = System.currentTimeMillis() + (path.substringAfter("seconds=", "15").substringBefore("&").toLongOrNull() ?: 15L).coerceIn(1L,600L) * 1000L'),
-    (r'(path\s*==\s*"/text"\s*->\s*\{\s*message\s*=\s*[^;\n]+)',
-     r'\1\n                                        messageExpiresAt = System.currentTimeMillis() + (path.substringAfter("seconds=", "15").substringBefore("&").toLongOrNull() ?: 15L).coerceIn(1L,600L) * 1000L')
-]
-import re as _re
-matched=False
-for pattern,repl in text_patterns:
-    t,n=_re.subn(pattern,repl,t,count=1)
-    if n: matched=True;break
-if not matched and 'messageExpiresAt = System.currentTimeMillis()' not in t:
-    raise SystemExit("TV text-message route not found for duration expiry")
-# Clear message at expiry on each overlay refresh.
-if 'System.currentTimeMillis() >= messageExpiresAt' not in t:
-    m=_re.search(r'(private fun refreshOverlay\(\)\s*\{)',t)
-    if not m: raise SystemExit("TV overlay refresh function not found")
-    pos=m.end()
-    t=t[:pos]+'\n        if (messageExpiresAt > 0L && System.currentTimeMillis() >= messageExpiresAt) { message = ""; messageExpiresAt = 0L }\n'+t[pos:]
-# Manual clear resets expiry too.
-t=t.replace('path == "/clear" -> message = ""','path == "/clear" -> { message = ""; messageExpiresAt = 0L }')
+                '@Volatile private var message = ""\\n    @Volatile private var messageExpiresAt = 0L',1)
+# Add a /text route before the /start route. This is the server's actual dispatch structure.
+t=t.replace('''                                when {
+                                    path.startsWith("/start?") -> {''',
+'''                                when {
+                                    path.startsWith("/text?") -> {
+                                        message = java.net.URLDecoder.decode(path.substringAfter("text=").substringBefore("&"), "UTF-8")
+                                        val seconds = path.substringAfter("seconds=", "15").substringBefore("&").toLongOrNull() ?: 15L
+                                        messageExpiresAt = System.currentTimeMillis() + seconds.coerceIn(1L, 600L) * 1000L
+                                    }
+                                    path == "/clear" -> { message = ""; messageExpiresAt = 0L }
+                                    path.startsWith("/start?") -> {''',1)
+# Add expiry check where the overlay decides whether it should be displayed.
+t=t.replace('''        val shouldShow = black || lossMode || (endAt > 0 && (showRemaining || remaining <= 5 * 60 * 1000L)) || message.isNotBlank()''',
+'''        if (messageExpiresAt > 0L && System.currentTimeMillis() >= messageExpiresAt) {
+            message = ""
+            messageExpiresAt = 0L
+        }
+        val shouldShow = black || lossMode || (endAt > 0 && (showRemaining || remaining <= 5 * 60 * 1000L)) || message.isNotBlank()''',1)
 tv.write_text(t,encoding="utf-8")
 
 p.write_text(s,encoding="utf-8")
