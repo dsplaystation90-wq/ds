@@ -244,9 +244,9 @@ rrep('val rows=fnbSales();rows.add(sale);saveFnbSales(rows);updateShiftCounters(
 '''val rows=fnbSales();rows.add(sale);saveFnbSales(rows);updateShiftCounters(p.name,q,q*p.price);render()
                 showReceiptEditor(buildFnbReceipt(listOf(sale)))''')
 rrep('val sections=listOf("Keamanan & Password","Kelola Produk F&B","Harga Rental & Paket LOS","Kelola TV","Laporan & Riwayat","Backup Data")',
-'val sections=listOf("Keamanan & Password","Kelola Produk F&B","Edit Paket LOS","Kelola TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")')
+'val sections=listOf("Keamanan & Password","Kelola Produk F&B","Edit Paket LOS","Kelola TV","Pesan Sambutan TV","Printer & Desain Struk","Laporan & Riwayat","Backup Data")')
 rrep('"Laporan & Riwayat"->{tab="Tagihan";render()};else->backupInfo()',
-'"Printer & Desain Struk"->printSettings();"Laporan & Riwayat"->{tab="Tagihan";render()};else->backupInfo()')
+'"Pesan Sambutan TV"->welcomeSettings();"Printer & Desain Struk"->printSettings();"Laporan & Riwayat"->{tab="Tagihan";render()};else->backupInfo()')
 marker='    private fun backupInfo(){'
 if marker not in s: raise SystemExit("Receipt insertion point missing")
 extra = r'''    private fun printSettings(){
@@ -489,6 +489,12 @@ r2('''            row.addView(info)
             actions.addView(btn("Menu TV",green){tvControl(i)})
             actions.addView(btn("F&B",purple){foodTvContext=tvName;tab="F&B";render()})
             actions.addView(btn("Cetak Tagihan",blue){showReceiptEditor(buildCombinedReceipt(tvName))})
+            actions.addView(btn("■ STOP RENTAL",red){
+                updateLocalTimer(i,"/stop")
+                val stopHost=ips().getOrElse(i){""};val stopPort=ports().getOrElse(i){"8765"}
+                if(stopHost.isNotBlank())thread{try{val stop=(URL("http://$stopHost:$stopPort/stop").openConnection() as HttpURLConnection).apply{connectTimeout=4000;readTimeout=4000};stop.responseCode;stop.disconnect()}catch(_:Exception){}}
+                Toast.makeText(this,"Timer dihentikan. TV dikembalikan ke kondisi normal.",Toast.LENGTH_LONG).show()
+            })
             row.addView(actions);c.addView(row);content.addView(c);gap(content,7)''')
 remote.write_text(u)
 
