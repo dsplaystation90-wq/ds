@@ -111,16 +111,16 @@ elif 'val timerLabel=label("MENGHUBUNGKAN TIMER..."' in r:
     if n!=1: raise SystemExit("Legacy dashboard TV polling block not found")
 elif "val timerLabel=label(timerDisplay(i)" not in r:
     raise SystemExit("Dashboard timer placeholder not found")
-# Replace TV control's silent send handler so timer commands update HP state first.
-start=r.find("    private fun tvControl(i:Int){")
-end=r.find("    private fun foodPage(){",start)
-if start<0 or end<0:raise SystemExit("TV control function bounds missing")
+# Replace the compact TV control sender, independent of surrounding function names.
+start=r.find("private fun tvControl(i:Int){")
+if start<0: raise SystemExit("TV control function not found")
+end=r.find("private fun foodPage(){",start)
+if end<0: raise SystemExit("TV control end marker not found")
 part=r[start:end]
-# Replace the exact compact send handler emitted by the current Menu TV source.
-send_start=part.find("        fun send(path:String){")
-send_end=part.find("        val actions=",send_start)
-if send_start<0 or send_end<0: raise SystemExit("TV control send handler bounds not found")
-newsend='''        fun send(path:String){
+send_start=part.find("fun send(path:String){")
+send_end=part.find("val actions=listOf(",send_start)
+if send_start<0 or send_end<0: raise SystemExit("TV control send/actions section not found")
+newsend='''fun send(path:String){
             val timerCommand=path.startsWith("/start?")||path.startsWith("/loss")||path.startsWith("/edit?")||
                 path=="/pause"||path=="/resume"||path.startsWith("/add?")||path=="/stop"||
                 path=="/lock"||path=="/unlock"||path=="/black"||path=="/wake"||
@@ -146,24 +146,15 @@ newsend='''        fun send(path:String){
                 else runOnUiThread{Toast.makeText(this,"Perintah berhasil dikirim ke TV",Toast.LENGTH_SHORT).show()}
             }
         }
-'''
+        '''
 part=part[:send_start]+newsend+part[send_end:]
-if oldsend in part:
-    part=part.replace(oldsend,newsend,1)
-else:
-    # Existing source has a compact one-line send() implementation.
-    part,n=re.subn(r'        fun send\\(path:String\\)\\{.*?\\n        val actions=',newsend+'\\n        val actions=',part,count=1,flags=re.S)
-    if n!=1: raise SystemExit("TV control send handler not found in known source variants")
-# Ensure message entry is visible, multiline, and explicitly labeled before the send button.
+# Make the message field visibly labeled and give it a dedicated action.
 part=part.replace('val msg=field("Pesan bawah layar")','val msg=field("Tulis pesan yang ingin ditampilkan di TV")',1)
-if 'label("PESAN UNTUK TV"' not in part:
-    part=part.replace('val msg=field("Tulis pesan yang ingin ditampilkan di TV")','val msg=field("Tulis pesan yang ingin ditampilkan di TV")\n        box.addView(label("PESAN UNTUK TV",14f,cyan,true))',1)
-part=part.replace('btn("Kirim pesan",blue)','btn("KIRIM PESAN KE TV",blue)')
-if 'box.addView(label("PESAN UNTUK TV"' not in part:
-    part=part.replace('val msg=field("Ketik pesan yang ingin ditampilkan di TV")',
-                      'val msg=field("Ketik pesan yang ingin ditampilkan di TV")\n        box.addView(label("PESAN UNTUK TV",14f,cyan,true))',1)
-if 'KIRIM PESAN KE TV' not in part:
-    part=part.replace('box.addView(msg)','box.addView(msg)\n        box.addView(btn("KIRIM PESAN KE TV",blue){val value=msg.text.toString().trim();if(value.isBlank())Toast.makeText(this,"Isi pesan terlebih dahulu",Toast.LENGTH_SHORT).show()else send("/text?text="+URLEncoder.encode(value,"UTF-8"))})',1)
+part=part.replace('box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min);box.addView(msg)',
+'''box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min)
+        box.addView(label("PESAN UNTUK TV",14f,cyan,true));box.addView(msg)''',1)
+part=part.replace('"Kirim pesan" to {send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))}',
+'''"Kirim pesan" to {val value=msg.text.toString().trim();if(value.isBlank())Toast.makeText(this,"Isi pesan terlebih dahulu",Toast.LENGTH_SHORT).show()else send("/text?text="+URLEncoder.encode(value,"UTF-8"))}''',1)
 r=r[:start]+part+r[end:]
 remote.write_text(r,encoding="utf-8")
 print("HP authoritative timer, TV mirror, visible message field and actionable network feedback applied")
