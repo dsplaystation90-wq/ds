@@ -29,7 +29,7 @@ helpers=r'''
         },c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)).show()
     }
     private fun rptPs(a:Long,b:Long,k:String)=psSessions().filter{it.timestamp in a..b&&(k.isBlank()||it.employee.equals(k,true))}
-    private fun rptFnb(a:Long,b:Long,k:String)=fnbSales().filter{it.id in a..b&&(k.isBlank()||it.employee.equals(k,true))}
+    private fun rptFnb(a:Long,b:Long,k:String)=fnbSales().filter{it.orderId in a..b&&(k.isBlank()||it.employee.equals(k,true))}
     private fun rptText(a:Long,b:Long,k:String,prepared:String):String{
         val ps=rptPs(a,b,k);val food=rptFnb(a,b,k);val pt=ps.sumOf{it.amount};val ft=food.sumOf{it.qty*it.unitPrice}
         return buildString{
