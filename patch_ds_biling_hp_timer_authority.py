@@ -70,7 +70,7 @@ helpers=r'''
         }
         val current=timerState(i)
         if(current=="IDLE")return
-        val path=if(current=="LOCKED")"/sleep" else "/text?text="+URLEncoder.encode(timerDisplay(i),"UTF-8")
+        val path=if(current=="LOCKED")"/sleep" else "/clear"
         try{
             if(current!="LOCKED"){
                 val wake=(URL("http://$host:$port/wake").openConnection() as HttpURLConnection).apply{connectTimeout=1500;readTimeout=1500}
