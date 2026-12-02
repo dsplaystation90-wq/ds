@@ -78,15 +78,7 @@ t=t.replace('''        if (!android.provider.Settings.canDrawOverlays(this)) ret
         if (!android.provider.Settings.canDrawOverlays(this)) return
         val shouldShow = black || message.isNotBlank()''',1)
 # Never display rental countdown or LOS elapsed time on the TV.
-t=re.sub(r'''        val text = when \{
-            black -> "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR"
-            message\.isNotBlank\(\) -> message
-            lossMode -> \{.*?\}
-            else -> \{
-                val sec = \(remaining / 1000\)\.coerceAtLeast\(0\)
-                "SISA WAKTU  %02d:%02d"\.format\(sec / 60, sec % 60\)
-            \}
-        \}''','''        val text = if (black) "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR" else message''',t,count=1,flags=re.S)
+t=re.sub(r'        val text = when \\{.*?\\n        runOnMain \\{','        val text = if (black) "WAKTU HABIS\\\\nSILAKAN HUBUNGI KASIR" else message\\n        runOnMain {',t,count=1,flags=re.S)
 if 'val shouldShow = black || message.isNotBlank()' not in t:
     raise SystemExit("Could not enforce timer-free TV overlay")
 if 'val text = if (black) "WAKTU HABIS' not in t:
