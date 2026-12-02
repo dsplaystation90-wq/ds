@@ -97,10 +97,50 @@ helpers = r'''
                             stockAuditAdd(user,product.name,product.stock,actual,product.cost,reason.text.toString().trim().ifBlank{"Tidak ada selisih"})
                             updated[i]=product.copy(stock=actual)
                         }
-                        saveProducts(updated)
+                        val closedAt=System.currentTimeMillis()
+                        val shiftStart=prefs.getLong("active_shift_started_at",prefs.getLong("shift_started_at",closedAt))
+                        val psRows=psSessions().filter{it.timestamp in shiftStart..closedAt && it.employee.equals(user,true)}
+                        val fnbRows=fnbSales().filter{it.id in shiftStart..closedAt && it.employee.equals(user,true)}
+                        val psRevenue=psRows.sumOf{it.amount}
+                        val fnbRevenue=fnbRows.sumOf{it.qty*it.unitPrice}
                         val totalShort=inputs.indices.sumOf{i->(inputs[i].first.stock-actuals[i]!!).coerceAtLeast(0)*inputs[i].first.cost}
-                        prefs.edit().putString("last_stock_count_employee",user).putLong("last_stock_count_at",System.currentTimeMillis()).putInt("last_stock_shortage_value",totalShort).apply()
+                        val report=buildString{
+                            appendLine("DS BILING / DS GAME")
+                            appendLine("LAPORAN TUTUP SHIFT & PEMERIKSAAN STOK")
+                            appendLine("Karyawan: "+user)
+                            appendLine("Mulai shift: "+SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(shiftStart)))
+                            appendLine("Tutup shift: "+SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(closedAt)))
+                            appendLine("----------------------------------------")
+                            appendLine("RINCIAN STOK F&B")
+                            inputs.forEachIndexed{i,pair->
+                                val product=pair.first;val actual=actuals[i]!!;val diff=actual-product.stock
+                                appendLine(product.name)
+                                appendLine("Stok sistem/seharusnya: "+product.stock+" pcs")
+                                appendLine("Stok fisik: "+actual+" pcs")
+                                appendLine(if(diff<0)"STATUS: KURANG "+(-diff)+" pcs" else if(diff>0)"STATUS: LEBIH "+diff+" pcs" else "STATUS: SESUAI")
+                                if(diff<0)appendLine("Harga modal/unit: Rp"+rupiah(product.cost)+" | Nilai kurang: Rp"+rupiah((-diff)*product.cost))
+                                appendLine("Catatan karyawan: "+reason.text.toString().trim().ifBlank{"Tidak ada selisih"})
+                                appendLine("----------------------------------------")
+                            }
+                            appendLine("TOTAL NILAI KEKURANGAN STOK: Rp"+rupiah(totalShort))
+                            appendLine("PENDAPATAN RENTAL PS: Rp"+rupiah(psRevenue))
+                            appendLine("PENDAPATAN F&B: Rp"+rupiah(fnbRevenue))
+                            appendLine("TOTAL PENDAPATAN SHIFT: Rp"+rupiah(psRevenue+fnbRevenue))
+                            appendLine("Jumlah sesi PS: "+psRows.size+" | Transaksi F&B: "+fnbRows.size)
+                            appendLine("----------------------------------------")
+                            appendLine("Tanda tangan karyawan: __________________")
+                            appendLine("Pemeriksaan Owner: ______________________")
+                        }
+                        val encoded=Base64.encodeToString(report.toByteArray(Charsets.UTF_8),Base64.NO_WRAP)
+                        val archiveLine=listOf(closedAt,"SHIFT-STOK",user.replace("|","/"),psRevenue,fnbRevenue,encoded).joinToString("|")
+                        val oldArchive=prefs.getString("rpt_archive","")?:""
+                        prefs.edit().putString("rpt_archive",listOf(oldArchive,archiveLine).filter{it.isNotBlank()}.joinToString("\\n"))
+                            .putString("last_stock_count_employee",user).putLong("last_stock_count_at",closedAt).putInt("last_stock_shortage_value",totalShort).apply()
+                        saveProducts(updated)
+                        inputs.forEachIndexed{i,pair->stockAuditAdd(user,pair.first.name,pair.first.stock,actuals[i]!!,pair.first.cost,reason.text.toString().trim().ifBlank{"Tidak ada selisih"})}
                         if(totalShort>0)Toast.makeText(this,"Kekurangan stok tercatat: Rp"+rupiah(totalShort),Toast.LENGTH_LONG).show()
+                        Toast.makeText(this,"Laporan shift tersimpan. Pilih 'Save as PDF' pada layar cetak untuk menyimpan dan mengirim ke Owner.",Toast.LENGTH_LONG).show()
+                        rptPrintA4(report)
                         closeShiftFinalize()
                     }.setNegativeButton("KEMBALI HITUNG",null).show()
             }.setNegativeButton("BATAL",null).show()
