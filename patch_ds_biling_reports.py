@@ -78,12 +78,8 @@ helpers=r'''
         content.addView(btn("Kembali",panel){bills()})
     }
     private fun rptCloseShift(){
-        val now=System.currentTimeMillis();val from=prefs.getLong("active_shift_started_at",prefs.getLong("shift_started_at",now))
-        val cashier=prefs.getString("active_shift_employee",user)?:user
-        val report=rptArchive("SHIFT",from,now,cashier,cashier)
-        prefs.edit().putLong("active_shift_started_at",now).putLong("shift_started_at",now).apply()
-        Toast.makeText(this,"Laporan shift "+cashier+" tersimpan. Shift berikutnya siap.",Toast.LENGTH_LONG).show()
-        rptPrintA4(report);render()
+        // Semua jalur tutup shift wajib melewati hitung stok fisik yang sama.
+        closeShift()
     }
     private fun reportsPage(){
         title("Laporan Pendapatan","Rental PS • F&B • total gabungan • sisa stok")
