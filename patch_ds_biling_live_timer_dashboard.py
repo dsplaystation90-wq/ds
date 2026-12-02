@@ -5,12 +5,27 @@ root=Path(sys.argv[1]) if len(sys.argv)>1 else Path("project/DS_GAME_RENTAL_SYST
 tv=root/"tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt"
 remote=root/"remote/src/main/java/id/dsgame/remote/MainActivity.kt"
 t=tv.read_text(encoding="utf-8")
-# Expose timer state to the HP dashboard without showing the countdown overlay on TV.
-needle='''                                when {
-                                    path.startsWith("/start?") -> {'''
+# The existing image-transfer patch wraps route dispatch in an if/else-if chain.
 if 'var responseBody = "OK"' not in t:
- if needle not in t: raise SystemExit("TV HTTP route insertion point not found")
- t=t.replace(needle,'''                                var responseBody = "OK"
+    post='''                                if (method == "POST" && path == "/image"'''
+    if post in t:
+        t=t.replace(post,'''                                var responseBody = "OK"
+                                if (method == "POST" && path == "/image"''',1)
+        route='''                                } else when {'''
+        if route not in t: raise SystemExit("TV HTTP else/when dispatch not found")
+        status='''                                } else when {
+                                    path == "/status" -> {
+                                        val now = System.currentTimeMillis()
+                                        val remaining = if (endAt > now) endAt - now else 0L
+                                        val elapsed = if (lossMode && lossStart > 0L) now - lossStart else 0L
+                                        responseBody = "mode=" + (if (black) "LOCKED" else if (lossMode) "LOS" else if (pausedRemaining > 0L) "PAUSED" else if (remaining > 0L) "RUNNING" else "IDLE") +
+                                            ";remaining=" + remaining + ";paused=" + pausedRemaining + ";elapsed=" + elapsed
+                                    }'''
+        t=t.replace(route,status,1)
+    else:
+        route='''                                when {'''
+        if route not in t: raise SystemExit("TV HTTP route dispatch not found")
+        status='''                                var responseBody = "OK"
                                 when {
                                     path == "/status" -> {
                                         val now = System.currentTimeMillis()
@@ -18,18 +33,14 @@ if 'var responseBody = "OK"' not in t:
                                         val elapsed = if (lossMode && lossStart > 0L) now - lossStart else 0L
                                         responseBody = "mode=" + (if (black) "LOCKED" else if (lossMode) "LOS" else if (pausedRemaining > 0L) "PAUSED" else if (remaining > 0L) "RUNNING" else "IDLE") +
                                             ";remaining=" + remaining + ";paused=" + pausedRemaining + ";elapsed=" + elapsed
-                                    }
-                                    path.startsWith("/start?") -> {''',1)
- t=t.replace('''                                val body = "OK"
-                                socket.getOutputStream().write("HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\nContent-Length: ${body.length}\\r\\nConnection: close\\r\\n\\r\\n$body".toByteArray())''',
- '''                                val body = responseBody
-                                socket.getOutputStream().write("HTTP/1.1 200 OK\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nContent-Length: ${body.toByteArray().size}\\r\\nConnection: close\\r\\n\\r\\n$body".toByteArray())''',1)
-else:
- print("Status endpoint already exists")
-# Ensure only black screen and messages appear on TV; all timer overlays hidden.
+                                    }'''
+        t=t.replace(route,status,1)
+    t=t.replace('''                                val body = "OK"''','''                                val body = responseBody''',1)
+    if 'val body = responseBody' not in t: raise SystemExit("TV HTTP response body target not found")
+# Hide all running timer overlays on TV, preserving black lock and messages.
 import re
-t,n=re.subn(r'val shouldShow = .*', 'val shouldShow = black || message.isNotBlank()', t, count=1)
-if n!=1: raise SystemExit("TV overlay visibility line not found")
+t,n=re.subn(r'val shouldShow = .*','val shouldShow = black || message.isNotBlank()',t,count=1)
+if n!=1: raise SystemExit("TV overlay visibility condition not found")
 tv.write_text(t,encoding="utf-8")
 
 r=remote.read_text(encoding="utf-8")
@@ -59,7 +70,9 @@ new='''            val timerLabel=label("MENGHUBUNGKAN TIMER...",13f,white,true)
                     Thread.sleep(1000)
                 }
             }'''
-if old not in r: raise SystemExit("Dashboard timer placeholder not found")
-r=r.replace(old,new,1)
+if old in r:
+ if 'val timerLabel=label("MENGHUBUNGKAN TIMER..."' not in r:r=r.replace(old,new,1)
+elif 'val timerLabel=label("MENGHUBUNGKAN TIMER..."' not in r:
+ raise SystemExit("Dashboard timer placeholder not found")
 remote.write_text(r,encoding="utf-8")
-print("TV /status endpoint and live HP dashboard timer polling installed")
+print("Live timer status endpoint and HP dashboard polling installed")
