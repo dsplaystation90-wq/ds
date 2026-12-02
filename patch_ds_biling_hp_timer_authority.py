@@ -99,6 +99,16 @@ new='''val timerLabel=label(timerDisplay(i),16f,white,true)
                 }
             }'''
 if old in r:r=r.replace(old,new,1)
+elif 'val timerLabel=label("MENGHUBUNGKAN TIMER..."' in r:
+    pattern=r'            val timerLabel=label\("MENGHUBUNGKAN TIMER\.\.\.",13f,white,true\).*?\n            \}'
+    replacement='''            val timerLabel=label(timerDisplay(i),16f,white,true)
+            info.addView(timerLabel)
+            thread { while(timerLabel.isAttachedToWindow) {
+                if(timerState(i)=="RUNNING" && prefs.getLong(timerKey(i,"end"),0L)<=System.currentTimeMillis()) prefs.edit().putLong(timerKey(i,"end"),0L).putString(timerKey(i,"mode"),"LOCKED").apply()
+                val shown=timerDisplay(i); runOnUiThread{if(timerLabel.isAttachedToWindow)timerLabel.text=shown}; mirrorTimerToTv(i); Thread.sleep(1000)
+            } }'''
+    r,n=re.subn(pattern,lambda _:replacement,r,count=1,flags=re.S)
+    if n!=1: raise SystemExit("Legacy dashboard TV polling block not found")
 elif "val timerLabel=label(timerDisplay(i)" not in r:
     raise SystemExit("Dashboard timer placeholder not found")
 # Replace TV control's silent send handler so timer commands update HP state first.
