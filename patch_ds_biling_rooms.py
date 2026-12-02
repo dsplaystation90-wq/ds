@@ -132,30 +132,36 @@ tv_insert='''        val vipLosSpinner=Spinner(this)
         }
         fillRoomLos(vipLosSpinner,availableUnits,true)
         fillRoomLos(vvipLosSpinner,availableUnits,false)
-        box.addView(label("PILIH PAKET LOS VIP ROOM",14f,cyan,true))
+        val vipHeader=label("♛  PILIH PAKET LOS VIP ROOM",15f,0xFFFFC247.toInt(),true)
+        vipHeader.setPadding(dp(10),dp(9),dp(10),dp(9));vipHeader.setBackgroundColor(0xFF332000.toInt())
+        box.addView(vipHeader)
         box.addView(vipLosSpinner)
-        box.addView(btn("▶ MULAI PAKET LOS VIP",purple){
+        box.addView(btn("▶ MULAI PAKET LOS VIP",0xFFFFA000.toInt()){
             val unit=availableUnits.getOrNull(vipLosSpinner.selectedItemPosition)
             if(unit==null)Toast.makeText(this,"Pilih paket LOS VIP dahulu",Toast.LENGTH_SHORT).show()
             else{
                 val key="los_started_"+i+"_"+unit.id
                 if(prefs.getLong(key,0L)>0L)Toast.makeText(this,"Paket LOS unit ini sudah berjalan",Toast.LENGTH_SHORT).show()
                 else{
+                    roomSpinner.setSelection(1)
                     prefs.edit().putLong(key,System.currentTimeMillis()).putString("los_room_"+i+"_"+unit.id,"VIP").apply()
                     send("/loss?ps="+URLEncoder.encode(unit.name,"UTF-8"))
                     Toast.makeText(this,"LOS VIP dimulai: "+unit.name,Toast.LENGTH_SHORT).show()
                 }
             }
         })
-        box.addView(label("PILIH PAKET LOS VVIP ROOM",14f,cyan,true))
+        val vvipHeader=label("◇  PILIH PAKET LOS VVIP ROOM",15f,0xFFE2B8FF.toInt(),true)
+        vvipHeader.setPadding(dp(10),dp(9),dp(10),dp(9));vvipHeader.setBackgroundColor(0xFF281044.toInt())
+        box.addView(vvipHeader)
         box.addView(vvipLosSpinner)
-        box.addView(btn("▶ MULAI PAKET LOS VVIP",purple){
+        box.addView(btn("▶ MULAI PAKET LOS VVIP",0xFF8E24AA.toInt()){
             val unit=availableUnits.getOrNull(vvipLosSpinner.selectedItemPosition)
             if(unit==null)Toast.makeText(this,"Pilih paket LOS VVIP dahulu",Toast.LENGTH_SHORT).show()
             else{
                 val key="los_started_"+i+"_"+unit.id
                 if(prefs.getLong(key,0L)>0L)Toast.makeText(this,"Paket LOS unit ini sudah berjalan",Toast.LENGTH_SHORT).show()
                 else{
+                    roomSpinner.setSelection(2)
                     prefs.edit().putLong(key,System.currentTimeMillis()).putString("los_room_"+i+"_"+unit.id,"VVIP").apply()
                     send("/loss?ps="+URLEncoder.encode(unit.name,"UTF-8"))
                     Toast.makeText(this,"LOS VVIP dimulai: "+unit.name,Toast.LENGTH_SHORT).show()
