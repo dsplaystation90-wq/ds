@@ -108,5 +108,65 @@ s=s.replace('val price=elapsed*unit.losRate\n                    recordPsSession
 # Rename the settings entry to the room tariff editor.
 s=s.replace('Paket Per Jam & Paket LOS','Harga Reguler, VIP & VVIP')
 s=s.replace('Edit Paket LOS','Harga Reguler, VIP & VVIP')
+
+# Add dedicated VIP and VVIP LOS package selectors directly below the standard LOS start button.
+tv_marker='        box.addView(btn("■ AKHIRI PAKET LOS",red){'
+tv_insert='''        val vipLosSpinner=Spinner(this)
+        val vvipLosSpinner=Spinner(this)
+        fun fillRoomLos(spinner:Spinner, rows:List<PsUnit>, vip:Boolean){
+            val labels=rows.map{it.name+" • Rp"+rupiah(if(vip)it.losVip else it.losVvip)+"/menit"}
+            spinner.adapter=object: ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,labels){
+                override fun getView(position:Int,convertView:android.view.View?,parent:android.view.ViewGroup):android.view.View{
+                    val item=super.getView(position,convertView,parent) as TextView
+                    item.setTextColor(0xFFFFFFFF.toInt());item.textSize=15f
+                    item.setPadding(dp(12),dp(10),dp(12),dp(10));item.setBackgroundColor(0xFF252B52.toInt());return item
+                }
+                override fun getDropDownView(position:Int,convertView:android.view.View?,parent:android.view.ViewGroup?):android.view.View{
+                    val item=super.getDropDownView(position,convertView,parent) as TextView
+                    item.setTextColor(0xFFFFFFFF.toInt());item.textSize=15f
+                    item.setPadding(dp(14),dp(13),dp(14),dp(13));item.setBackgroundColor(0xFF252B52.toInt());return item
+                }
+            }
+            spinner.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFB8C7FF.toInt()))
+            spinner.isEnabled=rows.isNotEmpty()
+        }
+        fillRoomLos(vipLosSpinner,availableUnits,true)
+        fillRoomLos(vvipLosSpinner,availableUnits,false)
+        box.addView(label("PILIH PAKET LOS VIP ROOM",14f,cyan,true))
+        box.addView(vipLosSpinner)
+        box.addView(btn("▶ MULAI PAKET LOS VIP",purple){
+            val unit=availableUnits.getOrNull(vipLosSpinner.selectedItemPosition)
+            if(unit==null)Toast.makeText(this,"Pilih paket LOS VIP dahulu",Toast.LENGTH_SHORT).show()
+            else{
+                val key="los_started_"+i+"_"+unit.id
+                if(prefs.getLong(key,0L)>0L)Toast.makeText(this,"Paket LOS unit ini sudah berjalan",Toast.LENGTH_SHORT).show()
+                else{
+                    prefs.edit().putLong(key,System.currentTimeMillis()).putString("los_room_"+i+"_"+unit.id,"VIP").apply()
+                    send("/loss?ps="+URLEncoder.encode(unit.name,"UTF-8"))
+                    Toast.makeText(this,"LOS VIP dimulai: "+unit.name,Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
+        box.addView(label("PILIH PAKET LOS VVIP ROOM",14f,cyan,true))
+        box.addView(vvipLosSpinner)
+        box.addView(btn("▶ MULAI PAKET LOS VVIP",purple){
+            val unit=availableUnits.getOrNull(vvipLosSpinner.selectedItemPosition)
+            if(unit==null)Toast.makeText(this,"Pilih paket LOS VVIP dahulu",Toast.LENGTH_SHORT).show()
+            else{
+                val key="los_started_"+i+"_"+unit.id
+                if(prefs.getLong(key,0L)>0L)Toast.makeText(this,"Paket LOS unit ini sudah berjalan",Toast.LENGTH_SHORT).show()
+                else{
+                    prefs.edit().putLong(key,System.currentTimeMillis()).putString("los_room_"+i+"_"+unit.id,"VVIP").apply()
+                    send("/loss?ps="+URLEncoder.encode(unit.name,"UTF-8"))
+                    Toast.makeText(this,"LOS VVIP dimulai: "+unit.name,Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
+'''
+if tv_marker not in s:
+    raise SystemExit("TV LOS button insertion point not found in MainActivity")
+if 'PILIH PAKET LOS VIP ROOM' not in s:
+    s=s.replace(tv_marker,tv_insert+tv_marker,1)
+
 p.write_text(s,encoding="utf-8")
 print("DS BILING Reguler/VIP room pricing patch applied")
