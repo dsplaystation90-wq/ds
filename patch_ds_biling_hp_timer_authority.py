@@ -111,26 +111,66 @@ elif 'val timerLabel=label("MENGHUBUNGKAN TIMER..."' in r:
     if n!=1: raise SystemExit("Legacy dashboard TV polling block not found")
 elif "val timerLabel=label(timerDisplay(i)" not in r:
     raise SystemExit("Dashboard timer placeholder not found")
-# Replace sender by stable boundaries; source contains compact nested Kotlin lambdas.
+# Replace the entire TV control dialog to avoid fragile nested-lambda matching.
 start=r.find("private fun tvControl(i:Int){")
 end=r.find("private fun foodPage(){",start)
-if start<0 or end<0: raise SystemExit("TV control source range not found")
-part=r[start:end]
-send_start=part.find("fun send(path:String){")
-send_end=part.find("val actions=listOf(",send_start)
-if send_start<0 or send_end<0: raise SystemExit("TV control sender/actions boundaries not found")
-newsend='''fun send(path:String){
+if start<0 or end<0: raise SystemExit("TV control function boundaries not found")
+tvcontrol=r'''    private fun tvControl(i:Int){
+        val host=ips().getOrElse(i){""}
+        val port=ports().getOrElse(i){"8765"}
+        val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        val min=field("Durasi manual (menit)","60",true)
+        val msg=field("Tulis pesan yang ingin ditampilkan di TV")
+        box.addView(label("PILIH DURASI CEPAT",13f,cyan,true))
+        val presets=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        (1..5).forEach{hour->presets.addView(btn("\${hour} Jam",if(hour==1)blue else purple){min.setText((hour*60).toString())},LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(2),0,dp(2),0)})}
+        box.addView(presets)
+        box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min)
+        box.addView(label("PESAN UNTUK TV",14f,cyan,true));box.addView(msg)
+        fun send(path:String){
             val timerCommand=path.startsWith("/start?")||path.startsWith("/loss")||path.startsWith("/edit?")||path=="/pause"||path=="/resume"||path.startsWith("/add?")||path=="/stop"||path=="/lock"||path=="/unlock"||path=="/black"||path=="/wake"||path=="/showtime"||path=="/hidetime"
-            if(timerCommand){updateLocalTimer(i,path);if(path=="/stop"||path=="/hidetime"){if(host.isNotBlank())thread{try{val c=(URL("http://$host:$port/stop").openConnection() as HttpURLConnection).apply{connectTimeout=2500;readTimeout=2500};c.responseCode;c.disconnect()}catch(_:Exception){}}}else mirrorTimerToTv(i);Toast.makeText(this,"Timer HP diperbarui: "+timerDisplay(i),Toast.LENGTH_SHORT).show();return}
+            if(timerCommand){
+                updateLocalTimer(i,path)
+                if(path=="/stop"||path=="/hidetime"){
+                    if(host.isNotBlank())thread{try{val c=(URL("http://$host:$port/stop").openConnection() as HttpURLConnection).apply{connectTimeout=2500;readTimeout=2500};c.responseCode;c.disconnect()}catch(_:Exception){}}
+                }else mirrorTimerToTv(i)
+                Toast.makeText(this,"Timer HP diperbarui: "+timerDisplay(i),Toast.LENGTH_SHORT).show()
+                return
+            }
             if(host.isBlank()){Toast.makeText(this,"Isi IP TV dahulu",Toast.LENGTH_SHORT).show();return}
-            thread{var error:String?=null;try{val c=(URL("http://$host:$port$path").openConnection() as HttpURLConnection).apply{connectTimeout=4000;readTimeout=4000};val code=c.responseCode;if(code !in 200..299)error="TV membalas HTTP $code";c.disconnect()}catch(e:Exception){error=e.localizedMessage?:"Periksa IP dan koneksi TV"};if(error!=null)runOnUiThread{Toast.makeText(this,"Gagal mengirim ke TV: $error",Toast.LENGTH_LONG).show()}else runOnUiThread{Toast.makeText(this,"Perintah berhasil dikirim ke TV",Toast.LENGTH_SHORT).show()}}
+            thread{
+                var error:String?=null
+                try{
+                    val c=(URL("http://$host:$port$path").openConnection() as HttpURLConnection).apply{connectTimeout=4000;readTimeout=4000}
+                    val code=c.responseCode
+                    if(code !in 200..299)error="TV membalas HTTP $code"
+                    c.disconnect()
+                }catch(e:Exception){error=e.localizedMessage?:"Periksa IP dan koneksi TV"}
+                if(error!=null)runOnUiThread{Toast.makeText(this,"Gagal mengirim ke TV: $error",Toast.LENGTH_LONG).show()}
+                else runOnUiThread{Toast.makeText(this,"Perintah berhasil dikirim ke TV",Toast.LENGTH_SHORT).show()}
+            }
         }
-        '''
-part=part[:send_start]+newsend+part[send_end:]
-part=part.replace('val msg=field("Pesan bawah layar")','val msg=field("Tulis pesan yang ingin ditampilkan di TV")',1)
-part=part.replace('box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min);box.addView(msg)','box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min);box.addView(label("PESAN UNTUK TV",14f,cyan,true));box.addView(msg)',1)
-part=part.replace('"Kirim pesan" to {send("/text?text="+URLEncoder.encode(msg.text.toString(),"UTF-8"))}','"Kirim pesan" to {val value=msg.text.toString().trim();if(value.isBlank())Toast.makeText(this,"Isi pesan terlebih dahulu",Toast.LENGTH_SHORT).show()else send("/text?text="+URLEncoder.encode(value,"UTF-8"))}',1)
-r=r[:start]+part+r[end:]
+        val actions=listOf(
+            "▶ Mulai Timer" to {val duration=min.text.toString().toIntOrNull()?:0;if(duration>0){recordPsSession(names().getOrElse(i){"TV"},duration);send("/start?minutes=$duration")}else Toast.makeText(this,"Masukkan durasi yang benar",Toast.LENGTH_SHORT).show()},
+            "✎ Edit / Koreksi Timer" to {val duration=min.text.toString().toIntOrNull()?:0;if(duration>0)send("/edit?minutes=$duration")else Toast.makeText(this,"Masukkan durasi yang benar",Toast.LENGTH_SHORT).show()},
+            "Pause" to {send("/pause")},
+            "Lanjutkan" to {send("/resume")},
+            "Tambah 30 menit" to {send("/add?minutes=30")},
+            "Stop sesi" to {send("/stop")},
+            "Tampilkan sisa waktu" to {send("/showtime")},
+            "Sembunyikan sisa waktu" to {send("/hidetime")},
+            "Kunci TV" to {send("/lock")},
+            "Buka kunci" to {send("/unlock")},
+            "Kirim pesan" to {val value=msg.text.toString().trim();if(value.isBlank())Toast.makeText(this,"Isi pesan terlebih dahulu",Toast.LENGTH_SHORT).show()else send("/text?text="+URLEncoder.encode(value,"UTF-8"))}
+        )
+        actions.forEach{(caption,action)->box.addView(btn(caption,blue,action))}
+        if(role=="Owner")box.addView(btn("Hapus TV",red){val a=names();val b=ips();val c=ports();val d=mins();a.removeAt(i);if(i<b.size)b.removeAt(i);if(i<c.size)c.removeAt(i);if(i<d.size)d.removeAt(i);saveTvs(a,b,c,d);render()})
+        AlertDialog.Builder(this).setTitle(names().getOrElse(i){"TV"}).setView(ScrollView(this).apply{addView(box)}).setNegativeButton("Tutup",null).show()
+    }
+
+'''
+r=r[:start]+tvcontrol+r[end:]
+
 
 
 remote.write_text(r,encoding="utf-8")
