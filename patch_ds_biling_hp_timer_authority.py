@@ -28,7 +28,7 @@ helpers=r'''
     }
     private fun updateLocalTimer(i:Int,path:String){
         val now=System.currentTimeMillis()
-        val duration=Regex("minutes=(\\\\d+)").find(path)?.groupValues?.get(1)?.toLongOrNull()?:0L
+        val duration=Regex("minutes=(\\d+)").find(path)?.groupValues?.get(1)?.toLongOrNull()?:0L
         val edit=prefs.edit()
         when{
             path.startsWith("/start?")->{
