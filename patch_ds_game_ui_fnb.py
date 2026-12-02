@@ -515,11 +515,17 @@ u=u.replace('private fun receiptPsRows():List<List<String>>=', 'private fun rece
 u=u.replace('recordPsSession(tvName,duration,chosen);send("/start?minutes=$duration")',
 '''recordPsSession(tvName,duration,chosen);send("/start?minutes=$duration")
         val welcome=prefs.getString("tv_welcome_message","SELAMAT BERMAIN DI DS GAME")?:""
-        if(prefs.getBoolean("tv_welcome_enabled",true)&&welcome.isNotBlank())send("/text?text="+URLEncoder.encode(welcome,"UTF-8"))''')
+        if(prefs.getBoolean("tv_welcome_enabled",true)&&welcome.isNotBlank()){
+            send("/text?text="+URLEncoder.encode(welcome,"UTF-8"))
+            thread{Thread.sleep(12000);send("/clear")}
+        }''')
 u=u.replace('recordPsSession(tvName,duration,selectedUnit);send("/start?minutes=$duration")',
 '''recordPsSession(tvName,duration,selectedUnit);send("/start?minutes=$duration")
         val welcome=prefs.getString("tv_welcome_message","SELAMAT BERMAIN DI DS GAME")?:""
-        if(prefs.getBoolean("tv_welcome_enabled",true)&&welcome.isNotBlank())send("/text?text="+URLEncoder.encode(welcome,"UTF-8"))''')
+        if(prefs.getBoolean("tv_welcome_enabled",true)&&welcome.isNotBlank()){
+            send("/text?text="+URLEncoder.encode(welcome,"UTF-8"))
+            thread{Thread.sleep(12000);send("/clear")}
+        }''')
 remote.write_text(u)
 
 
