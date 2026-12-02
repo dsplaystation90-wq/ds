@@ -89,7 +89,7 @@ new = '''    private fun foodPage(){
             info.addView(label("Total Rp${rupiah(sale.qty*sale.unitPrice)}",12f,cyan,true))
             row.addView(info)
             val actions=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-            if(sale.id==sales.filter{it.orderId==sale.orderId}.minOf{it.id})actions.addView(btn("PRINT 1 STRUK",green){showReceiptEditor(buildFnbReceipt(sales.filter{it.orderId==sale.orderId}))})
+            if(!names().contains(sale.tv) && sale.id==sales.filter{it.orderId==sale.orderId}.minOf{it.id})actions.addView(btn("PRINT 1 STRUK F&B",green){showReceiptEditor(buildFnbReceipt(sales.filter{it.orderId==sale.orderId}))})
             actions.addView(btn("Edit",blue){editFnbSale(sale.id)})
             actions.addView(btn("Batal",red){cancelFnbSale(sale.id)})
             row.addView(actions)
