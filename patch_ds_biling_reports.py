@@ -120,6 +120,39 @@ helpers=r'''
         row.addView(btn("PRINT A4",blue){rptPrintA4(report)},LinearLayout.LayoutParams(0,-2,1f));content.addView(row)
     }
 '''
+
+daily_helpers=r'''
+    private fun archiveYesterdayAutomatically(){
+        val today=Calendar.getInstance()
+        val day=Calendar.getInstance().apply{add(Calendar.DAY_OF_MONTH,-1);set(Calendar.HOUR_OF_DAY,0);set(Calendar.MINUTE,0);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)}
+        val from=day.timeInMillis
+        day.set(Calendar.HOUR_OF_DAY,23);day.set(Calendar.MINUTE,59);day.set(Calendar.SECOND,59);day.set(Calendar.MILLISECOND,999)
+        val to=day.timeInMillis
+        val key=SimpleDateFormat("yyyyMMdd",Locale.US).format(Date(from))
+        if((prefs.getString("rpt_auto_day_key","")?: "")==key)return
+        rptArchive("AKHIR HARI",from,to,"","SISTEM / OWNER")
+        prefs.edit().putString("rpt_auto_day_key",key).apply()
+    }
+    private fun scheduleAutomaticDailyReport(){
+        val handler=android.os.Handler(android.os.Looper.getMainLooper())
+        val task=object:Runnable{
+            override fun run(){
+                try{archiveYesterdayAutomatically()}catch(e:Exception){android.util.Log.e("DSBILING_REPORT","Auto daily report failed",e)}
+                handler.postDelayed(this,60000L)
+            }
+        }
+        handler.post(task)
+    }
+'''
+if "private fun archiveYesterdayAutomatically()" not in s:
+    mark="    private fun dashboard(){"
+    if mark not in s: raise SystemExit("Dashboard insertion marker missing for automatic daily report")
+    s=s.replace(mark,daily_helpers+"\n"+mark,1)
+# Start the daily archive checker when the app launches; it also catches up after a device/app restart.
+oncreate='override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);ensureDefaults();showLogin()}'
+if oncreate in s and "scheduleAutomaticDailyReport()" not in s:
+    s=s.replace(oncreate,'override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);ensureDefaults();scheduleAutomaticDailyReport();showLogin()}',1)
+
 if "private fun reportsPage()" not in s:
     marker="    private fun dashboard(){"
     if marker not in s: raise SystemExit("Dashboard insertion marker missing")
