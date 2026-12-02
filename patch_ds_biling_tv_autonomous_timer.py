@@ -37,7 +37,7 @@ remote.write_text(r,encoding="utf-8")
 
 t=tv.read_text(encoding="utf-8")
 if 'private val timerPrefs by lazy' not in t:
-    t=t.replace('''    @Volatile private var endAt: Long = 0L''','''    private val timerPrefs by lazy { getSharedPreferences("ds_tv_timer", Context.MODE_PRIVATE) }
+    t=t.replace('''    @Volatile private var endAt: Long = 0L''','''    private val timerPrefs by lazy { getSharedPreferences("ds_tv_timer", 0) }
     @Volatile private var endAt: Long = 0L''',1)
 if 'timerPrefs.getLong("endAt"' not in t:
     t=t.replace('''        wm = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -68,18 +68,25 @@ if 'path.startsWith("/deadline?")' not in t:
 if 'saveTimerState()\n                                val body = "OK"' not in t:
     t=t.replace('''                                val body = "OK"''','''                                saveTimerState()
                                 val body = "OK"''',1)
-# Timer expiry must be processed even if overlay permission is temporarily unavailable.
-t=t.replace('''        if (!android.provider.Settings.canDrawOverlays(this)) return
-        val remaining = endAt - System.currentTimeMillis()
-        val lossElapsed = if (lossMode) (System.currentTimeMillis() - lossStart) else 0L
-        if (endAt > 0 && remaining <= 0) { endAt = 0; black = true }
-        val shouldShow = black || lossMode || (endAt > 0 && (showRemaining || remaining <= 5 * 60 * 1000L)) || message.isNotBlank()''','''        val remaining = endAt - System.currentTimeMillis()
+# Process expiry before checking overlay permission, and preserve sleep/image overlays.
+a=t.find("        val remaining = endAt - System.currentTimeMillis()")
+if a < 0:
+    a=t.find("        if (!android.provider.Settings.canDrawOverlays(this)) return")
+if a >= 0:
+    b=t.find("        val shouldShow =", a)
+    if b >= 0:
+        e=t.find("\n", b)
+        t=t[:a] + """        val remaining = endAt - System.currentTimeMillis()
         if (endAt > 0L && remaining <= 0L) { endAt = 0L; pausedRemaining = 0L; black = true; saveTimerState() }
         if (!android.provider.Settings.canDrawOverlays(this)) return
-        val shouldShow = black || message.isNotBlank()''',1)
+""" + """        val shouldShow = sleepMode || imageBytes != null || black || message.isNotBlank()""" + t[e:]
 # Never display rental countdown or LOS elapsed time on the TV.
-t=re.sub(r'        val text = when \\{.*?\\n        runOnMain \\{','        val text = if (black) "WAKTU HABIS\\\\nSILAKAN HUBUNGI KASIR" else message\\n        runOnMain {',t,count=1,flags=re.S)
-if 'val shouldShow = black || message.isNotBlank()' not in t:
+a=t.find("        val text = ", t.find("private fun updateOverlay"))
+b=t.find("        runOnMain {", a) if a >= 0 else -1
+if a < 0 or b < 0:
+    raise SystemExit("TV overlay text anchors not found; inspect renderer before changing")
+t=t[:a] + '        val text = if (black) "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR" else message\n' + t[b:]
+if "val shouldShow = sleepMode || imageBytes != null || black || message.isNotBlank()" not in t:
     raise SystemExit("Could not enforce timer-free TV overlay")
 if 'val text = if (black) "WAKTU HABIS' not in t:
     raise SystemExit("Could not replace TV overlay text renderer")
