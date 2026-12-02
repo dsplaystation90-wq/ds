@@ -94,3 +94,50 @@ if 'path.startsWith("/deadline?")' not in t or 'timerPrefs.getLong("endAt"' not 
     raise SystemExit("TV persistent deadline support missing")
 tv.write_text(t,encoding="utf-8")
 print("TV stores absolute rental deadline locally, restores after service restart, locks itself at expiry, and never renders rental/LOS countdown text.")
+
+# Start the TV server again after a real Android TV reboot.
+if "class BootReceiver : BroadcastReceiver()" not in t:
+    imports = []
+    for imp in ["import android.content.BroadcastReceiver", "import android.content.Context", "import android.content.Intent", "import android.os.Build"]:
+        if imp not in t:
+            imports.append(imp)
+    if imports:
+        pos=t.find("\n", t.find("package "))
+        t=t[:pos+1] + "\n" + "\n".join(imports) + t[pos+1:]
+    marker="class TvServerService : Service() {"
+    receiver="""class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
+            val service = Intent(context, TvServerService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(service)
+            else context.startService(service)
+        }
+    }
+}
+
+"""
+    if marker not in t:
+        raise SystemExit("TvServerService class marker missing; cannot add boot receiver safely")
+    t=t.replace(marker,receiver+marker,1)
+
+manifest = root/"tvserver/src/main/AndroidManifest.xml"
+m=manifest.read_text(encoding="utf-8")
+if "android.permission.RECEIVE_BOOT_COMPLETED" not in m:
+    m=m.replace("<application", '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n\n    <application',1)
+if "id.dsgame.tvserver.BootReceiver" not in m:
+    app_end=m.find("</application>")
+    if app_end < 0:
+        raise SystemExit("AndroidManifest application closing tag missing")
+    receiver_xml='''        <receiver
+            android:name="id.dsgame.tvserver.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+'''
+    m=m[:app_end]+receiver_xml+m[app_end:]
+manifest.write_text(m,encoding="utf-8")
+if "class BootReceiver : BroadcastReceiver()" not in t or "android.intent.action.BOOT_COMPLETED" not in m:
+    raise SystemExit("Boot receiver verification failed")
