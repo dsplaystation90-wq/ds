@@ -116,28 +116,20 @@ start=r.find("    private fun tvControl(i:Int){")
 end=r.find("    private fun foodPage(){",start)
 if start<0 or end<0:raise SystemExit("TV control function bounds missing")
 part=r[start:end]
-oldsend='''        fun send(path:String){
-            if(host.isBlank()){Toast.makeText(this,"Isi IP TV dahulu",Toast.LENGTH_SHORT).show();return}
-            thread{
-                var error:String?=null
-                try{
-                    val c=(URL("http://$host:$port$path").openConnection() as HttpURLConnection).apply{connectTimeout=4000;readTimeout=4000}
-                    val code=c.responseCode
-                    if(code !in 200..299)error="TV membalas HTTP $code"
-                    c.disconnect()
-                }catch(e:Exception){error=e.localizedMessage?:"Periksa IP dan koneksi TV"}
-                if(error!=null)runOnUiThread{Toast.makeText(this,"Gagal mengirim ke TV: $error",Toast.LENGTH_LONG).show()}
-            }
-        }'''
+# Replace the exact compact send handler emitted by the current Menu TV source.
+send_start=part.find("        fun send(path:String){")
+send_end=part.find("        val actions=",send_start)
+if send_start<0 or send_end<0: raise SystemExit("TV control send handler bounds not found")
 newsend='''        fun send(path:String){
-            if(path.startsWith("/start?")||path.startsWith("/loss")||path.startsWith("/edit?")||
+            val timerCommand=path.startsWith("/start?")||path.startsWith("/loss")||path.startsWith("/edit?")||
                 path=="/pause"||path=="/resume"||path.startsWith("/add?")||path=="/stop"||
                 path=="/lock"||path=="/unlock"||path=="/black"||path=="/wake"||
-                path=="/showtime"||path=="/hidetime"){
+                path=="/showtime"||path=="/hidetime"
+            if(timerCommand){
                 updateLocalTimer(i,path)
                 if(path=="/stop"||path=="/hidetime"){
-                    thread{try{val c=(URL("http://$host:$port/stop").openConnection() as HttpURLConnection).apply{connectTimeout=2500;readTimeout=2500};c.responseCode;c.disconnect()}catch(_:Exception){}}
-                }else mirrorTimerToTv(i)
+                    if(host.isNotBlank()) thread{try{val c=(URL("http://$host:$port/stop").openConnection() as HttpURLConnection).apply{connectTimeout=2500;readTimeout=2500};c.responseCode;c.disconnect()}catch(_:Exception){}}
+                } else mirrorTimerToTv(i)
                 Toast.makeText(this,"Timer HP diperbarui: "+timerDisplay(i),Toast.LENGTH_SHORT).show()
                 return
             }
@@ -153,7 +145,9 @@ newsend='''        fun send(path:String){
                 if(error!=null)runOnUiThread{Toast.makeText(this,"Gagal mengirim ke TV: $error",Toast.LENGTH_LONG).show()}
                 else runOnUiThread{Toast.makeText(this,"Perintah berhasil dikirim ke TV",Toast.LENGTH_SHORT).show()}
             }
-        }'''
+        }
+'''
+part=part[:send_start]+newsend+part[send_end:]
 if oldsend in part:
     part=part.replace(oldsend,newsend,1)
 else:
