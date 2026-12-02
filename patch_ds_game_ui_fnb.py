@@ -14,7 +14,10 @@ def rep(old, new):
 
 rep('    private var selectedTv = 0\n', '    private var selectedTv = 0\n    private var foodTvContext: String? = null\n')
 rep('    private data class Product(val name:String, val cost:Int, val price:Int, val stock:Int)\n', '''    private data class Product(val name:String, val cost:Int, val price:Int, val stock:Int)
-    private data class FnbSale(val id:Long, val product:String, val qty:Int, val unitPrice:Int, val employee:String, val tv:String, val shiftId:Long)
+    private data class FnbSale(val id:Long, val product:String, val qty:Int, val unitPrice:Int, val employee:String, val tv:String, val shiftId:Long, val orderId:Long=id)
+    private data class FnbCartItem(val product:String,val qty:Int,val unitPrice:Int)
+    private val fnbCart=mutableListOf<FnbCartItem>()
+    private var fnbCartTv:String?=null
 ''')
 rep('        if (!prefs.contains("names")) saveTvs(listOf("TV 01"),listOf(""),listOf("8765"),listOf("60"))\n', '        if (!prefs.contains("names")) saveTvs(listOf("TV 01"),listOf(""),listOf("8765"),listOf("60"))\n        if (!prefs.contains("shift_started_at")) prefs.edit().putLong("shift_started_at",System.currentTimeMillis()).apply()\n')
 rep('    private fun field(hintText:String,value:String="",numeric:Boolean=false)=EditText(this).apply{hint=hintText;setText(value);setSingleLine(true);setTextColor(white);setHintTextColor(muted);setPadding(dp(10),dp(8),dp(10),dp(8));if(numeric)inputType=InputType.TYPE_CLASS_NUMBER}\n', '''    private fun field(hintText:String,value:String="",numeric:Boolean=false)=EditText(this).apply{
@@ -24,9 +27,9 @@ rep('    private fun field(hintText:String,value:String="",numeric:Boolean=false
     }
     private fun dialogColumn()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(14),dp(12),dp(14),dp(12));setBackgroundColor(navy)}
     private fun fnbSales():MutableList<FnbSale> = prefs.getString("fnb_sales","")!!.lines().filter{it.isNotBlank()}.mapNotNull{line->
-        val a=line.split("|");if(a.size==7) FnbSale(a[0].toLongOrNull()?:0L,a[1],a[2].toIntOrNull()?:0,a[3].toIntOrNull()?:0,a[4],a[5],a[6].toLongOrNull()?:0L) else null
+        val a=line.split("|");if(a.size>=7) FnbSale(a[0].toLongOrNull()?:0L,a[1],a[2].toIntOrNull()?:0,a[3].toIntOrNull()?:0,a[4],a[5],a[6].toLongOrNull()?:0L,if(a.size>=8)a[7].toLongOrNull()?:a[0].toLongOrNull()?:0L else a[0].toLongOrNull()?:0L) else null
     }.toMutableList()
-    private fun saveFnbSales(rows:List<FnbSale>){prefs.edit().putString("fnb_sales",rows.joinToString("\\n"){listOf(it.id,it.product.replace("|","/"),it.qty,it.unitPrice,it.employee.replace("|","/"),it.tv.replace("|","/"),it.shiftId).joinToString("|")}).apply()}
+    private fun saveFnbSales(rows:List<FnbSale>){prefs.edit().putString("fnb_sales",rows.joinToString("\\n"){listOf(it.id,it.product.replace("|","/"),it.qty,it.unitPrice,it.employee.replace("|","/"),it.tv.replace("|","/"),it.shiftId,it.orderId).joinToString("|")}).apply()}
     private fun updateShiftCounters(productName:String, qtyDelta:Int, revenueDelta:Int){
         val index=products().indexOfFirst{it.name==productName}
         if(index>=0){prefs.edit().putInt("sales_$index",(prefs.getInt("sales_$index",0)+qtyDelta).coerceAtLeast(0)).putInt("revenue_$index",(prefs.getInt("revenue_$index",0)+revenueDelta).coerceAtLeast(0)).apply()}
@@ -42,11 +45,9 @@ rep('            row.addView(info);row.addView(btn("Menu",green){tvControl(i)});
 rep('val n=field("Nama TV");val ip=field("IP TV");val p=field("Port","8765",true)\n        val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};box.addView(n);box.addView(ip);box.addView(p)', 'val n=field("Nama TV");val ip=field("IP TV");val p=field("Port","8765",true)\n        val box=dialogColumn();box.addView(n);gap(box,8);box.addView(ip);gap(box,8);box.addView(p)')
 rep('val host=ips().getOrElse(i){""};val port=ports().getOrElse(i){"8765"};val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}', 'val host=ips().getOrElse(i){""};val port=ports().getOrElse(i){"8765"};val box=dialogColumn()')
 
-start=s.index('    private fun foodPage(){')
-end=s.index('    private fun closeShift(){', start)
-new = '''    private fun foodPage(){
+start=s.index('    private fun foodPage(){
         val tvContext=foodTvContext
-        title(if(tvContext==null)"Pesanan & Stok F&B" else "Pesanan F&B • ${tvContext}", "Pilih produk untuk transaksi. Transaksi yang salah bisa diedit atau dibatalkan.")
+        title(if(tvContext==null)"Pesanan & Stok F&B" else "Pesanan F&B • ${tvContext}", "Tambahkan beberapa produk ke keranjang, lalu cetak satu struk thermal.")
         if(tvContext!=null) content.addView(btn("← Kembali ke Dashboard TV",panel){foodTvContext=null;tab="Beranda";render()})
         val ps=products()
         if(ps.isEmpty()) content.addView(label("Belum ada produk F&B. Tambahkan produk melalui pengaturan Owner.",13f,muted))
@@ -56,9 +57,25 @@ new = '''    private fun foodPage(){
             info.addView(label(p.name,16f,white,true))
             info.addView(label("Harga jual Rp${rupiah(p.price)}",12f,cyan))
             info.addView(label("Stok tersedia: ${p.stock}",13f,if(p.stock<=5)red else green,true))
-            row.addView(info);row.addView(btn("+ Jual",green){sellProduct(i,tvContext)});c.addView(row);content.addView(c);gap(content,7)
+            row.addView(info);row.addView(btn("+ Keranjang",green){addToFnbCart(i,tvContext)});c.addView(row);content.addView(c);gap(content,7)
         }
         if(role=="Owner")content.addView(btn("+ Tambah / Edit Produk",purple){productEditor()})
+        content.addView(label("KERANJANG PESANAN",16f,white,true));gap(content,5)
+        if(fnbCart.isEmpty())content.addView(label("Keranjang masih kosong.",13f,muted))
+        else{
+            fnbCart.forEach{item->
+                val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+                val info=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
+                info.addView(label("${item.product} × ${item.qty}",14f,white,true))
+                info.addView(label("Rp${rupiah(item.qty*item.unitPrice)}",12f,cyan))
+                row.addView(info);row.addView(btn("Hapus",red){fnbCart.removeAll{it.product==item.product};if(fnbCart.isEmpty())fnbCartTv=null;render()})
+                content.addView(row);gap(content,4)
+            }
+            val total=fnbCart.sumOf{it.qty*it.unitPrice}
+            content.addView(label("TOTAL KERANJANG: Rp${rupiah(total)}",17f,green,true))
+            content.addView(btn("PROSES & CETAK 1 STRUK THERMAL",green){checkoutFnbCart()})
+            content.addView(btn("Kosongkan Keranjang",panel){fnbCart.clear();fnbCartTv=null;render()})
+        }
         content.addView(label("RIWAYAT TRANSAKSI F&B",16f,white,true));gap(content,5)
         val sales=fnbSales().sortedByDescending{it.id}
         if(sales.isEmpty()) content.addView(label("Belum ada transaksi F&B.",13f,muted))
@@ -66,11 +83,54 @@ new = '''    private fun foodPage(){
             val c=card();val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
             val info=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
             info.addView(label("${sale.product} × ${sale.qty}",14f,white,true))
-            info.addView(label("${sale.tv} • ${sale.employee} • ${SimpleDateFormat("dd/MM HH:mm",Locale.US).format(Date(sale.id))}",11f,muted))
+            info.addView(label("${sale.tv} • ${sale.employee} • ${SimpleDateFormat("dd/MM HH:mm",Locale.US).format(Date(sale.orderId))}",11f,muted))
             info.addView(label("Total Rp${rupiah(sale.qty*sale.unitPrice)}",12f,cyan,true))
-            row.addView(info);row.addView(btn("Edit",blue){editFnbSale(sale.id)});row.addView(btn("Batal",red){cancelFnbSale(sale.id)})
+            row.addView(info)
+            val actions=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+            if(sale.id==sales.filter{it.orderId==sale.orderId}.minOf{it.id})actions.addView(btn("PRINT 1 STRUK",green){showReceiptEditor(buildFnbReceipt(sales.filter{it.orderId==sale.orderId}))})
+            actions.addView(btn("Edit",blue){editFnbSale(sale.id)})
+            actions.addView(btn("Batal",red){cancelFnbSale(sale.id)})
+            row.addView(actions)
             c.addView(row);content.addView(c);gap(content,5)
         }
+    }
+    private fun addToFnbCart(i:Int,tv:String?){
+        val ps=products();if(i !in ps.indices)return
+        val p=ps[i];val targetTv=tv?:"Kasir"
+        if(fnbCart.isNotEmpty() && fnbCartTv!=targetTv){Toast.makeText(this,"Selesaikan atau kosongkan keranjang sebelum pindah TV",Toast.LENGTH_LONG).show();return}
+        val already=fnbCart.filter{it.product==p.name}.sumOf{it.qty}
+        val available=p.stock-already
+        if(available<=0){Toast.makeText(this,"Stok tidak mencukupi",Toast.LENGTH_SHORT).show();return}
+        val qty=field("Jumlah","1",true);val box=dialogColumn();box.addView(qty)
+        AlertDialog.Builder(this).setTitle("Tambah ${p.name} ke keranjang").setMessage("Stok tersedia untuk ditambahkan: $available").setView(box).setPositiveButton("Tambah"){_,_->
+            val q=qty.text.toString().toIntOrNull()?:0
+            if(q<=0||q>available){Toast.makeText(this,"Jumlah melebihi stok",Toast.LENGTH_SHORT).show();return@setPositiveButton}
+            val old=fnbCart.indexOfFirst{it.product==p.name}
+            if(old>=0)fnbCart[old]=fnbCart[old].copy(qty=fnbCart[old].qty+q) else fnbCart.add(FnbCartItem(p.name,q,p.price))
+            fnbCartTv=targetTv;render()
+        }.setNegativeButton("Batal",null).show()
+    }
+    private fun checkoutFnbCart(){
+        if(fnbCart.isEmpty())return
+        val items=fnbCart.toList();val ps=products()
+        for(item in items){val i=ps.indexOfFirst{it.name==item.product};if(i<0||ps[i].stock<item.qty){Toast.makeText(this,"Stok ${item.product} tidak cukup. Periksa kembali.",Toast.LENGTH_LONG).show();return}}
+        val total=items.sumOf{it.qty*it.unitPrice}
+        AlertDialog.Builder(this).setTitle("Proses transaksi F&B?").setMessage("${items.size} jenis produk • Total Rp${rupiah(total)}\nSatu struk thermal akan dicetak.").setPositiveButton("Simpan & Cetak"){_,_->
+            val orderTime=System.currentTimeMillis()
+            val shift=prefs.getLong("shift_started_at",0L)
+            val tv=fnbCartTv?:"Kasir"
+            val employee=user
+            val rows=fnbSales()
+            val added=items.mapIndexed{index,item->
+                val pi=ps.indexOfFirst{it.name==item.product}
+                ps[pi]=ps[pi].copy(stock=ps[pi].stock-item.qty)
+                updateShiftCounters(item.product,item.qty,item.qty*item.unitPrice)
+                FnbSale(orderTime*100L+index,item.product,item.qty,item.unitPrice,employee,tv,shift,orderTime)
+            }
+            saveProducts(ps);rows.addAll(added);saveFnbSales(rows)
+            fnbCart.clear();fnbCartTv=null;render()
+            showReceiptEditor(buildFnbReceipt(added))
+        }.setNegativeButton("Periksa lagi",null).show()
     }
     private fun sellProduct(i:Int,tv:String?){
         val ps=products();if(i !in ps.indices)return
@@ -219,14 +279,17 @@ extra = r'''    private fun printSettings(){
         val labels=devices.map{"${it.name ?: "Printer Bluetooth"}\\n${it.address}"}.toTypedArray()
         AlertDialog.Builder(this).setTitle("Pilih Printer Thermal").setItems(labels){_,which->val d=devices[which];prefs.edit().putString("receipt_printer_mac",d.address).apply();Toast.makeText(this,"Printer dipilih: ${d.name ?: d.address}",Toast.LENGTH_SHORT).show()}.setNegativeButton("Batal",null).show()
     }
-    private fun buildFnbReceipt(sale:FnbSale):String{
-        val date=SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(sale.id))
+    private fun buildFnbReceipt(items:List<FnbSale>):String{
+        if(items.isEmpty())return ""
+        val first=items.first();val date=SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(first.orderId))
+        val total=items.sumOf{it.qty*it.unitPrice}
         return buildString{
             appendLine(prefs.getString("receipt_name","DS GAME"));appendLine(prefs.getString("receipt_header","RENTAL PLAYSTATION & CAFE"))
             val address=prefs.getString("receipt_address","") ?: "";if(address.isNotBlank())appendLine(address)
-            appendLine("--------------------------------");appendLine("STRUK PEMBAYARAN F&B");appendLine("No: FNB-${sale.id}");appendLine("Tanggal: $date")
-            appendLine("TV: ${sale.tv}");appendLine("Kasir: ${sale.employee}");appendLine("--------------------------------")
-            appendLine(sale.product);appendLine("${sale.qty} x Rp${rupiah(sale.unitPrice)}");appendLine("TOTAL: Rp${rupiah(sale.qty*sale.unitPrice)}")
+            appendLine("--------------------------------");appendLine("STRUK PEMBAYARAN F&B");appendLine("No: FNB-${first.orderId}");appendLine("Tanggal: $date")
+            appendLine("TV: ${first.tv}");appendLine("Kasir: ${first.employee}");appendLine("--------------------------------")
+            items.forEach{item->appendLine(item.product);appendLine("${item.qty} x Rp${rupiah(item.unitPrice)} = Rp${rupiah(item.qty*item.unitPrice)}")}
+            appendLine("--------------------------------");appendLine("TOTAL: Rp${rupiah(total)}")
             appendLine("--------------------------------");appendLine(prefs.getString("receipt_footer","TERIMA KASIH"))
         }
     }
