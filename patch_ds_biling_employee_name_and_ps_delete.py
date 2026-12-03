@@ -16,8 +16,8 @@ if new not in s:
     if old not in s: raise SystemExit("Login form anchor not found; source unchanged")
     s=s.replace(old,new,1)
 
-old_staff='''            if(hash(pin.text.toString())==prefs.getString("staff_pin_hash","")){role="Karyawan";user=prefs.getString("staff_name","Karyawan")!!;tab="Beranda";render()}else Toast.makeText(this,"PIN Karyawan salah",Toast.LENGTH_SHORT).show()'''
-new_staff='''            val enteredName=employeeName.text.toString().trim()
+old_staff='''if(hash(pin.text.toString())==prefs.getString("staff_pin_hash","")){role="Karyawan";user=prefs.getString("staff_name","Karyawan")!!;tab="Beranda";render()}else Toast.makeText(this,"PIN Karyawan salah",Toast.LENGTH_SHORT).show()'''
+new_staff='''val enteredName=employeeName.text.toString().trim()
             if(enteredName.isBlank()){employeeName.error="Nama karyawan wajib diisi";return@btn}
             if(hash(pin.text.toString())==prefs.getString("staff_pin_hash","")){
                 role="Karyawan";user=enteredName
