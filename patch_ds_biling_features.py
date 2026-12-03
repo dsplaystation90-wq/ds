@@ -191,6 +191,12 @@ if 'private fun bills(){' in s:
     s=s.replace('private fun bills(){','private fun bills(){\n        content.addView(label(activeShiftSummary(),13f,cyan,true))\n        content.addView(label("RINGKASAN PENJUALAN PER KARYAWAN",14f,white,true))\n        content.addView(label(employeeSalesSummary(),12f,muted))',1)
     s=s.replace('content.addView(label(employeeSalesSummary(),12f,muted)) renderReportScreen("Hari ini")', 'content.addView(label(employeeSalesSummary(),12f,muted));renderReportScreen("Hari ini")', 1)
 
+# Fix hourly preset labels that were escaped as literal text (e.g. "$ {hour} Jam").
+# Keep the Kotlin interpolation active so each button shows its actual hour count.
+s = s.replace('"$ {hour} Jam"', '"${hour} Jam"')
+s = s.replace('"$ {hours} Jam"', '"${hours} Jam"')
+s = s.replace('"$ {h} Jam"', '"${h} Jam"')
+
 remote.write_text(s,encoding="utf-8")
 
 # Make LOS state show the selected PS console on the TV overlay.
