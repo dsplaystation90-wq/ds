@@ -48,13 +48,13 @@ if "private fun employeePsTvReportPage()" not in s:
 
 # Match the function signature with or without Kotlin whitespace between ')' and '{'.
 import re
-pattern=r'(?m)^(\\s*)private\\s+fun\\s+reportsPage\\s*\\(\\s*\\)\\s*\\{'
+pattern=r'(?m)^([ \t]*)private\s+fun\s+reportsPage\s*\(\s*\)\s*\{'
 m=re.search(pattern,s)
 if not m:
     signatures=[line for line in s.splitlines() if "reportsPage" in line]
     raise SystemExit("Could not find reportsPage() signature; found: "+repr(signatures[:8]))
 indent=m.group(1)
-guard='\\n'+indent+'    if(role=="Karyawan"){employeePsTvReportPage();return}'
+guard='\n'+indent+'    if(role=="Karyawan"){employeePsTvReportPage();return}'
 if 'if(role=="Karyawan"){employeePsTvReportPage();return}' not in s:
     pos=m.end()
     s=s[:pos]+guard+s[pos:]
