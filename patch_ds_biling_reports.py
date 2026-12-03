@@ -81,6 +81,37 @@ helpers=r'''
         // Semua jalur tutup shift wajib melewati hitung stok fisik yang sama.
         closeShift()
     }
+    private fun transactionHistoryPage(){
+        val bounds=rptBounds();val from=bounds.first;val to=bounds.second
+        val cashier=prefs.getString("rpt_filter","")?:""
+        title("Riwayat Transaksi","Semua transaksi rental PS dan F&B pada periode terpilih")
+        content.addView(label("PERIODE "+rptDate(from)+" - "+rptDate(to),12f,cyan,true))
+        content.addView(label("KASIR "+cashier.ifBlank{"SEMUA KASIR"},12f,muted))
+        val ps=psSessions().filter{it.timestamp in from..to&&(cashier.isBlank()||it.employee.equals(cashier,true))}
+        val food=fnbSales().filter{it.orderId in from..to&&(cashier.isBlank()||it.employee.equals(cashier,true))}
+        data class HistoryRow(val time:Long,val heading:String,val detail:String,val amount:Int)
+        val rows=mutableListOf<HistoryRow>()
+        ps.forEach{sale->
+            rows.add(HistoryRow(sale.timestamp,"RENTAL PS • "+sale.tv,
+                sale.psUnit+" • "+sale.minutes+" menit • Kasir: "+sale.employee,sale.amount))
+        }
+        food.groupBy{it.orderId}.forEach{(order,items)->
+            val first=items.first()
+            rows.add(HistoryRow(order,"PENJUALAN F&B • "+first.tv,
+                items.joinToString(", "){it.product+" x"+it.qty}+" • Kasir: "+first.employee,
+                items.sumOf{it.qty*it.unitPrice}))
+        }
+        rows.sortedByDescending{it.time}.forEach{entry->
+            val card=card()
+            card.addView(label(SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(entry.time)),11f,muted,true))
+            card.addView(label(entry.heading,13f,white,true))
+            card.addView(label(entry.detail,12f,muted))
+            card.addView(label("TOTAL Rp"+rupiah(entry.amount),14f,green,true))
+            content.addView(card)
+        }
+        if(rows.isEmpty())content.addView(label("Belum ada transaksi pada periode dan filter kasir ini.",13f,muted))
+        content.addView(btn("Kembali ke Laporan",panel){reportsPage()})
+    }
     private fun reportsPage(){
         title("Laporan Pendapatan","Rental PS • F&B • total gabungan • sisa stok")
         val b=rptBounds();val a=b.first;val z=b.second
@@ -111,6 +142,7 @@ helpers=r'''
         content.addView(btn("SIMPAN LAPORAN PERIODE",purple){rptArchive(if(mode=="MONTH")"BULANAN" else "HARIAN",a,z,k,prepared);Toast.makeText(this,"Laporan disimpan ke arsip",Toast.LENGTH_SHORT).show()})
         content.addView(btn("TUTUP SHIFT + SIMPAN LAPORAN KASIR",red){rptCloseShift()})
         content.addView(btn("ARSIP LAPORAN",panel){rptArchivePage()})
+        content.addView(btn("RIWAYAT SEMUA TRANSAKSI PS + F&B",blue){transactionHistoryPage()})
         val report=rptText(a,z,k,prepared);val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
         row.addView(btn("PRINT THERMAL",green){printReceipt(report)},LinearLayout.LayoutParams(0,-2,1f))
         row.addView(btn("PRINT A4",blue){rptPrintA4(report)},LinearLayout.LayoutParams(0,-2,1f));content.addView(row)
