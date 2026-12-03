@@ -44,6 +44,28 @@ new='''                                    path == "/sleep" -> { sleepMode = tru
 if old in t: t=t.replace(old,new,1)
 elif 'path == "/sleep" ->' not in t: raise SystemExit("TV wake route not found")
 
+# Restore a discreet bottom warning only during the final five minutes.
+# Normal gameplay remains free of countdown overlays; Pause/Lock/Sleep messages take priority.
+old='''        val shouldShow = sleepMode || imageBytes != null || black || message.isNotBlank()'''
+new='''        val shouldShow = sleepMode || imageBytes != null || black || message.isNotBlank() || (endAt > 0L && remaining in 1L..(5L * 60L * 1000L))'''
+if old in t: t=t.replace(old,new,1)
+elif 'remaining in 1L..(5L * 60L * 1000L)' not in t:
+    raise SystemExit("TV overlay visibility anchor not found")
+
+old='''        val text = if (black) "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR" else message'''
+new='''        val text = when {
+            black && message.isBlank() -> "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR"
+            message.isNotBlank() -> message
+            endAt > 0L && remaining in 1L..(5L * 60L * 1000L) -> {
+                val sec = (remaining / 1000L).coerceAtLeast(0L)
+                "SISA WAKTU  %02d:%02d".format(sec / 60L, sec % 60L)
+            }
+            else -> ""
+        }'''
+if old in t: t=t.replace(old,new,1)
+elif 'SISA WAKTU  %02d:%02d' not in t:
+    raise SystemExit("TV overlay text anchor not found")
+
 # Keep the requested lock/sleep text visible instead of replacing every black screen
 # with the automatic expiry message. Expiry still uses the default message.
 old='''        val text = if (black) "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR" else message'''
