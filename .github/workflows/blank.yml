@@ -57,6 +57,9 @@ jobs:
       - name: Add DS BILING revenue reports, cashier shifts and printing
         run: python3 patch_ds_biling_reports.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Fix Settings > Laporan & Riwayat navigation
+        run: python3 patch_ds_biling_fix_report_settings_navigation.py project/DS_GAME_RENTAL_SYSTEM_V1
+
 
       - name: Add mandatory shift stock count and Owner audit
         run: python3 patch_ds_biling_stock_control.py project/DS_GAME_RENTAL_SYSTEM_V1
