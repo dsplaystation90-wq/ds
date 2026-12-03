@@ -22,19 +22,24 @@ if new_route not in s:
 
 page = r'''
     private fun bilingTvRegulerPage(){
-        title("BILING TV REGULER","Kontrol mikrokontroler ESP32-C3 8 Channel Relay")
+        title("BILING TV REGULER","Panel kontrol relay ESP32-C3")
         val web=android.webkit.WebView(this)
+        web.setBackgroundColor(android.graphics.Color.WHITE)
         web.settings.javaScriptEnabled=true
         web.settings.domStorageEnabled=true
         web.settings.loadsImagesAutomatically=true
+        web.settings.useWideViewPort=true
+        web.settings.loadWithOverviewMode=true
+        web.webChromeClient=android.webkit.WebChromeClient()
         web.webViewClient=object:android.webkit.WebViewClient(){
             override fun onReceivedError(view:android.webkit.WebView,request:android.webkit.WebResourceRequest,error:android.webkit.WebResourceError){
                 if(request.isForMainFrame){
-                    Toast.makeText(this@MainActivity,"Halaman relay tidak dapat dibuka. Periksa Wi-Fi dan alamat 192.168.1.200.",Toast.LENGTH_LONG).show()
+                    view.loadDataWithBaseURL(null,"<html><body style='font-family:sans-serif;padding:24px;background:#fff;color:#222'><h3>Halaman relay tidak dapat dibuka</h3><p>Pastikan HP terhubung ke Wi-Fi yang sama dengan ESP32 dan alamat perangkat adalah 192.168.1.200.</p><p>Periksa juga apakah ESP32 menyala.</p></body></html>","text/html","UTF-8",null)
                 }
             }
         }
-        content.addView(web,android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT,0,1f))
+        val pageHeight=(resources.displayMetrics.heightPixels-dp(260)).coerceAtLeast(dp(360))
+        content.addView(web,android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT,pageHeight))
         web.loadUrl("http://192.168.1.200")
     }
 '''
