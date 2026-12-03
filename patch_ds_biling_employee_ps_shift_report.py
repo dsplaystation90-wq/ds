@@ -46,11 +46,17 @@ if "private fun employeePsTvReportPage()" not in s:
     if anchor not in s: raise SystemExit("reportsPage insertion point missing")
     s=s.replace(anchor,helper+"\n"+anchor,1)
 
-old="    private fun reportsPage(){\n        title("
-new="    private fun reportsPage(){\n        if(role==\"Karyawan\"){employeePsTvReportPage();return}\n        title("
-if old in s:
-    s=s.replace(old,new,1)
-elif 'if(role=="Karyawan"){employeePsTvReportPage();return}' not in s:
-    raise SystemExit("Could not safely restrict employee report route")
+# Match the function signature with or without Kotlin whitespace between ')' and '{'.
+import re
+pattern=r'(?m)^(\\s*)private\\s+fun\\s+reportsPage\\s*\\(\\s*\\)\\s*\\{'
+m=re.search(pattern,s)
+if not m:
+    signatures=[line for line in s.splitlines() if "reportsPage" in line]
+    raise SystemExit("Could not find reportsPage() signature; found: "+repr(signatures[:8]))
+indent=m.group(1)
+guard='\\n'+indent+'    if(role=="Karyawan"){employeePsTvReportPage();return}'
+if 'if(role=="Karyawan"){employeePsTvReportPage();return}' not in s:
+    pos=m.end()
+    s=s[:pos]+guard+s[pos:]
 p.write_text(s,encoding="utf-8")
 print("Employee read-only per-TV PS shift report installed")
