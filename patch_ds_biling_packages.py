@@ -187,6 +187,7 @@ tv_function = '''    private fun tvControl(i:Int){
                 prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis()).apply()
                 recordPsSession(tvName,duration,unit,price,"Paket Per Jam")
                 send("/start?minutes=$duration&ps="+URLEncoder.encode(unit.name,"UTF-8"))
+                render()
             }
         })
         box.addView(btn("▶ MULAI PAKET LOS",purple){
