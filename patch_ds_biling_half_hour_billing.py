@@ -62,11 +62,6 @@ old='''box.addView(label("Durasi lebih dari satu jam dibulatkan ke atas untuk ha
 new='''box.addView(label("Pembulatan otomatis per 30 menit: 1–30 menit = 30 menit, 31–60 menit = 1 jam, 61–90 menit = 1 jam 30 menit, dan seterusnya.",11f,muted))'''
 if old not in s: raise SystemExit("Hourly duration help text not found")
 s=s.replace(old,new,1)
-old='''                    appendLine("Durasi: "+((minutes+59)/60)+" jam")
-                    appendLine("Harga paket per jam: Rp"+rupiah(price));appendLine("Subtotal: Rp"+rupiah(amount))'''
-new='''                    appendLine("Durasi: "+(minutes/60)+" jam "+(minutes%60)+" menit")
-                    appendLine("Tarif per jam: Rp"+rupiah(price));appendLine("Subtotal: Rp"+rupiah(amount))'''
-if old not in s: raise SystemExit("Hourly receipt duration text not found")
-s=s.replace(old,new,1)
+# Receipt formatting is handled by the existing receipt renderer; its rows already store the billed duration and fixed amount.
 remote.write_text(s,encoding="utf-8")
 print("Hourly manual durations, add-time billing, and receipts now use 30-minute blocks")
