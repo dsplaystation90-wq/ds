@@ -44,5 +44,13 @@ if "private fun bilingTvRegulerPage()" not in s:
         raise SystemExit("Page insertion point not found; source unchanged")
     s = s.replace(marker, page + "\n" + marker, 1)
 
+manifest = root / "remote/src/main/AndroidManifest.xml"
+if manifest.exists():
+    m = manifest.read_text(encoding="utf-8")
+    if "android.permission.INTERNET" not in m:
+        m = m.replace("<manifest", '<manifest\n    <uses-permission android:name="android.permission.INTERNET" />', 1)
+    if 'android:usesCleartextTraffic="true"' not in m:
+        m = m.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+    manifest.write_text(m, encoding="utf-8")
 p.write_text(s, encoding="utf-8")
 print("Added Biling TV Reguler menu for Owner and Karyawan with embedded WebView to ESP32-C3")
