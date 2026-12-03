@@ -395,10 +395,43 @@ r2('''"Harga Rental & Paket LOS"->rentalSettings();"Kelola TV"->addTv();''',
 '''"Edit Paket LOS"->psUnitSettings();"Kelola TV"->addTv();''')
 insert = r'''    private fun tvSettings(i:Int){
         val all=psUnits();val selected=assignedUnits(i).map{it.id}.toSet()
+        val tvNames=names();val tvIps=ips();val tvPorts=ports();val tvMins=mins()
+        val currentName=tvNames.getOrElse(i){"TV "+(i+1)}
+        val currentIp=tvIps.getOrElse(i){""};val currentPort=tvPorts.getOrElse(i){"8765"}
+        val nameField=field("Nama TV, contoh TV 1",currentName)
+        val ipField=field("Alamat IP TV, contoh 192.168.1.114",currentIp)
+        val portField=field("Port server","$currentPort",true)
         val checks=all.map{unit->CheckBox(this).apply{text=unit.name+" • Rp"+rupiah(unit.rate)+"/menit";setTextColor(white);isChecked=unit.id in selected}}
-        val box=dialogColumn();box.addView(label("Pilih unit PS yang terpasang di TV ini. Satu TV dapat memiliki beberapa unit.",12f,muted));checks.forEach{box.addView(it)}
-        val offline=CheckBox(this).apply{text="TV offline / tidak terhubung jaringan";setTextColor(white);isChecked=tvOffline(i)};box.addView(offline)
-        AlertDialog.Builder(this).setTitle("Pengaturan "+names().getOrElse(i){"TV"}).setView(box).setPositiveButton("Simpan"){_,_->saveTvAssignments(i,checks.mapIndexedNotNull{idx,cb->if(cb.isChecked)all[idx].id else null}.toSet());saveTvMode(i,offline.isChecked)}.setNegativeButton("Batal",null).show()
+        val box=dialogColumn()
+        box.addView(label("EDIT IDENTITAS TV",14f,cyan,true))
+        box.addView(label("Koreksi nama TV atau IP jika salah ketik. Perubahan tidak menghapus unit PS yang sudah ditetapkan.",11f,muted))
+        box.addView(nameField);gap(box,7);box.addView(ipField);gap(box,7);box.addView(portField);gap(box,12)
+        box.addView(label("UNIT PS YANG TERHUBUNG",14f,cyan,true))
+        box.addView(label("Satu TV dapat memiliki beberapa unit PS.",11f,muted))
+        checks.forEach{box.addView(it)}
+        val offline=CheckBox(this).apply{text="TV offline / tidak terhubung jaringan";setTextColor(white);isChecked=tvOffline(i)}
+        box.addView(offline)
+        AlertDialog.Builder(this).setTitle("Edit TV / Unit PS").setView(ScrollView(this).apply{addView(box)}).setPositiveButton("Simpan Perubahan"){_,_->
+            val newName=nameField.text.toString().trim()
+            val newIp=ipField.text.toString().trim()
+            val newPort=portField.text.toString().trim()
+            val portValue=newPort.toIntOrNull()
+            if(newName.isBlank()){Toast.makeText(this,"Nama TV tidak boleh kosong",Toast.LENGTH_LONG).show();return@setPositiveButton}
+            if(portValue==null||portValue !in 1..65535){Toast.makeText(this,"Port harus berupa angka 1 sampai 65535",Toast.LENGTH_LONG).show();return@setPositiveButton}
+            if(newIp.isNotBlank() && !newIp.matches(Regex("^(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])$"))){
+                Toast.makeText(this,"Format IP tidak valid. Contoh: 192.168.1.114",Toast.LENGTH_LONG).show();return@setPositiveButton
+            }
+            val updatedNames=tvNames.toMutableList();val updatedIps=tvIps.toMutableList();val updatedPorts=tvPorts.toMutableList()
+            while(updatedNames.size<=i)updatedNames.add("TV "+(updatedNames.size+1))
+            while(updatedIps.size<=i)updatedIps.add("")
+            while(updatedPorts.size<=i)updatedPorts.add("8765")
+            updatedNames[i]=newName;updatedIps[i]=newIp;updatedPorts[i]=portValue.toString()
+            saveTvs(updatedNames,updatedIps,updatedPorts,tvMins)
+            saveTvAssignments(i,checks.mapIndexedNotNull{idx,cb->if(cb.isChecked)all[idx].id else null}.toSet())
+            saveTvMode(i,offline.isChecked)
+            Toast.makeText(this,"Nama TV dan IP berhasil diperbarui",Toast.LENGTH_SHORT).show()
+            render()
+        }.setNegativeButton("Batal",null).show()
     }
     private fun psUnitSettings(){
         val box=dialogColumn()
