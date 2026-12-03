@@ -101,9 +101,9 @@ s=s.replace('fillPackageSpinner(hourlySpinner,availableUnits,false)\n        fil
 s=s.replace('val price=unit.hourlyRate*billedHours',
             'val room=roomSpinner.selectedItemPosition\n                val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}\n                val hourly=when(room){1->unit.hourlyVip;2->unit.hourlyVvip;else->unit.hourlyRegular}\n                val price=hourly*billedHours',1)
 s=s.replace('recordPsSession(tvName,duration,unit,price,"Paket Per Jam")',
-            'recordPsSession(tvName,duration,unit,price,roomName+" - Paket Per Jam")',1)
+            'recordPsSession(tvName,duration,unit,price,when(roomSpinner.selectedItemPosition){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}+" - Paket Per Jam")',1)
 s=s.replace('val price=elapsed*unit.losRate\n                    recordPsSession(tvName,elapsed,unit,price,"Paket LOS")',
-            'val room=roomSpinner.selectedItemPosition\n                    val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}\n                    val los=when(room){1->unit.losVip;2->unit.losVvip;else->unit.losRegular}\n                    val price=elapsed*los\n                    recordPsSession(tvName,elapsed,unit,price,roomName+" - Paket LOS")',1)
+            'val room=roomSpinner.selectedItemPosition\n                    val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}\n                    val los=when(room){1->unit.losVip;2->unit.losVvip;else->unit.losRegular}\n                    val price=elapsed*los\n                    recordPsSession(tvName,elapsed,unit,price,when(roomSpinner.selectedItemPosition){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}+" - Paket LOS")',1)
 
 # Rename the settings entry to the room tariff editor.
 s=s.replace('Paket Per Jam & Paket LOS','Harga Reguler, VIP & VVIP')
