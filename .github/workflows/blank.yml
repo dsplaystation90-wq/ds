@@ -70,6 +70,9 @@ jobs:
       - name: Add Owner-managed employee accounts and stock update history
         run: python3 patch_ds_biling_employee_accounts_and_stock_updates.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add employee read-only PS report per TV for current shift
+        run: python3 patch_ds_biling_employee_ps_shift_report.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Inspect employee account integration points
         run: python3 inspect_ds_biling_employee.py project/DS_GAME_RENTAL_SYSTEM_V1
 
