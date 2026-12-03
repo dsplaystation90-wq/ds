@@ -7,7 +7,7 @@ p = root / "remote/src/main/java/id/dsgame/remote/MainActivity.kt"
 s = p.read_text(encoding="utf-8")
 
 old_tabs = 'val tabs=if(role=="Owner") listOf("Beranda","Laporan PS","F&B","Pengaturan") else listOf("Beranda","F&B","Tutup Shift")'
-new_tabs = 'val tabs=if(role=="Owner") listOf("Beranda","Laporan PS","F&B","Biling TV Reguler","Pengaturan") else listOf("Beranda","F&B","Tutup Shift")'
+new_tabs = 'val tabs=if(role=="Owner") listOf("Beranda","Laporan PS","F&B","Biling TV Reguler","Pengaturan") else listOf("Beranda","F&B","Biling TV Reguler","Tutup Shift")'
 if new_tabs not in s:
     if old_tabs not in s:
         raise SystemExit("Navigation tabs target not found; source unchanged")
@@ -22,24 +22,20 @@ if new_route not in s:
 
 page = r'''
     private fun bilingTvRegulerPage(){
-        title("BILING TV REGULER","Panel kontrol mikrokontroler ESP32-C3 8 Channel Relay")
-        content.addView(label("Alamat perangkat: http://192.168.1.200",13f,cyan,true))
-        content.addView(label("Pilih TV untuk membuka halaman kontrol relay. Pengaturan ON/OFF tetap dilakukan di halaman mikrokontroler, bukan dari aplikasi DS BILING.",12f,muted))
-        (1..4).forEach { number ->
-            val c=card()
-            c.addView(label("TV $number",16f,white,true))
-            c.addView(label("Kontrol melalui panel ESP32-C3 • 192.168.1.200",12f,muted))
-            c.addView(btn("BUKA HALAMAN RELAY TV $number",green){
-                try {
-                    val link=android.net.Uri.parse("http://192.168.1.200")
-                    startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,link))
-                } catch(e:Exception) {
-                    Toast.makeText(this,"Tidak dapat membuka halaman relay. Pastikan HP tersambung ke Wi-Fi yang sama.",Toast.LENGTH_LONG).show()
+        title("BILING TV REGULER","Kontrol mikrokontroler ESP32-C3 8 Channel Relay")
+        val web=android.webkit.WebView(this)
+        web.settings.javaScriptEnabled=true
+        web.settings.domStorageEnabled=true
+        web.settings.loadsImagesAutomatically=true
+        web.webViewClient=object:android.webkit.WebViewClient(){
+            override fun onReceivedError(view:android.webkit.WebView,request:android.webkit.WebResourceRequest,error:android.webkit.WebResourceError){
+                if(request.isForMainFrame){
+                    Toast.makeText(this@MainActivity,"Halaman relay tidak dapat dibuka. Periksa Wi-Fi dan alamat 192.168.1.200.",Toast.LENGTH_LONG).show()
                 }
-            })
-            content.addView(c);gap(content,8)
+            }
         }
-        content.addView(label("Catatan: keempat pilihan membuka panel ESP32 yang sama. Pilih channel TV di halaman mikrokontroler.",11f,muted))
+        content.addView(web,android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT,0,1f))
+        web.loadUrl("http://192.168.1.200")
     }
 '''
 if "private fun bilingTvRegulerPage()" not in s:
@@ -49,4 +45,4 @@ if "private fun bilingTvRegulerPage()" not in s:
     s = s.replace(marker, page + "\n" + marker, 1)
 
 p.write_text(s, encoding="utf-8")
-print("Added Owner menu Biling TV Reguler with per-TV links to the ESP32-C3 web panel")
+print("Added Biling TV Reguler menu for Owner and Karyawan with embedded WebView to ESP32-C3")
