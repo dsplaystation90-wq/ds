@@ -67,6 +67,9 @@ jobs:
       - name: Add employee name login and Owner-only PS transaction correction
         run: python3 patch_ds_biling_employee_name_and_ps_delete.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Inspect employee account integration points
+        run: python3 inspect_ds_biling_employee.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Inspect patched Kotlin lines
         run: |
           sed -n '108,124p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
