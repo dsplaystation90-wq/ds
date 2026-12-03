@@ -34,6 +34,9 @@ jobs:
         run: python3 patch_ds_biling_features.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Apply separate hourly and LOS package menus
         run: python3 patch_ds_biling_packages.py project/DS_GAME_RENTAL_SYSTEM_V1
+
+      - name: Apply 30-minute rounded billing and priced add-time controls
+        run: python3 patch_ds_biling_half_hour_billing.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Apply Reguler and VIP room pricing
         run: python3 patch_ds_biling_rooms.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Hide all rental duration overlays on TV
