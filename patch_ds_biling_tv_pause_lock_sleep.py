@@ -66,13 +66,15 @@ if old in t: t=t.replace(old,new,1)
 elif 'SISA WAKTU  %02d:%02d' not in t:
     raise SystemExit("TV overlay text anchor not found")
 
-# Keep the requested lock/sleep text visible instead of replacing every black screen
-# with the automatic expiry message. Expiry still uses the default message.
-old='''        val text = if (black) "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR" else message'''
-new='''        val text = if (black && message.isBlank()) "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR" else message'''
-if old in t: t=t.replace(old,new,1)
-elif 'val text = if (black && message.isBlank())' not in t:
-    raise SystemExit("TV overlay text expression not found")
+# Sleep must use the same full-screen black layout as Pause/Lock.
+# The five-minute warning remains a narrow bottom strip during gameplay.
+t=t.replace('setBackgroundColor(if (black) Color.BLACK else Color.argb(210, 30, 30, 30))',
+            'setBackgroundColor(if (black || sleepMode) Color.BLACK else Color.argb(210, 30, 30, 30))',1)
+t=t.replace('''                if (black) {
+                    textSize = 34f''','''                if (black || sleepMode) {
+                    textSize = 34f''',1)
+if 'if (black || sleepMode) {' not in t:
+    raise SystemExit("TV full-screen lock/sleep layout anchor not found")
 
 remote.write_text(r,encoding="utf-8")
 tv.write_text(t,encoding="utf-8")
