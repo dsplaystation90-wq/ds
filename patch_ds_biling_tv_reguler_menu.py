@@ -22,7 +22,7 @@ if new_route not in s:
 
 page = r'''
     private fun bilingTvRegulerPage(){
-        title("BILING TV REGULER","Panel kontrol relay ESP32-C3")
+        content.setPadding(0,0,0,0)
         val web=android.webkit.WebView(this)
         web.setBackgroundColor(android.graphics.Color.WHITE)
         web.settings.javaScriptEnabled=true
@@ -34,12 +34,11 @@ page = r'''
         web.webViewClient=object:android.webkit.WebViewClient(){
             override fun onReceivedError(view:android.webkit.WebView,request:android.webkit.WebResourceRequest,error:android.webkit.WebResourceError){
                 if(request.isForMainFrame){
-                    view.loadDataWithBaseURL(null,"<html><body style='font-family:sans-serif;padding:24px;background:#fff;color:#222'><h3>Halaman relay tidak dapat dibuka</h3><p>Pastikan HP terhubung ke Wi-Fi yang sama dengan ESP32 dan alamat perangkat adalah 192.168.1.200.</p><p>Periksa juga apakah ESP32 menyala.</p></body></html>","text/html","UTF-8",null)
+                    view.loadDataWithBaseURL(null,"<html><body style='font-family:sans-serif;padding:24px;background:#fff;color:#222'><h3>Halaman relay tidak dapat dibuka</h3><p>Pastikan HP terhubung ke Wi-Fi yang sama dengan ESP32 dan alamat perangkat adalah 192.168.1.200.</p></body></html>","text/html","UTF-8",null)
                 }
             }
         }
-        val pageHeight=(resources.displayMetrics.heightPixels-dp(260)).coerceAtLeast(dp(360))
-        content.addView(web,android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT,pageHeight))
+        content.addView(web,android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT,0,1f))
         web.loadUrl("http://192.168.1.200")
     }
 '''
@@ -48,6 +47,14 @@ if "private fun bilingTvRegulerPage()" not in s:
     if marker not in s:
         raise SystemExit("Page insertion point not found; source unchanged")
     s = s.replace(marker, page + "\n" + marker, 1)
+
+# Let the WebView occupy the full available content area without the extra heading or margins.
+old_scroll = 'root.addView(ScrollView(this).apply{addView(content)},LinearLayout.LayoutParams(-1,0,1f))'
+new_scroll = 'root.addView(ScrollView(this).apply{isFillViewport=true;addView(content)},LinearLayout.LayoutParams(-1,0,1f))'
+if new_scroll not in s:
+    if old_scroll not in s:
+        raise SystemExit("ScrollView layout target not found; source unchanged")
+    s = s.replace(old_scroll, new_scroll, 1)
 
 manifest = root / "remote/src/main/AndroidManifest.xml"
 if manifest.exists():
