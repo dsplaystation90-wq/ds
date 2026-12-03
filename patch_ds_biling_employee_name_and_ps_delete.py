@@ -25,8 +25,20 @@ new_staff='''val enteredName=employeeName.text.toString().trim()
                 tab="Beranda";render()
             }else Toast.makeText(this,"PIN Karyawan salah",Toast.LENGTH_SHORT).show()'''
 if new_staff not in s:
-    if old_staff not in s: raise SystemExit("Employee login button anchor not found; source unchanged")
-    s=s.replace(old_staff,new_staff,1)
+    marker='if(hash(pin.text.toString())==prefs.getString("staff_pin_hash",""))'
+    pos=s.find(marker)
+    if pos < 0: raise SystemExit("Employee login marker not found; source unchanged")
+    line_start=s.rfind("\n",0,pos)+1
+    line_end=s.find("\n",pos)
+    indent=s[line_start:pos]
+    replacement='''val enteredName=employeeName.text.toString().trim()
+            if(enteredName.isBlank()){employeeName.error="Nama karyawan wajib diisi";return@btn}
+            if(hash(pin.text.toString())==prefs.getString("staff_pin_hash","")){
+                role="Karyawan";user=enteredName
+                prefs.edit().putString("last_employee_name",enteredName).putString("active_shift_employee",enteredName).putLong("active_shift_started_at",System.currentTimeMillis()).apply()
+                tab="Beranda";render()
+            }else Toast.makeText(this,"PIN Karyawan salah",Toast.LENGTH_SHORT).show()'''
+    s=s[:line_start]+replacement+s[line_end:]
 
 # Add an Owner-only, per-record PS correction screen. Delete exactly one stored line,
 # identified by its complete raw record; leave all F&B and other PS records untouched.
@@ -42,7 +54,7 @@ helper=r'''
             val c=card()
             c.addView(label(sale.tv,15f,white,true))
             c.addView(label(sale.date+" • "+sale.time,12f,muted))
-            c.addView(label(sale.psUnit+" • "+sale.minutes+" menit",13f,cyan,true))
+            c.addView(label("Unit PS tidak tercatat • "+sale.minutes+" menit",13f,cyan,true))
             c.addView(label("Karyawan: "+sale.employee,12f,muted))
             c.addView(label("Nominal: Rp"+rupiah(sale.amount),16f,green,true))
             c.addView(btn("HAPUS TRANSAKSI INI",red){
