@@ -150,10 +150,14 @@ tv_function = '''    private fun tvControl(i:Int){
         box.addView(label("Durasi paket per jam",12f,muted))
         val hours=field("Jumlah JAM","1",true)
         val minutePart=field("Tambahan MENIT","0",true)
-        val presets=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        (1..5).forEach{hour->
-            presets.addView(btn("\${hour} Jam",if(hour==1)blue else purple){hours.setText(hour.toString());minutePart.setText("0")},
-                LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(2),0,dp(2),0)})
+        val presets=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        listOf(listOf(1,2,3),listOf(4,5)).forEach{group->
+            val presetRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+            group.forEach{hour->
+                presetRow.addView(btn("$hour Jam",if(hour==1)blue else purple){hours.setText(hour.toString());minutePart.setText("0")},
+                    LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(3),dp(3),dp(3),dp(3))})
+            }
+            presets.addView(presetRow,LinearLayout.LayoutParams(-1,-2))
         }
         box.addView(presets);box.addView(hours);box.addView(minutePart)
         box.addView(label("Durasi lebih dari satu jam dibulatkan ke atas untuk harga paket per jam.",11f,muted))
