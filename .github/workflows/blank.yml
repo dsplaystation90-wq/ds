@@ -76,6 +76,9 @@ jobs:
       - name: Redesign F&B home screen while preserving existing settings and reports
         run: python3 patch_ds_biling_fnb_ui.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Apply visual F&B layout matching the approved mockup
+        run: python3 patch_ds_biling_fnb_visual.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Add employee read-only PS report per TV for current shift
         run: python3 patch_ds_biling_employee_ps_shift_report.py project/DS_GAME_RENTAL_SYSTEM_V1
 
