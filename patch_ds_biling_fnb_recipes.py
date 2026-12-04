@@ -38,6 +38,18 @@ helpers=r'''
         val stock=fnbIngredients().associateBy{it.name}
         return required.all{(n,q)->(stock[n]?.stock?:-1)>=q}
     }
+    private fun consumeFnbCart(items:List<FnbCartItem>):Boolean{
+        val required=linkedMapOf<String,Int>()
+        items.forEach{item->val recipe=fnbRecipe(item.product);if(recipe.isEmpty())return false;recipe.forEach{(name,qty)->required[name]=(required[name]?:0)+qty*item.qty}}
+        val rows=fnbIngredients().toMutableList()
+        required.forEach{(name,qty)->
+            val i=rows.indexOfFirst{it.name==name}
+            if(i<0||rows[i].stock<qty)return false
+            rows[i]=rows[i].copy(stock=rows[i].stock-qty)
+        }
+        saveFnbIngredients(rows)
+        return true
+    }
     private fun adjustRecipeStock(product:String,qty:Int):Boolean{
         if(qty==0)return true
         val recipe=fnbRecipe(product);if(recipe.isEmpty()||(qty>0&&!canConsumeRecipe(product,qty)))return false
@@ -122,7 +134,11 @@ if n!=1:raise SystemExit("Cart validation pattern missing")
 old='''                val pi=ps.indexOfFirst{it.name==item.product}
                 ps[pi]=ps[pi].copy(stock=ps[pi].stock-item.qty)'''
 if old not in s:raise SystemExit("Cart deduction anchor missing")
-s=s.replace(old,'                if(!adjustRecipeStock(item.product,item.qty)){Toast.makeText(this,"Gagal mengurangi stok bahan",Toast.LENGTH_LONG).show();return@mapIndexed}',1)
+s=s.replace(old,'',1)
+s=s.replace('            val rows=fnbSales()\n            val added=items.mapIndexed{index,item->',
+'''            if(!consumeFnbCart(items)){Toast.makeText(this,"Stok bahan tidak cukup untuk seluruh keranjang",Toast.LENGTH_LONG).show();return@setPositiveButton}
+            val rows=fnbSales()
+            val added=items.mapIndexed{index,item->''',1)
 s=s.replace('            saveProducts(ps);rows.addAll(added);saveFnbSales(rows)','            rows.addAll(added);saveFnbSales(rows)',1)
 pattern=r'    private fun sellProduct\(i:Int,tv:String\?\)\{.*?\n    \}\n    private fun editFnbSale'
 replacement=r'''    private fun sellProduct(i:Int,tv:String?){
