@@ -1,0 +1,2 @@
+Build trigger for corrected cashier management workflow.
+The workflow now invokes patch_ds_biling_cash_internal_use.py.
