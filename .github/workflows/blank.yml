@@ -94,6 +94,9 @@ jobs:
       - name: Add Biling TV Reguler relay web menu
         run: python3 patch_ds_biling_tv_reguler_menu.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Audit settings popups and add editable Biling TV Reguler URL
+        run: python3 patch_ds_biling_settings_popups_and_reguler_url.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Inspect employee account integration points
         run: python3 inspect_ds_biling_employee.py project/DS_GAME_RENTAL_SYSTEM_V1
 
