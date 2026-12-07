@@ -1,45 +1,77 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import sys
+import re,sys
 
 root=Path(sys.argv[1])
 p=root/"remote/src/main/java/id/dsgame/remote/MainActivity.kt"
 s=p.read_text(encoding="utf-8")
 
-helper=r'''
+helpers=r'''
+    private fun showPsReportDetailPopup(from:Long,to:Long,cashier:String){
+        val rows=rptPs(from,to,cashier).sortedByDescending{it.timestamp}
+        val box=dialogColumn()
+        if(rows.isEmpty()){
+            box.addView(label("Belum ada transaksi PS pada periode ini.",13f,muted))
+        }else{
+            rows.groupBy{it.tv}.toSortedMap().forEach{(tv,tvRows)->
+                val c=card()
+                c.addView(label(tv,15f,cyan,true))
+                c.addView(label(tvRows.size.toString()+" sesi • "+tvRows.sumOf{it.minutes}+" menit • Rp"+rupiah(tvRows.sumOf{it.amount}),12f,green,true))
+                tvRows.forEach{sale->
+                    c.addView(label(sale.date+" "+sale.time+" • "+sale.psUnit,12f,white,true))
+                    c.addView(label(sale.minutes.toString()+" menit • Rp"+rupiah(sale.amount)+" • "+sale.employee,11f,muted))
+                }
+                box.addView(c);gap(box,6)
+            }
+        }
+        AlertDialog.Builder(this).setTitle("RINCIAN LAPORAN PS PER TV")
+            .setView(ScrollView(this).apply{addView(box)})
+            .setPositiveButton("TUTUP",null).show()
+    }
+
     private fun showPsReportPopup(){
         val bounds=rptBounds()
         val from=bounds.first
         val to=bounds.second
         val cashier=prefs.getString("rpt_filter","")?:""
-        val rows=rptPs(from,to,cashier).sortedByDescending{it.timestamp}
+        val rows=rptPs(from,to,cashier)
         val total=rows.sumOf{it.amount}
         val minutes=rows.sumOf{it.minutes}
+        val mode=prefs.getString("rpt_mode","DAY")?:"DAY"
         val box=dialogColumn()
-        box.addView(label("PERIODE: "+rptDate(from)+" - "+rptDate(to),12f,cyan,true))
-        box.addView(label("KASIR: "+cashier.ifBlank{"SEMUA KASIR"},12f,muted))
-        box.addView(label("TOTAL SESI: "+rows.size+" • TOTAL DURASI: "+minutes+" MENIT",13f,white,true))
-        box.addView(label("TOTAL PENDAPATAN PS: Rp"+rupiah(total),21f,green,true))
-        if(rows.isEmpty()){
-            box.addView(label("Belum ada transaksi PS pada periode ini.",13f,muted))
-        }else{
-            rows.groupBy{it.tv}.toSortedMap().forEach{(tv,tvRows)->
-                val card=card()
-                val tvTotal=tvRows.sumOf{it.amount}
-                card.addView(label(tv,16f,cyan,true))
-                card.addView(label(tvRows.size.toString()+" sesi • "+tvRows.sumOf{it.minutes}+" menit",12f,muted))
-                tvRows.groupBy{it.psUnit}.toSortedMap().forEach{(unit,unitRows)->
-                    card.addView(label(unit+" • "+unitRows.size+" sesi • Rp"+rupiah(unitRows.sumOf{it.amount}),13f,white,true))
-                    unitRows.forEach{sale->
-                        card.addView(label(sale.date+" "+sale.time+" • "+sale.minutes+" menit • Rp"+rupiah(sale.amount),11f,muted))
-                        card.addView(label("Kasir: "+sale.employee,10f,muted))
-                    }
-                }
-                card.addView(label("SUBTOTAL "+tv+": Rp"+rupiah(tvTotal),14f,green,true))
-                box.addView(card)
-                gap(box,7)
+        val summary=card()
+        summary.addView(label("PERIODE: "+rptDate(from)+" - "+rptDate(to),12f,cyan,true))
+        summary.addView(label("KASIR: "+cashier.ifBlank{"SEMUA KASIR"},12f,muted))
+        summary.addView(label("TOTAL SESI: "+rows.size+" • DURASI: "+minutes+" MENIT",13f,white,true))
+        summary.addView(label("TOTAL PENDAPATAN PS",12f,muted,true))
+        summary.addView(label("Rp"+rupiah(total),24f,green,true))
+        box.addView(summary)
+        val period=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        period.addView(btn("HARIAN",if(mode=="DAY")green else panel){
+            rptPeriod(false);showPsReportPopup()
+        },LinearLayout.LayoutParams(0,-2,1f))
+        period.addView(btn("BULANAN",if(mode=="MONTH")green else panel){
+            rptPeriod(true);showPsReportPopup()
+        },LinearLayout.LayoutParams(0,-2,1f))
+        box.addView(period)
+        box.addView(btn("FILTER KASIR",blue){
+            val input=EditText(this).apply{
+                setSingleLine(true)
+                hint="Kosongkan untuk semua kasir"
+                setText(cashier)
+                setPadding(24,16,24,16)
             }
-        }
+            AlertDialog.Builder(this).setTitle("FILTER KASIR")
+                .setView(input)
+                .setNegativeButton("BATAL",null)
+                .setPositiveButton("TERAPKAN"){_,_->
+                    prefs.edit().putString("rpt_filter",input.text.toString().trim()).apply()
+                    showPsReportPopup()
+                }.show()
+        })
+        box.addView(btn("LIHAT RINCIAN PER TV",purple){
+            showPsReportDetailPopup(from,to,cashier)
+        })
         val printable=buildString{
             appendLine("DS BILING / DS GAME")
             appendLine("LAPORAN RENTAL PS PER TV")
@@ -59,25 +91,18 @@ helper=r'''
             appendLine("TOTAL DURASI: "+minutes+" menit")
             appendLine("TOTAL PS: Rp"+rupiah(total))
         }
-        AlertDialog.Builder(this)
-            .setTitle("LAPORAN PS PER TV")
-            .setView(ScrollView(this).apply{addView(box)})
+        box.addView(btn("CETAK LAPORAN THERMAL",green){printReceipt(printable)})
+        AlertDialog.Builder(this).setTitle("LAPORAN PS")
+            .setView(box)
             .setNegativeButton("TUTUP",null)
-            .setPositiveButton("CETAK THERMAL"){_,_->printReceipt(printable)}
             .show()
     }
 '''
-if "private fun showPsReportPopup()" not in s:
-    anchor="    private fun reportsPage(){"
-    if anchor not in s: raise SystemExit("reportsPage anchor missing")
-    s=s.replace(anchor,helper+"\n"+anchor,1)
 
-button='''        content.addView(label("RINCIAN F&B",15f,white,true))'''
-replacement='''        content.addView(btn("BUKA LAPORAN PS PER TV",blue){showPsReportPopup()})
-        content.addView(label("RINCIAN F&B",15f,white,true))'''
-if button not in s: raise SystemExit("F&B report section anchor missing")
-if 'content.addView(btn("BUKA LAPORAN PS PER TV",blue){showPsReportPopup()})' not in s:
-    s=s.replace(button,replacement,1)
-
+pattern=r'    private fun showPsReportPopup\s*\(\s*\)\s*\{.*?\n    \}'
+m=re.search(pattern,s,re.S)
+if not m:
+    raise SystemExit("Existing showPsReportPopup() not found; source unchanged")
+s=s[:m.start()]+helpers.rstrip()+s[m.end():]
 p.write_text(s,encoding="utf-8")
-print("Added PS per-TV report popup with session details and thermal print")
+print("Restored compact Laporan PS popup menu; moved long TV details into a separate popup.")
