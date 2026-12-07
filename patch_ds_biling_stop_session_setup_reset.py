@@ -47,14 +47,16 @@ if "setupUntil > 0L && System.currentTimeMillis() >= setupUntil" not in t:
 '''+anchor,1)
 
 if 'sessionEnded -> "RENTAL SELESAI' not in t:
-    pattern=r'(?m)^(\\s*)black -> "WAKTU HABIS'
-    m=re.search(pattern,t)
-    if not m:
-        lines=[x for x in t.splitlines() if "WAKTU HABIS" in x]
-        raise SystemExit("TV overlay black-state text anchor missing; candidates="+repr(lines[:3]))
-    indent=m.group(1)
-    insert=indent+'sessionEnded -> "RENTAL SELESAI\\\\nSILAKAN BERSIHKAN AREA\\\\nMATIKAN PS SECARA MANUAL"\\n'+indent
-    t=t[:m.start()]+insert+t[m.start():]
+    lines=t.splitlines()
+    for idx,line in enumerate(lines):
+        if 'black -> "WAKTU HABIS' in line:
+            indent=line[:len(line)-len(line.lstrip())]
+            lines.insert(idx, indent + r'sessionEnded -> "RENTAL SELESAI\\nSILAKAN BERSIHKAN AREA\\nMATIKAN PS SECARA MANUAL"')
+            break
+    else:
+        candidates=[x for x in lines if "WAKTU HABIS" in x]
+        raise SystemExit("TV overlay black-state text anchor missing; candidates="+repr(candidates[:3]))
+    t="\\n".join(lines)+"\\n"
 tv.write_text(t,encoding="utf-8")
 
 # Make the existing per-TV bill popup offer a full-settlement-only payment action
