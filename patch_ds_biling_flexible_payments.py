@@ -54,9 +54,12 @@ helpers=r'''
     }
     private fun payAddPs(tv:String,amount:Int){
         if(amount<=0)return
-        val bill=payEnsureBill(tv)
-        val rows=payBills();val i=rows.indexOfFirst{it.id==bill.id}
-        if(i>=0){rows[i]=rows[i].copy(ps=rows[i].ps+amount,employee=user);savePayBills(rows)}
+        // Setiap sesi rental baru mendapat ID tagihan baru. Piutang pelanggan lama
+        // tidak boleh digabung dengan sesi pelanggan berikutnya pada TV yang sama.
+        val now=System.currentTimeMillis()
+        val bill=PayBill(now,now,tv,user,amount,0)
+        val rows=payBills();rows.add(bill);savePayBills(rows)
+        prefs.edit().putLong("pay_active_bill_"+tv,now).apply()
     }
     private fun payAddFnb(tv:String,amount:Int){
         if(amount<=0)return
