@@ -130,6 +130,15 @@ jobs:
       - name: Add STOP SESI, full-payment closeout and 10-minute TV setup reset
         run: python3 patch_ds_biling_stop_session_setup_reset.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Diagnose Kotlin syntax around reported line
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt')
+          a=p.read_text().splitlines()
+          for i in range(570,min(600,len(a))): print(f'{i+1}: {a[i]!r}')
+          PY
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
