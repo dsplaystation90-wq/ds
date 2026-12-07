@@ -228,7 +228,13 @@ tv_function = '''    private fun tvControl(i:Int){
         })
         box.addView(btn("✎ Edit / Koreksi Timer",blue){
             val duration=(hours.text.toString().toIntOrNull()?:0)*60+(minutePart.text.toString().toIntOrNull()?:0)
-            if(duration>0)send("/edit?minutes=$duration")else Toast.makeText(this,"Masukkan durasi yang benar",Toast.LENGTH_SHORT).show()
+            val unit=availableUnits.getOrNull(hourlySpinner.selectedItemPosition)
+            if(duration<=0||unit==null)Toast.makeText(this,"Pilih unit PS dan masukkan durasi yang benar",Toast.LENGTH_SHORT).show()
+            else if(payCorrectLatestPsSession(names().getOrElse(i){"TV"},duration,unit)){
+                send("/edit?minutes=$duration")
+                Toast.makeText(this,"Timer dan nilai tagihan PS berhasil dikoreksi.",Toast.LENGTH_LONG).show()
+                render()
+            }else Toast.makeText(this,"Tidak ditemukan transaksi rental aktif yang bisa dikoreksi. Mulai sesi baru jika belum ada transaksi.",Toast.LENGTH_LONG).show()
         })
         box.addView(btn("Pause",blue){send("/pause")})
         box.addView(btn("Lanjutkan",blue){send("/resume")})
