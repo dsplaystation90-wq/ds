@@ -115,6 +115,18 @@ jobs:
       - name: Add per-TV live billing popup and fix F&B home history
         run: python3 patch_ds_biling_tv_billing_popup_and_fnb_home.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Diagnose actual HP TV card source before STOP SESI patch
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt')
+          lines=p.read_text().splitlines()
+          for i,line in enumerate(lines):
+              if 'private fun dashboard' in line or ('addView(info)' in line) or ('tvControl(i)' in line):
+                  print(f'--- HP SOURCE LINE {i+1} ---')
+                  for j in range(max(0,i-8),min(len(lines),i+12)):
+                      print(f'{j+1}: {lines[j]}')
+          PY
       - name: Add STOP SESI, full-payment closeout and 10-minute TV setup reset
         run: python3 patch_ds_biling_stop_session_setup_reset.py project/DS_GAME_RENTAL_SYSTEM_V1
 
