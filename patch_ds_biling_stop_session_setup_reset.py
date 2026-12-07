@@ -114,16 +114,14 @@ if "private fun stopRentalSession(i:Int)" not in r:
 # Insert two per-TV controls by matching the actual dashboard row rather than
 # depending on the entire line remaining unchanged after earlier patches.
 if 'btn("STOP SESI"' not in r:
-    pattern=r'(?m)^(\s*)row\.addView\(info\);row\.addView\(btn\("Menu",green\)\{tvControl\(i\)\}\);c\.addView\(row\);content\.addView\(c\);gap\(content,7\)'
-    m=re.search(pattern,r)
-    if not m: raise SystemExit("HP TV card row anchor missing (no matching dashboard card line)")
-    indent=m.group(1)
-    replacement=indent+'''row.addView(info);row.addView(btn("Menu",green){tvControl(i)});c.addView(row)
-'''+indent+'''val sessionActions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-'''+indent+'''sessionActions.addView(btn("STOP SESI",red){stopRentalSession(i)},LinearLayout.LayoutParams(0,-2,1f))
-'''+indent+'''sessionActions.addView(btn("RESET TV 10 MENIT",blue){resetTvSetup10(i)},LinearLayout.LayoutParams(0,-2,1f))
-'''+indent+'''c.addView(sessionActions);content.addView(c);gap(content,7)'''
-    r=r[:m.start()]+replacement+r[m.end():]
+    anchor='row.addView(info);row.addView(btn("Menu",green){tvControl(i)});c.addView(row);content.addView(c);gap(content,7)'
+    if anchor not in r: raise SystemExit("HP dashboard TV card insertion anchor missing")
+    replacement='''row.addView(info);row.addView(btn("Menu",green){tvControl(i)});c.addView(row)
+            val sessionActions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+            sessionActions.addView(btn("STOP SESI",red){stopRentalSession(i)},LinearLayout.LayoutParams(0,-2,1f))
+            sessionActions.addView(btn("RESET TV 10 MENIT",blue){resetTvSetup10(i)},LinearLayout.LayoutParams(0,-2,1f))
+            c.addView(sessionActions);content.addView(c);gap(content,7)'''
+    r=r.replace(anchor,replacement,1)
 
 remote.write_text(r,encoding="utf-8")
 print("Added STOP SESI, a full-payment-only closeout popup, and 10-minute TV setup reset. Existing payment history is preserved.")
