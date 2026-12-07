@@ -47,12 +47,9 @@ if "setupUntil > 0L && System.currentTimeMillis() >= setupUntil" not in t:
 '''+anchor,1)
 
 if 'sessionEnded -> "RENTAL SELESAI' not in t:
-    anchor='''        val text = when {
-            black -> "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR"'''
-    if anchor not in t: raise SystemExit("TV overlay text selection anchor missing")
-    t=t.replace(anchor,'''        val text = when {
-            sessionEnded -> "RENTAL SELESAI\\nSILAKAN BERSIHKAN AREA\\nMATIKAN PS SECARA MANUAL"
-            black -> "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR"''',1)
+    old='            black -> "WAKTU HABIS'
+    if old not in t: raise SystemExit("TV overlay black-state text anchor missing")
+    t=t.replace(old,'            sessionEnded -> "RENTAL SELESAI\\\\nSILAKAN BERSIHKAN AREA\\\\nMATIKAN PS SECARA MANUAL"\\n'+old,1)
 tv.write_text(t,encoding="utf-8")
 
 # Make the existing per-TV bill popup offer a full-settlement-only payment action
