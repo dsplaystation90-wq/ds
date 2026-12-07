@@ -46,7 +46,9 @@ helpers=r'''
         val key="pay_active_bill_"+tv
         val oldId=prefs.getLong(key,0L)
         val old=payBill(oldId)
-        if(old!=null && payDue(old)>0)return old
+        // Selama sesi TV masih menunjuk tagihan ini, F&B tetap masuk ke tagihan
+        // yang sama walaupun biaya PS sudah dibayar lunas lebih dahulu.
+        if(old!=null)return old
         val now=System.currentTimeMillis()
         val bill=PayBill(now,now,tv,user,0,0)
         val rows=payBills();rows.add(bill);savePayBills(rows);prefs.edit().putLong(key,now).apply()
