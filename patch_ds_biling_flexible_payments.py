@@ -82,7 +82,7 @@ helpers=r'''
         var oldTimestamp=0L
         for(i in raw.indices){
             val a=raw[i].split("|")
-            if(a.size>=9 && a[3]==tv && a[6].equals(user,true) && (a[0].toLongOrNull()?:0L)>=bill.created){
+            if(a.size>=9 && a[3]==tv && a[6].equals(user,true) && (a[0].toLongOrNull()?:0L)>=bill.created-300000L){
                 index=i;oldAmount=a[5].toIntOrNull()?:0;oldTimestamp=a[0].toLongOrNull()?:0L
             }
         }
@@ -115,6 +115,19 @@ helpers=r'''
         val bill=payEnsureBill(tv)
         val rows=payBills();val i=rows.indexOfFirst{it.id==bill.id}
         if(i>=0){rows[i]=rows[i].copy(fnb=rows[i].fnb+amount,employee=user);savePayBills(rows)}
+    }
+    private fun payAdjustFnbOrder(orderId:Long,delta:Int):Boolean{
+        val billId=prefs.getLong("pay_fnb_order_"+orderId,0L)
+        if(billId<=0L)return true
+        val bill=payBill(billId)?:return false
+        val next=(bill.fnb+delta).coerceAtLeast(0)
+        if(payAllocated(bill.id).second>next){
+            Toast.makeText(this,"Perubahan ditolak: pembayaran F&B sudah melebihi total baru. Periksa tagihan dan pembayaran.",Toast.LENGTH_LONG).show()
+            return false
+        }
+        val rows=payBills();val i=rows.indexOfFirst{it.id==billId}
+        if(i>=0){rows[i]=rows[i].copy(fnb=next,employee=user);savePayBills(rows)}
+        return true
     }
     private fun payBillReceipt(b:PayBill,entry:PayEntry):String{
         val total=payTotal(b);val paid=payCollected(b.id);val due=payDue(b)
@@ -262,11 +275,15 @@ s=s.replace(needle,replacement,1)
 needle='''            rows.addAll(added);saveFnbSales(rows)
             fnbCart.clear();fnbCartTv=null;render()'''
 replacement='''            rows.addAll(added);saveFnbSales(rows)
-            if(linkedToRental)payAddFnb(tv,total) else {
+            val fnbOrderId=added.firstOrNull()?.orderId?:System.currentTimeMillis()
+            val bill=if(linkedToRental)payEnsureBill(tv) else {
                 val billTime=System.currentTimeMillis()
-                val bill=PayBill(billTime,billTime,tv,employee,0,total)
-                val billRows=payBills();billRows.add(bill);savePayBills(billRows)
+                val created=PayBill(billTime,billTime,tv,employee,0,0)
+                val billRows=payBills();billRows.add(created);savePayBills(billRows);created
             }
+            val billRows=payBills();val billIndex=billRows.indexOfFirst{it.id==bill.id}
+            if(billIndex>=0){billRows[billIndex]=billRows[billIndex].copy(fnb=billRows[billIndex].fnb+total,employee=employee);savePayBills(billRows)}
+            prefs.edit().putLong("pay_fnb_order_"+fnbOrderId,bill.id).apply()
             fnbCart.clear();fnbCartTv=null;render()'''
 if needle not in s: raise SystemExit("F&B checkout save anchor missing")
 s=s.replace(needle,replacement,1)
