@@ -222,8 +222,7 @@ new_cash='''    private fun cashExpected():Int{
 s,n=re.subn(cash_pattern,new_cash,s,count=1,flags=re.S)
 if n!=1: raise SystemExit("cashExpected function not found")
 # Replace old cash review method with a split cash/QRIS and receivable reconciliation.
-cash_review=r'''    private fun cashCloseReview():Unit{.*?
-    }'''
+cash_review=r'''    private fun cashCloseReview\(\)(?:\:Unit)?\s*\{.*?\n    \}'''
 review='''    private fun cashCloseReview(){
         val start=prefs.getLong("active_shift_started_at",0L)
         val (cashReceived,qrisReceived)=payShiftTotals(start,user)
