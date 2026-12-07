@@ -72,6 +72,44 @@ helpers=r'''
         rows.add(bill);savePayBills(rows)
         prefs.edit().putLong(key,now).apply()
     }
+    private fun payCorrectLatestPsSession(tv:String,minutes:Int,unit:PsUnit):Boolean{
+        if(minutes<=0)return false
+        val activeId=prefs.getLong("pay_active_bill_"+tv,0L)
+        val bill=payBill(activeId)?:return false
+        val raw=(prefs.getString("ps_sessions","")?: "").lines().filter{it.isNotBlank()}.toMutableList()
+        var index=-1
+        var oldAmount=0
+        var oldTimestamp=0L
+        for(i in raw.indices){
+            val a=raw[i].split("|")
+            if(a.size>=9 && a[3]==tv && a[6].equals(user,true) && (a[0].toLongOrNull()?:0L)>=bill.created){
+                index=i;oldAmount=a[5].toIntOrNull()?:0;oldTimestamp=a[0].toLongOrNull()?:0L
+            }
+        }
+        if(index<0)return false
+        val rate=unit.hourlyRate
+        val newAmount=dsHalfHourPrice(rate,minutes)
+        val delta=newAmount-oldAmount
+        val newBillPs=(bill.ps+delta).coerceAtLeast(0)
+        if(payAllocated(bill.id).first>newBillPs){
+            Toast.makeText(this,"Koreksi ditolak: pembayaran PS yang sudah diterima melebihi harga baru. Periksa pembayaran dahulu.",Toast.LENGTH_LONG).show()
+            return false
+        }
+        val fields=raw[index].split("|").toMutableList()
+        fields[4]=minutes.toString();fields[5]=newAmount.toString();fields[8]=rate.toString()
+        raw[index]=fields.joinToString("|")
+        prefs.edit().putString("ps_sessions",raw.joinToString("\\n")).apply()
+        val receipt=(prefs.getString("ps_receipt_rows","")?: "").lines().filter{it.isNotBlank()}.toMutableList()
+        val ri=receipt.indexOfFirst{(it.substringBefore("|").toLongOrNull()?:-1L)==oldTimestamp}
+        if(ri>=0){
+            val rr=receipt[ri].split("|").toMutableList()
+            if(rr.size>=6){rr[3]=minutes.toString();rr[4]=rate.toString();rr[5]=newAmount.toString();receipt[ri]=rr.joinToString("|")}
+            prefs.edit().putString("ps_receipt_rows",receipt.joinToString("\\n")).apply()
+        }
+        val bills=payBills();val bi=bills.indexOfFirst{it.id==bill.id}
+        if(bi>=0){bills[bi]=bills[bi].copy(ps=newBillPs,employee=user);savePayBills(bills)}
+        return true
+    }
     private fun payAddFnb(tv:String,amount:Int){
         if(amount<=0)return
         val bill=payEnsureBill(tv)
