@@ -65,7 +65,9 @@ helpers=r'''
             val c=card();val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
             val info=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
             info.addView(label(ing.name,15f,white,true));info.addView(label("Stok "+ing.stock+" sachet • Modal Rp"+rupiah(ing.cost),12f,cyan))
-            row.addView(info);row.addView(btn("EDIT",blue){editFnbIngredient(ing)})
+            row.addView(info)
+            row.addView(btn("ISI STOK",green){editFnbIngredientStock(ing)})
+            row.addView(btn("EDIT",blue){editFnbIngredient(ing)})
             row.addView(btn("HAPUS",red){if(fnbRecipes().any{it.value.containsKey(ing.name)})Toast.makeText(this,"Bahan masih dipakai resep",Toast.LENGTH_LONG).show()else{saveFnbIngredients(fnbIngredients().filterNot{it.name==ing.name});fnbIngredientSettings()}})
             c.addView(row);content.addView(c)
         }
@@ -83,6 +85,32 @@ helpers=r'''
             if(old!=null&&old.name!=name&&fnbRecipes().any{it.value.containsKey(old.name)}){Toast.makeText(this,"Bahan dipakai resep; jangan ganti nama",Toast.LENGTH_LONG).show();return@setPositiveButton}
             if(old==null)rows.add(FnbIngredient(name,stock,c))else{val i=rows.indexOfFirst{it.name==old.name};if(i>=0)rows[i]=FnbIngredient(name,stock,c)}
             saveFnbIngredients(rows);fnbIngredientSettings()
+        }.setNegativeButton("BATAL",null).show()
+    }
+    private fun editFnbIngredientStock(ing:FnbIngredient){
+        val stock=field("Jumlah stok fisik (sachet)",ing.stock.toString(),true)
+        val reason=field("Catatan update (contoh: beli stok baru)")
+        val box=dialogColumn()
+        box.addView(label(ing.name,16f,white,true))
+        box.addView(label("Stok saat ini: "+ing.stock+" sachet",12f,muted))
+        box.addView(stock);gap(box,6);box.addView(reason)
+        AlertDialog.Builder(this).setTitle("UPDATE STOK BAHAN").setView(box).setPositiveButton("SIMPAN"){_,_->
+            val value=stock.text.toString().toIntOrNull()
+            val note=reason.text.toString().trim()
+            if(value==null||value<0||note.isBlank()){
+                Toast.makeText(this,"Isi jumlah stok dan catatan update",Toast.LENGTH_LONG).show()
+                return@setPositiveButton
+            }
+            val rows=fnbIngredients().toMutableList()
+            val index=rows.indexOfFirst{it.name==ing.name}
+            if(index<0){Toast.makeText(this,"Bahan tidak ditemukan",Toast.LENGTH_LONG).show();return@setPositiveButton}
+            val old=rows[index]
+            rows[index]=old.copy(stock=value)
+            saveFnbIngredients(rows)
+            if(value!=old.stock)stockAuditAdd(user,old.name,old.stock,value,old.cost,note)
+            prefs.edit().putString("last_stock_update_employee",user).putLong("last_stock_update_at",System.currentTimeMillis()).apply()
+            fnbIngredientSettings()
+            Toast.makeText(this,"Stok "+ing.name+" berhasil diperbarui",Toast.LENGTH_SHORT).show()
         }.setNegativeButton("BATAL",null).show()
     }
     private fun fnbRecipeSettings(){
