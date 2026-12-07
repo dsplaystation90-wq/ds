@@ -233,7 +233,11 @@ tv_function = '''    private fun tvControl(i:Int){
         box.addView(btn("Pause",blue){send("/pause")})
         box.addView(btn("Lanjutkan",blue){send("/resume")})
         box.addView(btn("Tambah 30 menit",blue){send("/add?minutes=30")})
-        box.addView(btn("Stop sesi",red){send("/stop")})
+        box.addView(btn("Stop sesi",red){
+            send("/stop")
+            val tvName=names().getOrElse(i){"TV"}
+            prefs.edit().remove("bill_started_"+tvName).remove("pay_active_bill_"+tvName).apply()
+        })
         box.addView(btn("Tampilkan sisa waktu",panel){send("/showtime")})
         box.addView(btn("Sembunyikan sisa waktu",panel){send("/hidetime")})
         box.addView(btn("Kunci TV",red){send("/lock")})
