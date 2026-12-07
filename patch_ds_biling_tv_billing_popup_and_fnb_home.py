@@ -21,7 +21,8 @@ replace_once(
 '''                    if(prefs.getLong("bill_started_"+tvName,0L)<=0L) prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis()).apply()
                     prefs.edit().putLong(key,System.currentTimeMillis()).putString("bill_unit_"+tvName,unit.id)
                         .putString("bill_mode_"+tvName,"LOS").apply()
-                    payEnsureBill(tvName)
+                    val losBill=payEnsureBill(tvName)
+                    prefs.edit().putInt("bill_los_base_"+tvName,losBill.ps).apply()
                     send("/loss?ps="+URLEncoder.encode(unit.name,"UTF-8"))''',
 "LOS start metadata and bill creation"
 )
@@ -63,7 +64,8 @@ helpers = r'''
 
         if(losUnit!=null && losStarted>0L){
             val elapsed=((now-losStarted)/60000L).toInt().coerceAtLeast(1)
-            livePs=elapsed*losUnit.losRate
+            val losBase=prefs.getInt("bill_los_base_"+tvName,current.ps)
+            livePs=losBase+elapsed*losUnit.losRate
         }else if(started>0L && mode=="HOURLY" && unit!=null){
             val elapsed=((now-started)/60000L).toInt().coerceAtLeast(1)
             val limit=prefs.getInt("bill_limit_minutes_"+tvName,0)
@@ -168,6 +170,27 @@ if history_marker in s:
     s=s[:start]+'''        content.addView(btn("LIHAT RIWAYAT TRANSAKSI F&B",panel){showFnbHistoryDialog()})'''+s[end:]
 elif 'content.addView(btn("LIHAT RIWAYAT TRANSAKSI F&B",panel){showFnbHistoryDialog()})' not in s:
     raise SystemExit("F&B history section marker missing")
+
+
+# Keep the active LOS session's live preview separate from its accumulated PS bill.
+# At the end of LOS, commit base + final session amount exactly once.
+pay_anchor = """        val started=prefs.getLong("bill_started_"+tv,0L)
+        val rows=payBills()
+        // Panggilan recordPsSession"""
+pay_replacement = """        val started=prefs.getLong("bill_started_"+tv,0L)
+        val mode=prefs.getString("bill_mode_"+tv,"") ?: ""
+        val rows=payBills()
+        if(active!=null && mode=="LOS"){
+            val base=prefs.getInt("bill_los_base_"+tv,active.ps)
+            val finalTotal=(base+amount).coerceAtLeast(payAllocated(active.id).first)
+            val i=rows.indexOfFirst{it.id==active.id}
+            if(i>=0){rows[i]=rows[i].copy(ps=finalTotal,employee=user);savePayBills(rows)}
+            prefs.edit().remove("bill_los_base_"+tv).apply()
+            return
+        }
+        // Panggilan recordPsSession"""
+if pay_anchor not in s: raise SystemExit("payAddPs LOS integration anchor missing")
+s=s.replace(pay_anchor,pay_replacement,1)
 
 remote.write_text(s,encoding="utf-8")
 print("Added per-TV live billing popup and corrected F&B history navigation")
