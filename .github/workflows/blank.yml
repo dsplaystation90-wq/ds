@@ -142,6 +142,9 @@ jobs:
           for i in range(570,min(600,len(a))): print(f'{i+1}: {a[i]!r}')
           PY
 
+      - name: Fix employee and Owner F&B stock update with audit trail
+        run: python3 patch_ds_biling_employee_stock_update_fix.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
