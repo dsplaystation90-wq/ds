@@ -106,6 +106,9 @@ jobs:
       - name: Keep F&B payment totals synchronized after edit or cancellation
         run: python3 patch_ds_biling_fnb_payment_corrections.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add per-TV live billing popup and fix F&B home history
+        run: python3 patch_ds_biling_tv_billing_popup_and_fnb_home.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
