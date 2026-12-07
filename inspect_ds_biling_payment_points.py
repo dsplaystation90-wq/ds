@@ -2,13 +2,25 @@ from pathlib import Path
 import re,sys
 p=Path(sys.argv[1])/"remote/src/main/java/id/dsgame/remote/MainActivity.kt"
 s=p.read_text(encoding="utf-8")
-terms=["data class PsSession","data class FnbSale","private fun dashboard()","private fun tvCard","private fun psSessions()","private fun fnbSales()","private fun start","private fun stop","private fun checkoutFnbCart","private fun productPage","private fun render()","private fun reportsPage()","private fun closeShift"]
-for term in terms:
-    print("\\n===== "+term+" =====")
-    m=re.search(re.escape(term),s)
-    if m: print(s[max(0,m.start()-250):min(len(s),m.start()+1800)])
-    else: print("NOT FOUND")
-print("\\n===== TV CARD / SESSION REFERENCES =====")
-for pat in ["psSessions\\(","PSSESSION","PsSession\\(","amount","tvName","tvId"]:
-    print("--",pat)
-    for m in list(re.finditer(pat,s,re.I))[:8]: print(s[max(0,m.start()-120):m.start()+260].replace("\\n"," ")[:380])
+patterns=[
+ r"private data class PsSale.*",
+ r"private data class FnbSale.*",
+ r"private fun recordPsSession\(.*?(?=\n    private fun |\Z)",
+ r"private fun checkoutFnbCart\(\).*?(?=\n    private fun |\Z)",
+ r"private fun cashExpected\(\).*?(?=\n    private fun |\Z)",
+ r"private fun cashCloseReview\(\).*?(?=\n    private fun |\Z)",
+ r"private fun tvControl\(.*?(?=\n    private fun |\Z)",
+ r"private fun settings.*?(?=\n    private fun |\Z)",
+ r"private fun reportsPage\(\).*?(?=\n    private fun |\Z)",
+]
+for pat in patterns:
+ print("\\n===== "+pat+" =====")
+ found=list(re.finditer(pat,s,re.S|re.I))
+ if found:
+  for m in found[:2]: print(m.group(0)[:9000])
+ else: print("NOT FOUND")
+print("\\n===== UI MENU DISPATCH / PAYMENT-RELATED REFERENCES =====")
+for term in ["recordPsSession(","checkoutFnbCart()","setItems(","cashExpected()","cashCloseReview()","closeShiftFinalize()","fnbCartTv","receiptRows"]:
+ print("\\n-- "+term)
+ for m in list(re.finditer(re.escape(term),s))[:10]:
+  print(s[max(0,m.start()-350):min(len(s),m.start()+900)])
