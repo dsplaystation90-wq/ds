@@ -101,8 +101,12 @@ helpers=r'''
 
 pattern=r'    private fun showPsReportPopup\s*\(\s*\)\s*\{.*?\n    \}'
 m=re.search(pattern,s,re.S)
-if not m:
-    raise SystemExit("Existing showPsReportPopup() not found; source unchanged")
-s=s[:m.start()]+helpers.rstrip()+s[m.end():]
+if m:
+    s=s[:m.start()]+helpers.rstrip()+s[m.end():]
+else:
+    anchor="    private fun reportsPage(){"
+    if anchor not in s:
+        raise SystemExit("reportsPage() insertion point missing; source unchanged")
+    s=s.replace(anchor,helpers.rstrip()+"\\n\\n"+anchor,1)
 p.write_text(s,encoding="utf-8")
 print("Restored compact Laporan PS popup menu; moved long TV details into a separate popup.")
