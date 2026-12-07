@@ -114,13 +114,13 @@ if "private fun stopRentalSession(i:Int)" not in r:
 # Insert two per-TV controls by matching the actual dashboard row rather than
 # depending on the entire line remaining unchanged after earlier patches.
 if 'btn("STOP SESI"' not in r:
-    anchor='row.addView(info);row.addView(btn("Menu",green){tvControl(i)});c.addView(row);content.addView(c);gap(content,7)'
-    if anchor not in r: raise SystemExit("HP dashboard TV card insertion anchor missing")
-    replacement='''row.addView(info);row.addView(btn("Menu",green){tvControl(i)});c.addView(row)
-            val sessionActions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-            sessionActions.addView(btn("STOP SESI",red){stopRentalSession(i)},LinearLayout.LayoutParams(0,-2,1f))
-            sessionActions.addView(btn("RESET TV 10 MENIT",blue){resetTvSetup10(i)},LinearLayout.LayoutParams(0,-2,1f))
-            c.addView(sessionActions);content.addView(c);gap(content,7)'''
+    # The live dashboard builds a vertical actions column beside the TV info.
+    # Insert the new controls into that actual column, leaving STOP RENTAL untouched.
+    anchor='            actions.addView(btn("Cetak Tagihan",blue){showReceiptEditor(buildCombinedReceipt(tvName))})'
+    if anchor not in r: raise SystemExit("HP dashboard actions-column insertion anchor missing")
+    replacement=anchor+'''
+            actions.addView(btn("■ STOP SESI",red){stopRentalSession(i)})
+            actions.addView(btn("RESET TV 10 MENIT",blue){resetTvSetup10(i)})'''
     r=r.replace(anchor,replacement,1)
 
 remote.write_text(r,encoding="utf-8")
