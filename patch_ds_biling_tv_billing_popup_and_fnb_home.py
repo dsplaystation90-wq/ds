@@ -12,16 +12,7 @@ def replace_once(old, new, label):
         raise SystemExit("Target not found: " + label)
     s = s.replace(old, new, 1)
 
-# Persist the selected PS unit, billing mode and allowed timer duration for live billing.
-replace_once(
-'''recordPsSession(tvName,duration,unit,price,"Paket Per Jam")''',
-'''prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis())
-                    .putString("bill_unit_"+tvName,unit.id).putString("bill_mode_"+tvName,"HOURLY")
-                    .putInt("bill_limit_minutes_"+tvName,duration).apply()
-                recordPsSession(tvName,duration,unit,price,"Paket Per Jam")''',
-"hourly session metadata"
-)
-
+# Hourly package starts are already recorded by the package menu; avoid duplicating their PS charge.
 # Start LOS billing immediately, not only after the customer ends LOS.
 replace_once(
 '''                    if(prefs.getLong("bill_started_"+tvName,0L)<=0L) prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis()).apply()
