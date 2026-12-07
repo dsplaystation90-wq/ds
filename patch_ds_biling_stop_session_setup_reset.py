@@ -7,6 +7,8 @@ remote=root/"remote/src/main/java/id/dsgame/remote/MainActivity.kt"
 tv=root/"tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt"
 r=remote.read_text(encoding="utf-8")
 t=tv.read_text(encoding="utf-8")
+# Repair a literal escaped newline left by an earlier UI patch before Kotlin compilation.
+r=r.replace("\\n    private fun bilingTvRegulerPage()", "\n    private fun bilingTvRegulerPage()")
 
 # TV: preserve the existing stop route; introduce a distinct session-end state.
 if "private var setupUntil" not in t:
