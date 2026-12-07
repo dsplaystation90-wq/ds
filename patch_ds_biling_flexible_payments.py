@@ -28,6 +28,8 @@ helpers=r'''
     private fun payBill(id:Long)=payBills().firstOrNull{it.id==id}
     private fun payTotal(b:PayBill)=b.ps+b.fnb
     private fun payCollected(id:Long)=payEntries().filter{it.billId==id}.sumOf{it.amount}
+    private fun payDuePs(b:PayBill)=(b.ps-payEntries().filter{it.billId==b.id&&it.allocation=="PS"}.sumOf{it.amount}).coerceAtLeast(0)
+    private fun payDueFnb(b:PayBill)=(b.fnb-payEntries().filter{it.billId==b.id&&it.allocation=="F&B"}.sumOf{it.amount}).coerceAtLeast(0)
     private fun payDue(b:PayBill)=(payTotal(b)-payCollected(b.id)).coerceAtLeast(0)
     private fun payEnsureBill(tv:String):PayBill{
         val key="pay_active_bill_"+tv
@@ -134,18 +136,20 @@ helpers=r'''
             .setPositiveButton("SIMPAN PEMBAYARAN"){_,_->
                 val n=amount.text.toString().toIntOrNull()?:0
                 val who=payer.text.toString().trim()
-                if(n<=0||n>due||who.isBlank()){Toast.makeText(this,"Isi nama dan nominal. Nominal tidak boleh melebihi sisa tagihan.",Toast.LENGTH_LONG).show();return@setPositiveButton}
                 val chosen=method.selectedItem.toString()
                 val allocationName=allocation.selectedItem.toString()
-                if(chosen=="QRIS" && note.text.toString().isBlank()){
-                    AlertDialog.Builder(this).setTitle("Konfirmasi QRIS").setMessage("Pastikan transfer QRIS sudah berhasil masuk sebelum menyimpan pembayaran.")
+                val categoryDue=when(allocationName){"PS"->payDuePs(b);"F&B"->payDueFnb(b);else->due}
+                if(n<=0||n>categoryDue||who.isBlank()){Toast.makeText(this,"Isi nama dan nominal. Pembayaran tidak boleh melebihi sisa kategori yang dipilih.",Toast.LENGTH_LONG).show();return@setPositiveButton}
+                if(chosen=="QRIS"){
+                    AlertDialog.Builder(this).setTitle("Konfirmasi QRIS").setMessage("Pastikan pembayaran QRIS benar-benar sudah masuk ke rekening/merchant DS GAME. Catatan atau nomor referensi tidak menggantikan konfirmasi ini.")
                         .setPositiveButton("SUDAH DITERIMA"){_,_->paySaveEntry(b,who,n,chosen,allocationName,note.text.toString())}
-                        .setNegativeButton("BELUM",null).show()
+                        .setNegativeButton("BELUM DITERIMA",null).show()
                 }else paySaveEntry(b,who,n,chosen,allocationName,note.text.toString())
             }.setNegativeButton("BATAL",null).show()
     }
     private fun paySaveEntry(b:PayBill,payer:String,amount:Int,method:String,allocation:String,note:String){
-        if(amount<=0||amount>payDue(b)){Toast.makeText(this,"Nominal pembayaran sudah berubah. Periksa tagihan kembali.",Toast.LENGTH_LONG).show();return}
+        val allowed=when(allocation){"PS"->payDuePs(b);"F&B"->payDueFnb(b);else->payDue(b)}
+        if(amount<=0||amount>allowed){Toast.makeText(this,"Nominal pembayaran melebihi sisa kategori. Periksa tagihan kembali.",Toast.LENGTH_LONG).show();return}
         val now=System.currentTimeMillis()
         val shift=prefs.getLong("active_shift_started_at",prefs.getLong("shift_started_at",0L))
         val entry=PayEntry(now,shift,user,b.id,payer,amount,method,allocation,note.trim())
