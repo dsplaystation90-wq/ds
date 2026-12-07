@@ -28,8 +28,19 @@ helpers=r'''
     private fun payBill(id:Long)=payBills().firstOrNull{it.id==id}
     private fun payTotal(b:PayBill)=b.ps+b.fnb
     private fun payCollected(id:Long)=payEntries().filter{it.billId==id}.sumOf{it.amount}
-    private fun payDuePs(b:PayBill)=(b.ps-payEntries().filter{it.billId==b.id&&it.allocation=="PS"}.sumOf{it.amount}).coerceAtLeast(0)
-    private fun payDueFnb(b:PayBill)=(b.fnb-payEntries().filter{it.billId==b.id&&it.allocation=="F&B"}.sumOf{it.amount}).coerceAtLeast(0)
+    private fun payAllocated(id:Long):Pair<Int,Int>{
+        var ps=0;var fnb=0
+        payEntries().filter{it.billId==id}.sortedBy{it.at}.forEach{e->
+            when(e.allocation){
+                "PS"->ps+=e.amount
+                "F&B"->fnb+=e.amount
+                else->{val toPs=e.amount.coerceAtMost((payBill(id)?.ps?:0)-ps).coerceAtLeast(0);ps+=toPs;fnb+=(e.amount-toPs)}
+            }
+        }
+        return ps to fnb
+    }
+    private fun payDuePs(b:PayBill):Int=(b.ps-payAllocated(b.id).first).coerceAtLeast(0)
+    private fun payDueFnb(b:PayBill):Int=(b.fnb-payAllocated(b.id).second).coerceAtLeast(0)
     private fun payDue(b:PayBill)=(payTotal(b)-payCollected(b.id)).coerceAtLeast(0)
     private fun payEnsureBill(tv:String):PayBill{
         val key="pay_active_bill_"+tv
