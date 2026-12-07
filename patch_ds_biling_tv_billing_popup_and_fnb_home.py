@@ -23,42 +23,6 @@ replace_once(
 "hourly session metadata"
 )
 
-# Older quick package buttons also carry their unit and fixed time limit.
-replace_once(
-'''                    prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis()).apply()
-                    recordPsSession(tvName,60,unit,unit.hourlyRate,"Paket 1 Jam")''',
-'''                    prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis())
-                        .putString("bill_unit_"+tvName,unit.id).putString("bill_mode_"+tvName,"HOURLY")
-                        .putInt("bill_limit_minutes_"+tvName,60).apply()
-                    recordPsSession(tvName,60,unit,unit.hourlyRate,"Paket 1 Jam")''',
-"one-hour quick package metadata"
-)
-replace_once(
-'''                    prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis()).apply()
-                    recordPsSession(tvName,120,unit,unit.hourlyRate*2,"Paket 2 Jam")''',
-'''                    prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis())
-                        .putString("bill_unit_"+tvName,unit.id).putString("bill_mode_"+tvName,"HOURLY")
-                        .putInt("bill_limit_minutes_"+tvName,120).apply()
-                    recordPsSession(tvName,120,unit,unit.hourlyRate*2,"Paket 2 Jam")''',
-"two-hour quick package metadata"
-)
-
-# Reconcile the live LOS total into the same bill when LOS is stopped.
-old_pay = """        if(active!=null && started>0L && started<=active.created){
-            val i=rows.indexOfFirst{it.id==active.id}
-            if(i>=0){rows[i]=rows[i].copy(ps=rows[i].ps+amount,employee=user);savePayBills(rows);return}
-        }"""
-new_pay = """        if(active!=null && prefs.getString("bill_mode_"+tv,"")=="LOS"){
-            val i=rows.indexOfFirst{it.id==active.id}
-            if(i>=0){rows[i]=rows[i].copy(ps=maxOf(rows[i].ps,amount),employee=user);savePayBills(rows);return}
-        }
-        if(active!=null && started>0L && started<=active.created){
-            val i=rows.indexOfFirst{it.id==active.id}
-            if(i>=0){rows[i]=rows[i].copy(ps=rows[i].ps+amount,employee=user);savePayBills(rows);return}
-        }"""
-if old_pay not in s: raise SystemExit("PS billing accumulator not found")
-s=s.replace(old_pay,new_pay,1)
-
 # Start LOS billing immediately, not only after the customer ends LOS.
 replace_once(
 '''                    if(prefs.getLong("bill_started_"+tvName,0L)<=0L) prefs.edit().putLong("bill_started_"+tvName,System.currentTimeMillis()).apply()
