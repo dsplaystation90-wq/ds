@@ -109,6 +109,9 @@ jobs:
       - name: Add flexible PS and F&B payments (cash, QRIS, partial and multi-payer)
         run: python3 patch_ds_biling_flexible_payments.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Open Tagihan Pembayaran and Laporan PS as modal popups
+        run: python3 patch_ds_biling_payment_and_ps_report_popups.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Keep F&B payment totals synchronized after edit or cancellation
         run: python3 patch_ds_biling_fnb_payment_corrections.py project/DS_GAME_RENTAL_SYSTEM_V1
 
