@@ -128,9 +128,12 @@ send_start=part.find("fun send(path:String){")
 send_end=part.find('        box.addView(btn("▶ MULAI PAKET PER JAM"',send_start)
 if send_start<0 or send_end<0: raise SystemExit("TV control sender bounds not found")
 newsend='''fun send(path:String){
-            if(host.isBlank()){Toast.makeText(this,"Isi IP TV dahulu",Toast.LENGTH_SHORT).show();return}
             val timerCommand=path.startsWith("/start?")||path.startsWith("/loss")||path.startsWith("/edit?")||path=="/pause"||path=="/resume"||path.startsWith("/add?")||path=="/stop"||path=="/lock"||path=="/unlock"||path=="/black"||path=="/wake"||path=="/showtime"||path=="/hidetime"
             if(timerCommand)updateLocalTimer(i,path)
+            if(host.isBlank()){
+                Toast.makeText(this,if(timerCommand)"Timer HP berjalan. IP TV belum diisi; tampilan TV belum tersinkron." else "Isi IP TV dahulu untuk mengirim perintah.",Toast.LENGTH_LONG).show()
+                return
+            }
             val tvPath=when(path){
                 "/lock","/black","/sleep"->"/sleep"
                 "/unlock","/wake"->"/wake"
@@ -145,8 +148,8 @@ newsend='''fun send(path:String){
                     if(code !in 200..299)error="TV membalas HTTP $code"
                     c.disconnect()
                 }catch(e:Exception){error=e.localizedMessage?:"Periksa IP dan koneksi TV"}
-                if(error==null && timerCommand)runOnUiThread{Toast.makeText(this,"Perintah berhasil: "+tvPath,Toast.LENGTH_SHORT).show()}
-                if(error!=null)runOnUiThread{Toast.makeText(this,"Gagal mengirim ke TV: $error",Toast.LENGTH_LONG).show()}
+                if(error==null && timerCommand)runOnUiThread{Toast.makeText(this,"Timer HP berjalan; perintah TV terkirim: "+tvPath,Toast.LENGTH_SHORT).show()}
+                if(error!=null)runOnUiThread{Toast.makeText(this,"Timer HP tetap berjalan, tetapi gagal mengirim ke TV: $error",Toast.LENGTH_LONG).show()}
             }
         }
         box.addView(btn("KIRIM PESAN KE TV",blue){
