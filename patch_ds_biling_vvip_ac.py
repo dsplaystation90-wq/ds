@@ -105,31 +105,28 @@ new='''val roomName=roomLabel(room)
 if old in s:
     s=s.replace(old,new,1)
 else:
-    # The room-pricing patch may leave the original price expression in place
-    # with different whitespace, or may already have introduced a local room
-    # variable. Match the calculation structurally rather than one exact line.
     import re
-    pattern = r'val\s+price\\s*=\\s*unit\.hourlyRate\\s*\\*\\s*billedHours'
-    replacement = 'val room=roomSpinner.selectedItemPosition\\n                val roomName=roomLabel(room)\\n                val hourly=roomHourlyRate(unit,room)\\n                val price=hourly*billedHours'
-    s, count = re.subn(pattern, replacement, s, count=1)
-    if count != 1:
-        # The half-hour billing patch replaces hourlyRate*billedHours with
-        # dsHalfHourPrice(hourlyRate, duration). Upgrade that exact expression.
-        # Match Kotlin spacing variations in the half-hour billing expression.
-        hourly_pattern = r'val\\s+price\\s*=\\s*dsHalfHourPrice\\s*\\(\\s*unit\\.hourlyRate\\s*,\\s*duration\\s*\\)'
-        replacement = 'val price=dsHalfHourPrice(roomHourlyRate(unit,roomSpinner.selectedItemPosition),duration)'
-        s, count = re.subn(hourly_pattern, replacement, s, count=1)
-        if count != 1:
-            # Some revisions name the selected room's hourly value first.
-            hourly_pattern = r'val\\s+price\\s*=\\s*dsHalfHourPrice\\s*\\(\\s*hourly\\s*,\\s*duration\\s*\\)'
-            s, count = re.subn(hourly_pattern, replacement, s, count=1)
-        # If a prior patch has already introduced the room selection and hourly
-        # variable, upgrade just its tariff selector.
-        old_rate = 'val hourly=when(room){1->unit.hourlyVip;2->unit.hourlyVvip;else->unit.hourlyRegular}'
+    # The earlier half-hour billing patch may already have converted this to
+    # dsHalfHourPrice. Match actual Kotlin whitespace, not escaped backslashes.
+    hourly_patterns = [
+        (r'val\\s+price\\s*=\\s*unit\\.hourlyRate\\s*\\*\\s*billedHours',
+         'val room=roomSpinner.selectedItemPosition\\n                val roomName=roomLabel(room)\\n                val price=roomHourlyRate(unit,room)*billedHours'),
+        (r'val\\s+price\\s*=\\s*dsHalfHourPrice\\s*\\(\\s*unit\\.hourlyRate\\s*,\\s*duration\\s*\\)',
+         'val room=roomSpinner.selectedItemPosition\\n                val roomName=roomLabel(room)\\n                val price=dsHalfHourPrice(roomHourlyRate(unit,room),duration)'),
+        (r'val\\s+price\\s*=\\s*dsHalfHourPrice\\s*\\(\\s*hourly\\s*,\\s*duration\\s*\\)',
+         'val price=dsHalfHourPrice(roomHourlyRate(unit,roomSpinner.selectedItemPosition),duration)')
+    ]
+    count=0
+    for pattern,replacement in hourly_patterns:
+        s,count=re.subn(pattern,replacement,s,count=1)
+        if count: break
+    if not count:
+        old_rate='val hourly=when(room){1->unit.hourlyVip;2->unit.hourlyVvip;else->unit.hourlyRegular}'
         if old_rate in s:
             s=s.replace(old_rate,'val hourly=roomHourlyRate(unit,room)',1)
-        else:
-            raise SystemExit("Hourly billing expression not recognized; refusing to build with incorrect VVIP rates")
+            count=1
+    if not count:
+        raise SystemExit("Hourly billing expression not recognized; refusing to build with incorrect VVIP rates")
     s=s.replace('''val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}''','''val roomName=roomLabel(room)''',1)
 s=s.replace('''"Paket Per Jam",when(roomSpinner.selectedItemPosition){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}+" - Paket Per Jam"''','''"Paket Per Jam",roomLabel(roomSpinner.selectedItemPosition)+" - Paket Per Jam"''',1)
 old='''val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}
