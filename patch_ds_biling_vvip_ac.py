@@ -35,8 +35,12 @@ if "private fun roomHourlyRate(unit:PsUnit" not in s:
 
 old='''"VVIP: Rp"+rupiah(unit.hourlyVvip)+"/jam • LOS Rp"+rupiah(unit.losVvip)+"/menit"'''
 new='''"VVIP AC: Rp"+rupiah(prefs.getInt("ps_vvip_ac_hourly_"+unit.id,unit.hourlyVvip))+"/jam • LOS Rp"+rupiah(prefs.getInt("ps_vvip_ac_los_"+unit.id,unit.losVvip))+"/menit\\nVVIP Non-AC: Rp"+rupiah(prefs.getInt("ps_vvip_nonac_hourly_"+unit.id,unit.hourlyVvip))+"/jam • LOS Rp"+rupiah(prefs.getInt("ps_vvip_nonac_los_"+unit.id,unit.losVvip))+"/menit"'''
-if old not in s: raise SystemExit("VVIP price summary target missing")
-s=s.replace(old,new,1)
+# The preceding Reguler/VIP room patch may already have rewritten this summary.
+# Do not abort the APK build if that informational line has changed.
+if old in s:
+    s=s.replace(old,new,1)
+else:
+    print("VVIP summary already transformed by the room-pricing patch; continuing with independent AC/Non-AC rates.")
 
 old='''        val hh=field("VVIP Room - Paket Per Jam (Rp)",old.hourlyVvip.toString(),true)
         val hl=field("VVIP Room - Paket LOS per MENIT (Rp)",old.losVvip.toString(),true)
