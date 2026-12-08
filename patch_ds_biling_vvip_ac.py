@@ -102,8 +102,13 @@ old='''val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"
 new='''val roomName=roomLabel(room)
                 val hourly=roomHourlyRate(unit,room)
                 val price=hourly*billedHours'''
-if old not in s: raise SystemExit("Hourly tariff calculation target missing")
-s=s.replace(old,new,1)
+if old in s:
+    s=s.replace(old,new,1)
+else:
+    old_rate='''val hourly=when(room){1->unit.hourlyVip;2->unit.hourlyVvip;else->unit.hourlyRegular}'''
+    if old_rate not in s: raise SystemExit("Hourly tariff calculation target missing after Reguler/VIP patch")
+    s=s.replace(old_rate,'''val hourly=roomHourlyRate(unit,room)''',1)
+    s=s.replace('''val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}''','''val roomName=roomLabel(room)''',1)
 s=s.replace('''"Paket Per Jam",when(roomSpinner.selectedItemPosition){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}+" - Paket Per Jam"''','''"Paket Per Jam",roomLabel(roomSpinner.selectedItemPosition)+" - Paket Per Jam"''',1)
 old='''val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}
                     val los=when(room){1->unit.losVip;2->unit.losVvip;else->unit.losRegular}
