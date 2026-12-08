@@ -137,6 +137,11 @@ old='''row.addView(btn("MENU",green){tvControl(i)})
             c.addView(row)'''
 new='''row.addView(btn("MENU",green){tvControl(i)})
             c.addView(row)
+            c.addView(btn("＋ F&B • PESANAN TV INI",green){
+                foodTvContext=names().getOrElse(i){"TV "+(i+1)}
+                tab="F&B"
+                render()
+            })
             c.addView(btn("BIAYA TAMBAHAN • STIK / ORANG",purple){showExtraChargeDialog(i)})
             c.addView(btn("CEK TAGIHAN",blue){showTvBillDialog(i)})'''
 if old not in s: raise SystemExit("Responsive TV card action insertion point missing")
