@@ -109,7 +109,7 @@ else:
     # with different whitespace, or may already have introduced a local room
     # variable. Match the calculation structurally rather than one exact line.
     import re
-    pattern = r'val\\s+price\\s*=\\s*unit\\.hourlyRate\\s*\\*\\s*billedHours'
+    pattern = r'val\s+price\\s*=\\s*unit\.hourlyRate\\s*\\*\\s*billedHours'
     replacement = 'val room=roomSpinner.selectedItemPosition\\n                val roomName=roomLabel(room)\\n                val hourly=roomHourlyRate(unit,room)\\n                val price=hourly*billedHours'
     s, count = re.subn(pattern, replacement, s, count=1)
     if count != 1:
@@ -133,7 +133,7 @@ if old in s:
 else:
     # Match the original LOS calculation despite formatting differences.
     import re
-    pattern = r'val\\s+price\\s*=\\s*elapsed\\s*\\*\\s*unit\\.losRate'
+    pattern = r'val\s+price\\s*=\\s*elapsed\\s*\\*\\s*unit\.losRate'
     replacement = 'val room=roomSpinner.selectedItemPosition\\n                    val roomName=roomLabel(room)\\n                    val los=roomLosRate(unit,room)\\n                    val price=elapsed*los'
     s, count = re.subn(pattern, replacement, s, count=1)
     if count != 1:
