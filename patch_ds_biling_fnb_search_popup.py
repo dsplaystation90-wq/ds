@@ -73,7 +73,7 @@ s=s.replace(needle,replacement,1)
 
 
 # Make ATUR RESEP a compact popup selector instead of a long page.
-pattern = r'    private fun fnbRecipeSettings\\(\\)\\{.*?\\n    \\}\\n    private fun editFnbRecipe'
+pattern = r'    private fun fnbRecipeSettings\(\)\{.*?\n    \}\n    private fun editFnbRecipe'
 replacement = r'''    private fun fnbRecipeSettings(){
         if(role!="Owner")return
         val rows=products()
