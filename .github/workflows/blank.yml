@@ -175,3 +175,5 @@ jobs:
             project/DS_GAME_RENTAL_SYSTEM_V1/remote/build/outputs/apk/debug/*.apk
             project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+# Rebuild after fixing dashboard Kotlin escaping.
