@@ -161,7 +161,7 @@ jobs:
       - name: Add extra controller and extra person billing
         run: python3 patch_ds_biling_extra_charges.py project/DS_GAME_RENTAL_SYSTEM_V1
 
-      - name: Fix F&B ingredient restock and out-of-stock list
+      - name: Fix F&B ingredient restock and out-of-stock list (final)
         run: python3 patch_ds_biling_fnb_inventory_consistency.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Set up Java 17
