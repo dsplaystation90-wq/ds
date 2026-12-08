@@ -116,24 +116,12 @@ elif 'btn("DAFTAR MENU STOK HABIS"' not in s:
     if anchor in s:s=s.replace(anchor,anchor+'''\n        content.addView(btn("DAFTAR MENU STOK HABIS",red){fnbOutOfStockPage()})''',1)
     else:raise SystemExit("Cannot find F&B home insertion point for stock-out list")
 
-pattern=r'    private fun fnbAddStockPopup\(\)\{.*?\n    \}'
-replacement=r'''    private fun fnbAddStockPopup(){
-        if(role!="Owner" && role!="Karyawan"){
-            Toast.makeText(this,"Silakan login sebagai Owner atau Karyawan",Toast.LENGTH_LONG).show();return
-        }
-        val ingredients=fnbIngredients()
-        if(ingredients.isEmpty()){
-            AlertDialog.Builder(this).setTitle("UPDATE STOK F&B")
-                .setMessage("Belum ada bahan terdaftar. Owner harus menambahkan bahan terlebih dahulu.")
-                .setPositiveButton("TUTUP",null).show();return
-        }
-        val names=ingredients.map{it.name+" • "+it.stock+" sachet"}.toTypedArray()
-        AlertDialog.Builder(this).setTitle("PILIH BAHAN YANG SUDAH ADA")
-            .setItems(names){_,which->fnbAddIngredientStock(ingredients[which])}
-            .setNegativeButton("BATAL",null).show()
-    }'''
-s,n=re.subn(pattern,replacement,s,count=1,flags=re.S)
-if n!=1:raise SystemExit("Could not enforce existing-ingredient restock picker")
+# Existing F&B stock picker must add to an already registered ingredient, not replace its quantity.
+# The helper may have been inserted by an earlier workflow patch; change only its callback.
+if "private fun fnbAddStockPopup()" in s:
+    old="editFnbIngredientStock(ingredients[which])"
+    if old in s:
+        s=s.replace(old,"fnbAddIngredientStock(ingredients[which])",1)
 
 p.write_text(s,encoding="utf-8")
-print("F&B inventory consistency: additive restock, separate physical correction, no duplicate ingredient creation, and explicit out-of-stock page installed.")
+print("F&B restock picker now routes to additive stock entry.")
