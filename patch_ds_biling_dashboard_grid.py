@@ -37,7 +37,7 @@ replacement=r'''    private fun dashboard(){
         content.addView(row)
     }
     private fun addTv'''
-s,n=re.subn(pattern,replacement,s,count=1,flags=re.S)
+s,n=re.subn(pattern,lambda _m: replacement,s,count=1,flags=re.S)
 if n!=1: raise SystemExit("Fungsi dashboard tidak ditemukan; patch dihentikan.")
 p.write_text(s,encoding="utf-8")
 print("Beranda TV sekarang memakai grid responsif: 2 kolom untuk layar >=600dp, 1 kolom untuk HP.")
