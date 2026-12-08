@@ -151,6 +151,9 @@ jobs:
       - name: Open PS report tools and F&B stock update in popups
         run: python3 patch_ds_biling_report_and_fnb_popups.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Make TV dashboard responsive for Samsung DeX
+        run: python3 patch_ds_biling_dashboard_grid.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
