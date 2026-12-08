@@ -115,11 +115,14 @@ else:
     if count != 1:
         # The half-hour billing patch replaces hourlyRate*billedHours with
         # dsHalfHourPrice(hourlyRate, duration). Upgrade that exact expression.
-        hourly_expr = 'val price=dsHalfHourPrice(unit.hourlyRate,duration)'
-        if hourly_expr in s:
-            s=s.replace(hourly_expr,
-                'val room=roomSpinner.selectedItemPosition\\n                val roomName=roomLabel(room)\\n                val price=dsHalfHourPrice(roomHourlyRate(unit,room),duration)',1)
-            count = 1
+        # Match Kotlin spacing variations in the half-hour billing expression.
+        hourly_pattern = r'val\\s+price\\s*=\\s*dsHalfHourPrice\\s*\\(\\s*unit\\.hourlyRate\\s*,\\s*duration\\s*\\)'
+        replacement = 'val price=dsHalfHourPrice(roomHourlyRate(unit,roomSpinner.selectedItemPosition),duration)'
+        s, count = re.subn(hourly_pattern, replacement, s, count=1)
+        if count != 1:
+            # Some revisions name the selected room's hourly value first.
+            hourly_pattern = r'val\\s+price\\s*=\\s*dsHalfHourPrice\\s*\\(\\s*hourly\\s*,\\s*duration\\s*\\)'
+            s, count = re.subn(hourly_pattern, replacement, s, count=1)
         # If a prior patch has already introduced the room selection and hourly
         # variable, upgrade just its tariff selector.
         old_rate = 'val hourly=when(room){1->unit.hourlyVip;2->unit.hourlyVvip;else->unit.hourlyRegular}'
