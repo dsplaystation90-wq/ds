@@ -133,18 +133,10 @@ if old not in s: raise SystemExit("Owner settings route insertion point missing"
 s=s.replace(old,new,1)
 
 # Keep the control available directly on every TV card, not hidden in MENU.
-old='''row.addView(btn("MENU",green){tvControl(i)})
-            c.addView(row)'''
-new='''row.addView(btn("MENU",green){tvControl(i)})
-            c.addView(row)
-            c.addView(btn("＋ F&B • PESANAN TV INI",green){
-                foodTvContext=names().getOrElse(i){"TV "+(i+1)}
-                tab="F&B"
-                render()
-            })
-            c.addView(btn("BIAYA TAMBAHAN • STIK / ORANG",purple){showExtraChargeDialog(i)})
-            c.addView(btn("CEK TAGIHAN",blue){showTvBillDialog(i)})'''
-if old not in s: raise SystemExit("Responsive TV card action insertion point missing")
+old='''actions.addView(btn("Cetak Tagihan",blue){showReceiptEditor(buildCombinedReceipt(tvName))})'''
+new='''actions.addView(btn("Cetak Tagihan",blue){showReceiptEditor(buildCombinedReceipt(tvName))})
+            actions.addView(btn("BIAYA TAMBAHAN • STIK / ORANG",purple){showExtraChargeDialog(i)})'''
+if old not in s: raise SystemExit("TV card action insertion point missing")
 s=s.replace(old,new,1)
 
 p.write_text(s,encoding="utf-8")
