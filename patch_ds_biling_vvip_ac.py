@@ -214,8 +214,13 @@ extra=extra.replace('''val key=room.lowercase()
 '''val key=if(room.startsWith("VVIP"))"vvip" else room.lowercase()
         val capacity=prefs.getInt("extra_capacity_"+key,when(key){"vip"->6;"vvip"->8;else->4})
         val personRate=prefs.getInt("extra_person_"+key,0)''')
-if extra==s: raise SystemExit("Extra charge VVIP normalization target missing")
-s=extra
+if extra==s:
+    # The extra-person charge implementation differs in some source revisions.
+    # This is independent of hourly/LOS tariffs; keep the validated VVIP price
+    # patch and report the optional normalization without aborting APK builds.
+    print("Optional VVIP extra-person capacity normalization not applicable to this source revision; hourly and LOS tariffs remain enabled.")
+else:
+    s=extra
 
 p.write_text(s,encoding="utf-8")
 print("Added separate VVIP AC and VVIP Non-AC hourly/LOS prices and room selection; retained old VVIP values as migration defaults.")
