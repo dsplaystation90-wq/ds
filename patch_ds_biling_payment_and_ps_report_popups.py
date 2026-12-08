@@ -71,12 +71,16 @@ if old in s:
 elif new not in s:
     raise SystemExit("Dashboard payment button route not found")
 
-old='"Laporan PS"->bills()'
-new='"Laporan PS"->showPsReportPopup()'
+# Keep the PS report as the original full-page report. Only payment billing
+# is a modal popup; do not replace the PS report navigation with a popup.
+old='"Laporan PS"->showPsReportPopup()'
+new='"Laporan PS"->bills()'
 if old in s:
     s=s.replace(old,new,1)
 elif new not in s:
-    raise SystemExit("Laporan PS main navigation route not found")
+    # Some source versions already retain the original route.
+    if '"Laporan PS"->' not in s:
+        raise SystemExit("Laporan PS main navigation route not found")
 
 p.write_text(s,encoding="utf-8")
 print("Routed Tagihan & Pembayaran and Laporan PS directly to modal popups.")
