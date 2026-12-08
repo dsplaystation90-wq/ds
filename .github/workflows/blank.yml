@@ -148,6 +148,9 @@ jobs:
       - name: Add F&B ingredient popups and searchable categories
         run: python3 patch_ds_biling_fnb_search_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Open PS report tools and F&B stock update in popups
+        run: python3 patch_ds_biling_report_and_fnb_popups.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
