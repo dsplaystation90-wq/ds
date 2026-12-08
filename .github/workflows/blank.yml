@@ -88,8 +88,6 @@ jobs:
       - name: Import DS GAME supplied menu and prices
         run: python3 patch_ds_biling_import_ds_game_menu.py project/DS_GAME_RENTAL_SYSTEM_V1
 
-      - name: Fix F&B ingredient restock and out-of-stock list
-        run: python3 patch_ds_biling_fnb_inventory_consistency.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Add employee read-only PS report per TV for current shift
         run: python3 patch_ds_biling_employee_ps_shift_report.py project/DS_GAME_RENTAL_SYSTEM_V1
@@ -162,6 +160,9 @@ jobs:
 
       - name: Add extra controller and extra person billing
         run: python3 patch_ds_biling_extra_charges.py project/DS_GAME_RENTAL_SYSTEM_V1
+
+      - name: Fix F&B ingredient restock and out-of-stock list
+        run: python3 patch_ds_biling_fnb_inventory_consistency.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
