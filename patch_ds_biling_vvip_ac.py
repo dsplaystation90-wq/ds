@@ -109,11 +109,11 @@ else:
     # The earlier half-hour billing patch may already have converted this to
     # dsHalfHourPrice. Match actual Kotlin whitespace, not escaped backslashes.
     hourly_patterns = [
-        (r'val\\s+price\\s*=\\s*unit\\.hourlyRate\\s*\\*\\s*billedHours',
+        (r'val\s+price\s*=\s*unit\.hourlyRate\s*\*\s*billedHours',
          'val room=roomSpinner.selectedItemPosition\\n                val roomName=roomLabel(room)\\n                val price=roomHourlyRate(unit,room)*billedHours'),
-        (r'val\\s+price\\s*=\\s*dsHalfHourPrice\\s*\\(\\s*unit\\.hourlyRate\\s*,\\s*duration\\s*\\)',
+        (r'val\s+price\s*=\s*dsHalfHourPrice\s*\(\s*unit\.hourlyRate\s*,\s*duration\s*\)',
          'val room=roomSpinner.selectedItemPosition\\n                val roomName=roomLabel(room)\\n                val price=dsHalfHourPrice(roomHourlyRate(unit,room),duration)'),
-        (r'val\\s+price\\s*=\\s*dsHalfHourPrice\\s*\\(\\s*hourly\\s*,\\s*duration\\s*\\)',
+        (r'val\s+price\s*=\s*dsHalfHourPrice\s*\(\s*hourly\s*,\s*duration\s*\)',
          'val price=dsHalfHourPrice(roomHourlyRate(unit,roomSpinner.selectedItemPosition),duration)')
     ]
     count=0
@@ -140,7 +140,7 @@ if old in s:
 else:
     # Match the original LOS calculation despite formatting differences.
     import re
-    pattern = r'val\s+price\\s*=\\s*elapsed\\s*\\*\\s*unit\.losRate'
+    pattern = r'val\s+price\s*=\s*elapsed\s*\*\s*unit\.losRate'
     replacement = 'val room=roomSpinner.selectedItemPosition\\n                    val roomName=roomLabel(room)\\n                    val los=roomLosRate(unit,room)\\n                    val price=elapsed*los'
     s, count = re.subn(pattern, replacement, s, count=1)
     if count != 1:
@@ -164,8 +164,8 @@ s=s.replace('''when(roomSpinner.selectedItemPosition){1->"VIP Room";2->"VVIP Roo
 # Existing VVIP LOS selector becomes VVIP AC, with a separate Non-AC selector and start action.
 s=s.replace('''val vvipLosSpinner=Spinner(this)''','''val vvipLosSpinner=Spinner(this)
         val vvipNonAcLosSpinner=Spinner(this)''',1)
-s=s.replace('''fillRoomLos(vvipLosSpinner,availableUnits,false)''','''fillRoomLos(vvipLosSpinner,availableUnits,false)
-        fillRoomLos(vvipNonAcLosSpinner,availableUnits,false)''',1)
+s=s.replace('''fillRoomLos(vvipLosSpinner,availableUnits,2)''','''fillRoomLos(vvipLosSpinner,availableUnits,false)
+        fillRoomLos(vvipNonAcLosSpinner,availableUnits,3)''',1)
 s=s.replace('''val vvipHeader=label("◇  PILIH PAKET LOS VVIP ROOM"''','''val vvipHeader=label("◇  PILIH PAKET LOS VVIP AC"''',1)
 s=s.replace('''Toast.makeText(this,"Pilih paket LOS VVIP dahulu"''','''Toast.makeText(this,"Pilih paket LOS VVIP AC dahulu"''',1)
 s=s.replace('''roomSpinner.setSelection(2)
