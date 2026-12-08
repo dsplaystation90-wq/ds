@@ -113,6 +113,13 @@ else:
     replacement = 'val room=roomSpinner.selectedItemPosition\\n                val roomName=roomLabel(room)\\n                val hourly=roomHourlyRate(unit,room)\\n                val price=hourly*billedHours'
     s, count = re.subn(pattern, replacement, s, count=1)
     if count != 1:
+        # The half-hour billing patch replaces hourlyRate*billedHours with
+        # dsHalfHourPrice(hourlyRate, duration). Upgrade that exact expression.
+        hourly_expr = 'val price=dsHalfHourPrice(unit.hourlyRate,duration)'
+        if hourly_expr in s:
+            s=s.replace(hourly_expr,
+                'val room=roomSpinner.selectedItemPosition\\n                val roomName=roomLabel(room)\\n                val price=dsHalfHourPrice(roomHourlyRate(unit,room),duration)',1)
+            count = 1
         # If a prior patch has already introduced the room selection and hourly
         # variable, upgrade just its tariff selector.
         old_rate = 'val hourly=when(room){1->unit.hourlyVip;2->unit.hourlyVvip;else->unit.hourlyRegular}'
@@ -137,6 +144,12 @@ else:
     replacement = 'val room=roomSpinner.selectedItemPosition\\n                    val roomName=roomLabel(room)\\n                    val los=roomLosRate(unit,room)\\n                    val price=elapsed*los'
     s, count = re.subn(pattern, replacement, s, count=1)
     if count != 1:
+        # The room-pricing patch may still use the legacy unit LOS expression.
+        los_expr = 'val price=elapsed*unit.losRate'
+        if los_expr in s:
+            s=s.replace(los_expr,
+                'val room=roomSpinner.selectedItemPosition\\n                    val roomName=roomLabel(room)\\n                    val price=elapsed*roomLosRate(unit,room)',1)
+            count = 1
         old_rate = 'val los=when(room){1->unit.losVip;2->unit.losVvip;else->unit.losRegular}'
         if old_rate in s:
             s=s.replace(old_rate,'val los=roomLosRate(unit,room)',1)
