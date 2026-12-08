@@ -116,8 +116,13 @@ old='''val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"
 new='''val roomName=roomLabel(room)
                     val los=roomLosRate(unit,room)
                     val price=elapsed*los'''
-if old not in s: raise SystemExit("LOS tariff calculation target missing")
-s=s.replace(old,new,1)
+if old in s:
+    s=s.replace(old,new,1)
+else:
+    old_rate='''val los=when(room){1->unit.losVip;2->unit.losVvip;else->unit.losRegular}'''
+    if old_rate not in s: raise SystemExit("LOS tariff calculation target missing after Reguler/VIP patch")
+    s=s.replace(old_rate,'''val los=roomLosRate(unit,room)''',1)
+    s=s.replace('''val roomName=when(room){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}''','''val roomName=roomLabel(room)''',1)
 
 # Ensure the recorded session labels retain the AC distinction.
 s=s.replace('''when(roomSpinner.selectedItemPosition){1->"VIP Room";2->"VVIP Room";else->"Reguler Room"}+" - Paket LOS"''',
