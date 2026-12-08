@@ -42,6 +42,9 @@ jobs:
       - name: Hide all rental duration overlays on TV
         run: python3 patch_ds_biling_hide_all_tv_timers.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add separate VVIP AC and Non-AC hourly and LOS packages
+        run: python3 patch_ds_biling_vvip_ac.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Add live timer status to HP dashboard
         run: python3 patch_ds_biling_live_timer_dashboard.py project/DS_GAME_RENTAL_SYSTEM_V1
 
