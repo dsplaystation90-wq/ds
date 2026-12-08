@@ -109,8 +109,11 @@ helpers=r'''
             saveFnbIngredients(rows)
             if(value!=old.stock)stockAuditAdd(user,old.name,old.stock,value,old.cost,note)
             prefs.edit().putString("last_stock_update_employee",user).putLong("last_stock_update_at",System.currentTimeMillis()).apply()
-            fnbIngredientSettings()
-            Toast.makeText(this,"Stok "+ing.name+" berhasil diperbarui",Toast.LENGTH_SHORT).show()
+            Toast.makeText(this,"Stok "+ing.name+" berhasil diperbarui",Toast.LENGTH_LONG).show()
+            // Close the update flow cleanly and return to the F&B screen.
+            // Do not open another BAHAN & STOK dialog on top of the current popup.
+            tab="F&B"
+            render()
         }.setNegativeButton("BATAL",null).show()
     }
     private fun fnbRecipeSettings(){
