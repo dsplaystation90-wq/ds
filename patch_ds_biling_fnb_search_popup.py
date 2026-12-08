@@ -71,5 +71,27 @@ if needle not in s:
     raise SystemExit("Area kategori F&B tidak cocok; pencarian tidak dapat dipasang dengan aman")
 s=s.replace(needle,replacement,1)
 
+
+# Make ATUR RESEP a compact popup selector instead of a long page.
+pattern = r'    private fun fnbRecipeSettings\\(\\)\\{.*?\\n    \\}\\n    private fun editFnbRecipe'
+replacement = r'''    private fun fnbRecipeSettings(){
+        if(role!="Owner")return
+        val rows=products()
+        val names=rows.map{p->
+            val recipe=fnbRecipe(p.name)
+            p.name+" • "+if(recipe.isEmpty())"Resep belum diatur" else recipe.entries.joinToString(" + "){it.key+" x"+it.value}
+        }.toTypedArray()
+        val builder=AlertDialog.Builder(this)
+            .setTitle("ATUR RESEP PRODUK F&B")
+            .setItems(names){_,which->editFnbRecipe(rows[which].name)}
+            .setNegativeButton("TUTUP",null)
+        if(rows.isEmpty())builder.setMessage("Belum ada produk F&B.")
+        builder.show()
+    }
+    private fun editFnbRecipe'''
+s,n=re.subn(pattern,replacement,s,count=1,flags=re.S)
+if n!=1:
+    raise SystemExit("Fungsi fnbRecipeSettings tidak ditemukan; batal agar fitur resep tidak rusak")
+
 p.write_text(s,encoding="utf-8")
 print("Popup Bahan & Stok and searchable F&B category/product list applied.")
