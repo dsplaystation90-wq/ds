@@ -7,18 +7,15 @@ p=root/"remote/src/main/java/id/dsgame/remote/MainActivity.kt"
 s=p.read_text(encoding="utf-8")
 
 # Reshape each TV card vertically; keep existing timer worker and rental actions.
-old='''            info.addView(label(n,16f,white,true));val assignedLabel=assignedUnits(i).joinToString(", "){it.name};info.addView(label(if(assignedLabel.isBlank())"UNIT PS BELUM DIATUR" else "UNIT PS: "+assignedLabel,12f,cyan,true));info.addView(btn("CEK TAGIHAN",green){showTvBillDialog(i)})'''
+old='''            info.addView(label(n,16f,white,true))'''
 new='''            info.addView(label(n,19f,white,true))
             val statusLabel=label("MEMERIKSA KONEKSI...",11f,yellow,true)
             info.addView(statusLabel)
-            checkTvConnection(ip,ports().getOrElse(i){"8765"},statusLabel)
-            val assignedLabel=assignedUnits(i).joinToString(", "){it.name}
-            info.addView(label(if(assignedLabel.isBlank())"UNIT PS BELUM DIATUR" else "UNIT PS: "+assignedLabel,12f,cyan,true))'''
+            checkTvConnection(ip,ports().getOrElse(i){"8765"},statusLabel)'''
 if old in s:
     s=s.replace(old,new,1)
 elif 'checkTvConnection(ip,ports().getOrElse(i){"8765"},statusLabel)' not in s:
     raise SystemExit("TV card header anchor not found")
-
 old='''            info.addView(label("PS: Rp"+rupiah(totals.first)+" • F&B: Rp"+rupiah(totals.second),11f,cyan,true))
             info.addView(label("TOTAL TAGIHAN: Rp"+rupiah(totals.third),13f,green,true))
             row.addView(info)
