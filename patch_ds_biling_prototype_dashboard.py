@@ -65,19 +65,19 @@ part=s[start:end]
 # Some earlier patch attempts left a second declaration later in the function.
 part=re.sub(r'(?m)^[ \t]*(?:val|var) (?:host|port|box)=.*(?:\n|$)', '', part)
 signature="    private fun tvControl(i:Int){"
-identity_block="""        var host=ips().getOrElse(i){""};var port=ports().getOrElse(i){""8765""}
+identity_block="""        var host=ips().getOrElse(i){""};var port=ports().getOrElse(i){"8765"}
         val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        val tvNameField=field(""Nama TV"",names().getOrElse(i){""TV""})
-        val tvIpField=field(""Alamat IP TV"",host)
-        val tvPortField=field(""Port server"",port,true)
-        box.addView(label(""IDENTITAS & KONEKSI TV"",14f,cyan,true))
+        val tvNameField=field("Nama TV",names().getOrElse(i){"TV"})
+        val tvIpField=field("Alamat IP TV",host)
+        val tvPortField=field("Port server",port,true)
+        box.addView(label("IDENTITAS & KONEKSI TV",14f,cyan,true))
         box.addView(tvNameField);box.addView(tvIpField);box.addView(tvPortField)
-        box.addView(btn(""SIMPAN NAMA / IP / PORT"",green){
+        box.addView(btn("SIMPAN NAMA / IP / PORT",green){
             val nn=names().toMutableList();val ii=ips().toMutableList();val pp=ports().toMutableList();val mm=mins().toMutableList()
-            while(nn.size<=i)nn.add(""TV ""+(nn.size+1));while(ii.size<=i)ii.add("""");while(pp.size<=i)pp.add(""8765"");while(mm.size<=i)mm.add(""60"")
+            while(nn.size<=i)nn.add("TV "+(nn.size+1));while(ii.size<=i)ii.add("");while(pp.size<=i)pp.add("8765");while(mm.size<=i)mm.add("60")
             val newIp=tvIpField.text.toString().trim();val newPort=tvPortField.text.toString().trim()
-            if(newIp.isBlank()||newPort.toIntOrNull()==null){Toast.makeText(this,""IP dan port harus benar"",Toast.LENGTH_LONG).show()}
-            else{nn[i]=tvNameField.text.toString().trim().ifBlank{""TV ""+(i+1)};ii[i]=newIp;pp[i]=newPort;saveTvs(nn,ii,pp,mm);host=newIp;port=newPort;Toast.makeText(this,""Pengaturan TV disimpan"",Toast.LENGTH_SHORT).show();render()}
+            if(newIp.isBlank()||newPort.toIntOrNull()==null){Toast.makeText(this,"IP dan port harus benar",Toast.LENGTH_LONG).show()}
+            else{nn[i]=tvNameField.text.toString().trim().ifBlank{"TV "+(i+1)};ii[i]=newIp;pp[i]=newPort;saveTvs(nn,ii,pp,mm);host=newIp;port=newPort;Toast.makeText(this,"Pengaturan TV disimpan",Toast.LENGTH_SHORT).show();render()}
         })
 """
 if signature not in part: raise SystemExit("tvControl signature not found")
