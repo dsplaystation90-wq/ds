@@ -63,7 +63,7 @@ if start<0 or end<0: raise SystemExit("tvControl function boundary not found")
 part=s[start:end]
 if 'val tvNameField=field("Nama TV"' not in part:
     # Insert identity controls immediately after the MENU TV container is created.
-    host_pattern=r'(?m)^\s*val box=LinearLayout\(this\)\.apply\{orientation=LinearLayout\.VERTICAL\}'
+    host_pattern=r'val host=ips\(\)\.getOrElse\(i\)\{\"\"\};val port=ports\(\)\.getOrElse\(i\)\{\"8765\"\};val box=LinearLayout\(this\)\.apply\{orientation=LinearLayout\.VERTICAL\}'
     host_block='''        var host=ips().getOrElse(i){""};var port=ports().getOrElse(i){"8765"}
         val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         val tvNameField=field("Nama TV",names().getOrElse(i){"TV"})
