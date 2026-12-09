@@ -43,6 +43,7 @@ new='''            val actionGrid=android.widget.GridLayout(this).apply{columnCo
                 }
                 actionGrid.addView(child,lp)
             }
+            row.removeView(actions)
             c.addView(row)
             c.addView(actionGrid)
             content.addView(c);gap(content,7)'''
