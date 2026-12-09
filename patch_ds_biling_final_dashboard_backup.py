@@ -235,5 +235,30 @@ if "override fun onPause()" not in s:
 
 ''' + marker, 1)
 
+# Convert the crowded horizontal action strip into a responsive two-column grid.
+# This runs after all card actions have been inserted, so every existing control remains visible.
+old_actions = """actions.layoutParams=LinearLayout.LayoutParams(-1,-2)
+            c.addView(actions)"""
+new_actions = """val actionGrid=android.widget.GridLayout(this).apply{
+                columnCount=2
+                useDefaultMargins=true
+            }
+            while(actions.childCount>0){
+                val child=actions.getChildAt(0)
+                actions.removeViewAt(0)
+                val lp=android.widget.GridLayout.LayoutParams().apply{
+                    width=0
+                    height=-2
+                    columnSpec=android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED,1f)
+                    setMargins(4,4,4,4)
+                }
+                actionGrid.addView(child,lp)
+            }
+            c.addView(actionGrid)"""
+if old_actions in s:
+    s=s.replace(old_actions,new_actions,1)
+elif "val actionGrid=android.widget.GridLayout(this)" not in s:
+    raise SystemExit("TV card action container anchor missing; refusing to leave crowded horizontal buttons.")
+
 p.write_text(s, encoding="utf-8")
 print("DS BILING final dashboard summary, per-TV totals and room selector, quick card controls, and automatic/manual backup + restore installed.")
