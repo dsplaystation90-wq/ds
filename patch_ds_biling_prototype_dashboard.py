@@ -125,19 +125,19 @@ ensure_dialog_box("editFnbIngredient",
     '\n        val box=dialogColumn();listOf(n,q,cost).forEach{box.addView(it);gap(box,7)}')
 ensure_dialog_box("editFnbIngredientStock",
     'val reason=field("Catatan update (contoh: beli stok baru)")',
-    '\n        val box=dialogColumn();box.addView(label(ing.name,16f,white,true));box.addView(label("Stok saat ini: "+ing.stock+" sachet",12f,muted));box.addView(stock);gap(box,6);box.addView(reason)')
+    '\n        val box=dialogColumn()')
 ensure_dialog_box("fnbAddIngredientStock",
     'val note=field("Catatan pembelian / penambahan")',
-    '\n        val box=dialogColumn();box.addView(label(ing.name,16f,white,true));box.addView(label("Stok sebelum: "+ing.stock+" sachet",12f,muted));box.addView(qty);gap(box,6);box.addView(note)')
+    '\n        val box=dialogColumn()')
 ensure_dialog_box("editFnbRecipe",
     'val old=fnbRecipe(product);val fields=ingredients.map{it to field(it.name+" sachet per porsi",old[it.name]?.toString()?: "0",true)}',
-    '\n        val box=dialogColumn();fields.forEach{(ing,input)->box.addView(label(ing.name+" • stok "+ing.stock+" sachet",13f,white,true));box.addView(input)}')
+    '\n        val box=dialogColumn()')
 ensure_dialog_box("cashExpenseEditor",
     'val note=field("Keterangan wajib, contoh beli es batu")',
     '\n        val box=dialogColumn();listOf(amount,category,note).forEach{box.addView(it);gap(box,7)}')
 ensure_dialog_box("cashPurchaseEditor",
     'val note=field("Catatan / toko pembelian")',
-    '\n        val box=dialogColumn();listOf(ingredient,qty,amount,note).forEach{box.addView(it);gap(box,7)}')
+    '\n        val box=dialogColumn()')
 ensure_dialog_box("cashInternalEditor",
     'val reason=field("Untuk: karyawan / Owner / tester / lainnya")',
     '\n            val box=dialogColumn();box.addView(label(product.name+" • Rp"+rupiah(product.price)+" (tidak dihitung penjualan)",12f,cyan,true));box.addView(qty);box.addView(reason)')
