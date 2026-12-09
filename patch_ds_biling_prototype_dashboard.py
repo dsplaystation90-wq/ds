@@ -30,8 +30,11 @@ if old in s:
 elif 'TOTAL PS: Rp"+rupiah(totals.first)' not in s:
     raise SystemExit("TV card totals anchor not found")
 
-old='''            row.addView(actions);c.addView(row);content.addView(c);gap(content,7)'''
-new='''            val actionGrid=android.widget.GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
+import re
+# The preceding dashboard-layout patch can alter the wrapper around the action row.
+# Match the stable action insertion and card-finalization statements instead.
+pattern=r'(?m)^\s*row\.addView\(actions\);.*?content\.addView\(c\);gap\(content,7\)'
+replacement='''            val actionGrid=android.widget.GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
             while(actions.childCount>0){
                 val child=actions.getChildAt(0);actions.removeViewAt(0)
                 val lp=android.widget.GridLayout.LayoutParams().apply{
@@ -43,10 +46,9 @@ new='''            val actionGrid=android.widget.GridLayout(this).apply{columnCo
             }
             c.addView(actionGrid)
             content.addView(c);gap(content,7)'''
-if old in s:
-    s=s.replace(old,new,1)
-elif 'val actionGrid=android.widget.GridLayout(this).apply{columnCount=2' not in s:
-    raise SystemExit("TV card action layout anchor not found")
+s, count = re.subn(pattern, replacement, s, count=1, flags=re.S)
+if count == 0 and 'val actionGrid=android.widget.GridLayout(this).apply{columnCount=2' not in s:
+    raise SystemExit("TV card action layout anchor not found after dashboard wrapper changes")
 
 # Expand MENU TV with editable identity/network details and the missing display controls.
 start=s.find("    private fun tvControl(i:Int){")
