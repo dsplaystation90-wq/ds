@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import re
 import sys
 
 root=Path(sys.argv[1])
@@ -32,8 +33,8 @@ elif 'TOTAL PS: Rp"+rupiah(totals.first)' not in s:
 
 # The previous patch leaves the action row attached to the card's main row.
 # Keep the TV header row, then place the existing actions in a two-column grid.
-old='''            row.addView(actions);c.addView(row);content.addView(c);gap(content,7)'''
-new='''            val actionGrid=android.widget.GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
+# The phone-dashboard layout script may vary whitespace; match the stable Kotlin statements.
+replacement='''            val actionGrid=android.widget.GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
             while(actions.childCount>0){
                 val child=actions.getChildAt(0);actions.removeViewAt(0)
                 val lp=android.widget.GridLayout.LayoutParams().apply{
@@ -47,10 +48,9 @@ new='''            val actionGrid=android.widget.GridLayout(this).apply{columnCo
             c.addView(row)
             c.addView(actionGrid)
             content.addView(c);gap(content,7)'''
-if old in s:
-    s=s.replace(old,new,1)
-elif 'val actionGrid=android.widget.GridLayout(this).apply{columnCount=2' not in s:
-    raise SystemExit("TV card action insertion point not found")
+s,count=re.subn(r'row\.addView\(actions\)\s*;\s*c\.addView\(row\)\s*;\s*content\.addView\(c\)\s*;\s*gap\(content,7\)',replacement,s,count=1)
+if count==0 and 'val actionGrid=android.widget.GridLayout(this).apply{columnCount=2' not in s:
+    raise SystemExit("Stable TV action sequence not found")
 
 # Expand MENU TV with editable identity/network details and the missing display controls.
 start=s.find("    private fun tvControl(i:Int){")
