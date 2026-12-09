@@ -13,6 +13,8 @@ new='''            // Keep TV identity/status in a full-width header row. Put co
             actions.layoutParams=LinearLayout.LayoutParams(-1,-2)
             c.addView(actions)
             content.addView(c);gap(content,7)'''
+# Remove the earlier insertion of actions into the horizontal row before adding it below.
+s=s.replace('            row.addView(actions);c.addView(row);content.addView(c);gap(content,7)', '            c.addView(row);content.addView(c);gap(content,7)')
 if "so long button labels cannot squeeze the status column" in s:
     print("Portrait dashboard layout fix already applied.")
 elif old in s:
