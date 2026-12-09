@@ -87,12 +87,12 @@ helpers = r"""
             }
         }
     }
-    private fun stopRentalSession(i:Int){
+    private fun stopRental(i:Int){
         val tvName=names().getOrElse(i){"TV "+(i+1)}
-        AlertDialog.Builder(this).setTitle("STOP SESI • "+tvName)
-            .setMessage("Akhiri sesi rental? Timer berhenti dan TV menampilkan RENTAL SELESAI. Tagihan serta riwayat tetap disimpan. Pembayaran harus LUNAS sebelum transaksi ditutup.")
+        AlertDialog.Builder(this).setTitle("STOP RENTAL • "+tvName)
+            .setMessage("Akhiri rental TV ini? Timer berhenti, layar TV menjadi hitam dan menampilkan RENTAL SELESAI. Tagihan serta riwayat tetap tersimpan sampai pembayaran LUNAS.")
             .setNegativeButton("BATAL",null)
-            .setPositiveButton("AKHIRI SESI"){_,_->
+            .setPositiveButton("STOP RENTAL"){_,_->
                 sendSessionCommand(i,"/endsession"){showTvBillDialog(i,true)}
             }.show()
     }
@@ -115,15 +115,15 @@ if "private fun stopRentalSession(i:Int)" not in r:
 
 # Insert two per-TV controls by matching the actual dashboard row rather than
 # depending on the entire line remaining unchanged after earlier patches.
-if 'btn("STOP SESI"' not in r:
+if 'btn("STOP RENTAL"' not in r:
     # The live dashboard builds a vertical actions column beside the TV info.
     # Insert the new controls into that actual column, leaving STOP RENTAL untouched.
     anchor='            actions.addView(btn("Cetak Tagihan",blue){showReceiptEditor(buildCombinedReceipt(tvName))})'
     if anchor not in r: raise SystemExit("HP dashboard actions-column insertion anchor missing")
     replacement=anchor+'''
-            actions.addView(btn("■ STOP SESI",red){stopRentalSession(i)})
+            actions.addView(btn("■ STOP RENTAL",red){stopRental(i)})
             actions.addView(btn("RESET TV 10 MENIT",blue){resetTvSetup10(i)})'''
     r=r.replace(anchor,replacement,1)
 
 remote.write_text(r,encoding="utf-8")
-print("Added STOP SESI, a full-payment-only closeout popup, and 10-minute TV setup reset. Existing payment history is preserved.")
+print("Replaced STOP SESI with STOP RENTAL, retaining full-payment closeout and 10-minute TV setup reset. Existing payment history is preserved.")
