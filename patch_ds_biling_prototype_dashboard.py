@@ -48,9 +48,13 @@ replacement='''            val actionGrid=android.widget.GridLayout(this).apply{
             c.addView(row)
             c.addView(actionGrid)
             content.addView(c);gap(content,7)'''
-s,count=re.subn(r'row\.addView\(actions\)\s*;\s*c\.addView\(row\)\s*;\s*content\.addView\(c\)\s*;\s*gap\(content,7\)',replacement,s,count=1)
-if count==0 and 'val actionGrid=android.widget.GridLayout(this).apply{columnCount=2' not in s:
-    raise SystemExit("Stable TV action sequence not found")
+if 'val actionGrid=android.widget.GridLayout(this)' in s:
+    # The preceding final-dashboard patch already created the two-column action grid.
+    pass
+else:
+    s,count=re.subn(r'row\.addView\(actions\)\s*;\s*c\.addView\(row\)\s*;\s*content\.addView\(c\)\s*;\s*gap\(content,7\)',replacement,s,count=1)
+    if count==0:
+        raise SystemExit("TV card action grid is missing after the final-dashboard patch")
 
 # Expand MENU TV with editable identity/network details and the missing display controls.
 start=s.find("    private fun tvControl(i:Int){")
