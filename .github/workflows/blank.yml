@@ -45,6 +45,9 @@ jobs:
       - name: Add separate VVIP AC and Non-AC hourly and LOS packages
         run: python3 patch_ds_biling_vvip_ac.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Make PS price editor follow selected room type
+        run: python3 patch_ds_biling_room_price_dropdown.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Add live timer status to HP dashboard
         run: python3 patch_ds_biling_live_timer_dashboard.py project/DS_GAME_RENTAL_SYSTEM_V1
 
