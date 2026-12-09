@@ -61,31 +61,29 @@ start=s.find("    private fun tvControl(i:Int){")
 end=s.find("    private fun foodPage(){",start)
 if start<0 or end<0: raise SystemExit("tvControl function boundary not found")
 part=s[start:end]
-if 'val tvNameField=field("Nama TV"' not in part:
-    # Insert identity controls immediately after the MENU TV container is created.
-    host_pattern=r'(?m)^\s*val host=.*$'
-    host_block='''        var host=ips().getOrElse(i){""};var port=ports().getOrElse(i){"8765"}
+# Normalize all legacy declarations in tvControl before adding the single canonical set.
+# Some earlier patch attempts left a second declaration later in the function.
+part=re.sub(r'(?m)^[ \t]*(?:val|var) (?:host|port|box)=.*(?:\n|$)', '', part)
+signature="    private fun tvControl(i:Int){"
+identity_block="""        var host=ips().getOrElse(i){""};var port=ports().getOrElse(i){""8765""}
         val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        val tvNameField=field("Nama TV",names().getOrElse(i){"TV"})
-        val tvIpField=field("Alamat IP TV",host)
-        val tvPortField=field("Port server",port,true)
-        box.addView(label("IDENTITAS & KONEKSI TV",14f,cyan,true))
+        val tvNameField=field(""Nama TV"",names().getOrElse(i){""TV""})
+        val tvIpField=field(""Alamat IP TV"",host)
+        val tvPortField=field(""Port server"",port,true)
+        box.addView(label(""IDENTITAS & KONEKSI TV"",14f,cyan,true))
         box.addView(tvNameField);box.addView(tvIpField);box.addView(tvPortField)
-        box.addView(btn("SIMPAN NAMA / IP / PORT",green){
+        box.addView(btn(""SIMPAN NAMA / IP / PORT"",green){
             val nn=names().toMutableList();val ii=ips().toMutableList();val pp=ports().toMutableList();val mm=mins().toMutableList()
-            while(nn.size<=i)nn.add("TV "+(nn.size+1));while(ii.size<=i)ii.add("");while(pp.size<=i)pp.add("8765");while(mm.size<=i)mm.add("60")
+            while(nn.size<=i)nn.add(""TV ""+(nn.size+1));while(ii.size<=i)ii.add("""");while(pp.size<=i)pp.add(""8765"");while(mm.size<=i)mm.add(""60"")
             val newIp=tvIpField.text.toString().trim();val newPort=tvPortField.text.toString().trim()
-            if(newIp.isBlank()||newPort.toIntOrNull()==null){Toast.makeText(this,"IP dan port harus benar",Toast.LENGTH_LONG).show()}
-            else{nn[i]=tvNameField.text.toString().trim().ifBlank{"TV "+(i+1)};ii[i]=newIp;pp[i]=newPort;saveTvs(nn,ii,pp,mm);host=newIp;port=newPort;Toast.makeText(this,"Pengaturan TV disimpan",Toast.LENGTH_SHORT).show();render()}
-        })'''
-    if 'val tvNameField=field("Nama TV"' not in part:
-        part,count=re.subn(host_pattern,lambda m:host_block,part,count=1)
-        if count==0: raise SystemExit("Unable to locate TV host/port declaration for identity settings")
-        # Remove the original trailing declarations; host_block now owns these once.
-        part=part.replace('val port=ports().getOrElse(i){"8765"};val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}', '')
-        part=part.replace('val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}', '', 1) if part.count('val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}')>1 else part
-    part=part.replace('val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan bawah layar")','val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan untuk TV")',1)
-    if 'val tvNameField=field("Nama TV"' not in part: raise SystemExit("Unable to add TV identity settings")
+            if(newIp.isBlank()||newPort.toIntOrNull()==null){Toast.makeText(this,""IP dan port harus benar"",Toast.LENGTH_LONG).show()}
+            else{nn[i]=tvNameField.text.toString().trim().ifBlank{""TV ""+(i+1)};ii[i]=newIp;pp[i]=newPort;saveTvs(nn,ii,pp,mm);host=newIp;port=newPort;Toast.makeText(this,""Pengaturan TV disimpan"",Toast.LENGTH_SHORT).show();render()}
+        })
+"""
+if signature not in part: raise SystemExit("tvControl signature not found")
+part=part.replace(signature,signature+"\n"+identity_block,1)
+part=part.replace('val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan bawah layar")','val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan untuk TV")',1)
+if 'val tvNameField=field("Nama TV"' not in part: raise SystemExit("Unable to add TV identity settings")
 part=part.replace('''        box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min);box.addView(msg)''',
 '''        box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min)
         box.addView(label("PESAN UNTUK TV",13f,cyan,true));box.addView(msg)''',1)
