@@ -30,11 +30,10 @@ if old in s:
 elif 'TOTAL PS: Rp"+rupiah(totals.first)' not in s:
     raise SystemExit("TV card totals anchor not found")
 
-import re
-# The preceding dashboard-layout patch can alter the wrapper around the action row.
-# Match the stable action insertion and card-finalization statements instead.
-pattern=r'(?m)^\s*row\.addView\(actions\);.*?content\.addView\(c\);gap\(content,7\)'
-replacement='''            val actionGrid=android.widget.GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
+# The previous patch leaves the action row attached to the card's main row.
+# Keep the TV header row, then place the existing actions in a two-column grid.
+old='''            row.addView(actions);c.addView(row);content.addView(c);gap(content,7)'''
+new='''            val actionGrid=android.widget.GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
             while(actions.childCount>0){
                 val child=actions.getChildAt(0);actions.removeViewAt(0)
                 val lp=android.widget.GridLayout.LayoutParams().apply{
@@ -44,11 +43,13 @@ replacement='''            val actionGrid=android.widget.GridLayout(this).apply{
                 }
                 actionGrid.addView(child,lp)
             }
+            c.addView(row)
             c.addView(actionGrid)
             content.addView(c);gap(content,7)'''
-s, count = re.subn(pattern, replacement, s, count=1, flags=re.S)
-if count == 0 and 'val actionGrid=android.widget.GridLayout(this).apply{columnCount=2' not in s:
-    raise SystemExit("TV card action layout anchor not found after dashboard wrapper changes")
+if old in s:
+    s=s.replace(old,new,1)
+elif 'val actionGrid=android.widget.GridLayout(this).apply{columnCount=2' not in s:
+    raise SystemExit("TV card action insertion point not found")
 
 # Expand MENU TV with editable identity/network details and the missing display controls.
 start=s.find("    private fun tvControl(i:Int){")
@@ -84,7 +85,7 @@ if 'KIRIM GAMBAR KE TV INI' not in part:
 '''        actions.forEach{(s,a)->box.addView(btn(s,blue,a))}''',
 '''        actions.forEach{(s,a)->box.addView(btn(s,blue,a))}
         box.addView(btn("HAPUS PESAN TV",panel){send("/text?text=")})
-        box.addView(btn("SLEEP / LAYAR HITAM",panel){send("/sleep")})
+        box.addView(btn("SLEEP / LAYAR HITAM",panel){send("/black")})
         box.addView(btn("BANGUNKAN TV",green){send("/wake")})
         box.addView(btn("PILIH GAMBAR DARI HP",purple){
             pendingImageTvIndex=i
