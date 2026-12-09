@@ -63,7 +63,7 @@ if start<0 or end<0: raise SystemExit("tvControl function boundary not found")
 part=s[start:end]
 if 'val tvNameField=field("Nama TV"' not in part:
     # Replace host/port independently so earlier patches may add fields around them.
-    host_line='        val host=ips().getOrElse(i){""};val port=ports().getOrElse(i){"8765"};val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}'
+    host_pattern=r'(?m)^\\s*(?:val|var) host=ips\\(\\)\\.getOrElse\\(i\\)\\{""\\};val port=ports\\(\\)\\.getOrElse\\(i\\)\\{"8765"\\};val box=LinearLayout\\(this\\)\\.apply\\{orientation=LinearLayout\\.VERTICAL\\}'
     host_block='''        var host=ips().getOrElse(i){""};var port=ports().getOrElse(i){"8765"}
         val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         val tvNameField=field("Nama TV",names().getOrElse(i){"TV"})
@@ -79,8 +79,8 @@ if 'val tvNameField=field("Nama TV"' not in part:
             else{nn[i]=tvNameField.text.toString().trim().ifBlank{"TV "+(i+1)};ii[i]=newIp;pp[i]=newPort;saveTvs(nn,ii,pp,mm);host=newIp;port=newPort;Toast.makeText(this,"Pengaturan TV disimpan",Toast.LENGTH_SHORT).show();render()}
         })'''
     if 'val tvNameField=field("Nama TV"' not in part:
-        if host_line not in part: raise SystemExit("Unable to locate TV host/port declaration for identity settings")
-        part=part.replace(host_line,host_block,1)
+        part,count=re.subn(host_pattern,lambda m:host_block,part,count=1)
+        if count==0: raise SystemExit("Unable to locate TV host/port declaration for identity settings")
     part=part.replace('val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan bawah layar")','val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan untuk TV")',1)
     if 'val tvNameField=field("Nama TV"' not in part: raise SystemExit("Unable to add TV identity settings")
 part=part.replace('''        box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min);box.addView(msg)''',
