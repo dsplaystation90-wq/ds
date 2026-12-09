@@ -152,7 +152,7 @@ if room_anchor in s and "JENIS RUANGAN (UNTUK RENTAL BERIKUTNYA)" not in s:
 quick_anchor = 'actions.addView(btn("Cetak Tagihan",blue){showReceiptEditor(buildCombinedReceipt(tvName))})'
 quick_front = '''actions.addView(btn("PER JAM",blue){tvControl(i)})
             actions.addView(btn("LOS",purple){tvControl(i)})
-            actions.addView(btn("FNB",green){foodTvContext=i;tab="F&B";render()})
+            actions.addView(btn("FNB",green){foodTvContext=tvName;tab="F&B";render()})
             actions.addView(btn("TAMPILAN TIMER",panel){tvControl(i)})
             actions.addView(btn("MENU TV",panel){tvControl(i)})
             actions.addView(btn("Cetak Tagihan",blue){showReceiptEditor(buildCombinedReceipt(tvName))})'''
