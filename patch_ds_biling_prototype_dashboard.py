@@ -81,6 +81,9 @@ if 'val tvNameField=field("Nama TV"' not in part:
     if 'val tvNameField=field("Nama TV"' not in part:
         part,count=re.subn(host_pattern,lambda m:host_block,part,count=1)
         if count==0: raise SystemExit("Unable to locate TV host/port declaration for identity settings")
+        # Remove the original trailing declarations; host_block now owns these once.
+        part=part.replace('val port=ports().getOrElse(i){"8765"};val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}', '')
+        part=part.replace('val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}', '', 1) if part.count('val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}')>1 else part
     part=part.replace('val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan bawah layar")','val min=field("Durasi manual (menit)","60",true);val msg=field("Pesan untuk TV")',1)
     if 'val tvNameField=field("Nama TV"' not in part: raise SystemExit("Unable to add TV identity settings")
 part=part.replace('''        box.addView(label("Atau isi sendiri jumlah menit:",12f,muted));box.addView(min);box.addView(msg)''',
