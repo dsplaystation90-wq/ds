@@ -188,6 +188,19 @@ jobs:
                   for j in range(lo,hi): print(f'{j+1}: {a[j]}')
                   break
           PY
+      - name: Save generated Kotlin source for diagnosis
+        if: always()
+        run: |
+          mkdir -p diagnostics
+          cp project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt diagnostics/MainActivity.kt
+
+      - name: Upload generated Kotlin source
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DS-BILING-KOTLIN-DIAGNOSTIC
+          path: diagnostics/MainActivity.kt
+          if-no-files-found: warn
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
