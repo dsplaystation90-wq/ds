@@ -85,10 +85,10 @@ a=t.find("        val text = ", t.find("private fun updateOverlay"))
 b=t.find("        runOnMain {", a) if a >= 0 else -1
 if a < 0 or b < 0:
     raise SystemExit("TV overlay text anchors not found; inspect renderer before changing")
-t=t[:a] + '        val text = if (black) "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR" else message\n' + t[b:]
+t=t[:a] + '        val text = if (message.isNotBlank()) message else if (black) "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR" else ""\n' + t[b:]
 if "val shouldShow = sleepMode || imageBytes != null || black || message.isNotBlank()" not in t:
     raise SystemExit("Could not enforce timer-free TV overlay")
-if 'val text = if (black) "WAKTU HABIS' not in t:
+if 'val text = if (message.isNotBlank()) message else if (black)' not in t:
     raise SystemExit("Could not replace TV overlay text renderer")
 if 'path.startsWith("/deadline?")' not in t or 'timerPrefs.getLong("endAt"' not in t:
     raise SystemExit("TV persistent deadline support missing")
