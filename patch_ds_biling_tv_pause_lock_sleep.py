@@ -62,7 +62,9 @@ new='''        val text = when {
             }
             else -> ""
         }'''
-if old in t: t=t.replace(old,new,1)
+if old in t: t=t.replace(old,1)
+elif 'val text = if (message.isNotBlank()) message else if (black) "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR" else ""' in t:
+    t=t.replace('''        val text = if (message.isNotBlank()) message else if (black) "WAKTU HABIS\\nSILAKAN HUBUNGI KASIR" else ""''',new,1)
 elif 'SISA WAKTU  %02d:%02d' not in t:
     raise SystemExit("TV overlay text anchor not found")
 
