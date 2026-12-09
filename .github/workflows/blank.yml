@@ -173,6 +173,9 @@ jobs:
       - name: Apply final dashboard summary, TV card totals, and backup/restore
         run: python3 patch_ds_biling_final_dashboard_backup.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Reshape dashboard to approved prototype and complete per-TV menu
+        run: python3 patch_ds_biling_prototype_dashboard.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
