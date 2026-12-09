@@ -103,5 +103,47 @@ if 'KIRIM GAMBAR KE TV INI' not in part:
         box.addView(btn("KIRIM GAMBAR KE TV INI",blue){Toast.makeText(this,"Pilih gambar terlebih dahulu",Toast.LENGTH_SHORT).show()})''',1)
 part=part.replace('''AlertDialog.Builder(this).setTitle(names().getOrElse(i){"TV"})''','''AlertDialog.Builder(this).setTitle("MENU TV • "+names().getOrElse(i){"TV"})''',1)
 s=s[:start]+part+s[end:]
+# Repair dialog layouts in the generated source. Earlier feature patches may leave
+# references to box without constructing the dialog container in these functions.
+def ensure_dialog_box(function_name, anchor, statement):
+    global s
+    start=s.find("    private fun "+function_name+"(")
+    if start<0:
+        return
+    end=s.find("\n    private fun ",start+1)
+    if end<0: end=len(s)
+    part=s[start:end]
+    if re.search(r'\bval box\s*=',part):
+        return
+    if anchor not in part:
+        raise SystemExit("Cannot locate dialog fields in "+function_name)
+    part=part.replace(anchor,anchor+statement,1)
+    s=s[:start]+part+s[end:]
+
+ensure_dialog_box("editFnbIngredient",
+    'val n=field("Nama bahan",old?.name?:"");val q=field("Stok (sachet)",old?.stock?.toString()?:"0",true);val cost=field("Modal per sachet (Rp)",old?.cost?.toString()?:"0",true)',
+    '\n        val box=dialogColumn();listOf(n,q,cost).forEach{box.addView(it);gap(box,7)}')
+ensure_dialog_box("editFnbIngredientStock",
+    'val reason=field("Catatan update (contoh: beli stok baru)")',
+    '\n        val box=dialogColumn();box.addView(label(ing.name,16f,white,true));box.addView(label("Stok saat ini: "+ing.stock+" sachet",12f,muted));box.addView(stock);gap(box,6);box.addView(reason)')
+ensure_dialog_box("fnbAddIngredientStock",
+    'val note=field("Catatan pembelian / penambahan")',
+    '\n        val box=dialogColumn();box.addView(label(ing.name,16f,white,true));box.addView(label("Stok sebelum: "+ing.stock+" sachet",12f,muted));box.addView(qty);gap(box,6);box.addView(note)')
+ensure_dialog_box("editFnbRecipe",
+    'val old=fnbRecipe(product);val fields=ingredients.map{it to field(it.name+" sachet per porsi",old[it.name]?.toString()?: "0",true)}',
+    '\n        val box=dialogColumn();fields.forEach{(ing,input)->box.addView(label(ing.name+" • stok "+ing.stock+" sachet",13f,white,true));box.addView(input)}')
+ensure_dialog_box("cashExpenseEditor",
+    'val note=field("Keterangan wajib, contoh beli es batu")',
+    '\n        val box=dialogColumn();listOf(amount,category,note).forEach{box.addView(it);gap(box,7)}')
+ensure_dialog_box("cashPurchaseEditor",
+    'val note=field("Catatan / toko pembelian")',
+    '\n        val box=dialogColumn();listOf(ingredient,qty,amount,note).forEach{box.addView(it);gap(box,7)}')
+ensure_dialog_box("cashInternalEditor",
+    'val reason=field("Untuk: karyawan / Owner / tester / lainnya")',
+    '\n            val box=dialogColumn();box.addView(label(product.name+" • Rp"+rupiah(product.price)+" (tidak dihitung penjualan)",12f,cyan,true));box.addView(qty);box.addView(reason)')
+ensure_dialog_box("cashCloseReview",
+    'val outstanding=payBills().filter{it.created>=start}.sumOf{payDue(it)}',
+    '\n        val box=dialogColumn()')
+
 p.write_text(s,encoding="utf-8")
 print("Dashboard cards reshaped vertically; separate PS/FNB totals and connection status; MENU TV gains editable name/IP/port, sleep/wake, clear-message and image selection.")
