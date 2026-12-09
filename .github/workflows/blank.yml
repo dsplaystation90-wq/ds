@@ -176,7 +176,10 @@ jobs:
       - name: Reshape dashboard to approved prototype and complete per-TV menu
         run: python3 patch_ds_biling_prototype_dashboard.py project/DS_GAME_RENTAL_SYSTEM_V1
 
-      - name: Clean duplicate TV card status, totals and STOP RENTAL controls\n        run: python3 patch_ds_biling_dashboard_card_cleanup.py project/DS_GAME_RENTAL_SYSTEM_V1\n\n      - name: Inspect generated MENU TV Kotlin source
+      - name: Clean duplicate TV card status, totals and STOP RENTAL controls
+        run: python3 patch_ds_biling_dashboard_card_cleanup.py project/DS_GAME_RENTAL_SYSTEM_V1
+
+      - name: Inspect generated MENU TV Kotlin source
         run: |
           python3 - <<'PY'
           from pathlib import Path
