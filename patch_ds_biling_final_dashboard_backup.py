@@ -126,39 +126,9 @@ bill_front = '''val currentBill=liveBillForTv(i)
 if bill_anchor in s and "info.addView(label(\"TOTAL PS: Rp\"+rupiah(currentBill?.ps?:0)" not in s:
     s = s.replace(bill_anchor, bill_front, 1)
 
-# Put room type selection on the TV card. It changes the next rental's room tariff;
-# completed session amounts remain stored in the transaction records.
-room_anchor = 'info.addView(btn("CEK TAGIHAN",green){showTvBillDialog(i)})'
-room_front = '''info.addView(btn("CEK TAGIHAN",green){showTvBillDialog(i)})
-            info.addView(label("JENIS RUANGAN (UNTUK RENTAL BERIKUTNYA)",10f,muted,true))
-            val roomSelector=android.widget.Spinner(this)
-            val roomOptions=listOf("Reguler","VIP","VVIP AC","VVIP Non-AC")
-            roomSelector.adapter=android.widget.ArrayAdapter(this,android.R.layout.simple_spinner_item,roomOptions).also{it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)}
-            roomSelector.setSelection(when(prefs.getString("room_type_"+i,"Reguler")){"VIP"->1;"VVIP"->2;"VVIP AC"->2;"VVIP Non-AC"->3;else->0})
-            roomSelector.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{
-                override fun onNothingSelected(parent:android.widget.AdapterView<*>?){}
-                override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:android.view.View?,position:Int,id:Long){
-                    val selected=when(position){1->"VIP";2->"VVIP AC";3->"VVIP Non-AC";else->"Reguler"}
-                    if(prefs.getString("room_type_"+i,"Reguler")!=selected)prefs.edit().putString("room_type_"+i,selected).apply()
-                }
-            }
-            info.addView(roomSelector)
-            val assigned=assignedUnits(i)
-            info.addView(label("UNIT PS: "+if(assigned.isEmpty())"Belum ditentukan" else assigned.joinToString(", "){it.name},11f,cyan,true))'''
-if room_anchor in s and "JENIS RUANGAN (UNTUK RENTAL BERIKUTNYA)" not in s:
-    s = s.replace(room_anchor, room_front, 1)
-
-# Keep the existing menu and all existing actions; add quick entry points on the card front.
-quick_anchor = 'actions.addView(btn("Cetak Tagihan",blue){showReceiptEditor(buildCombinedReceipt(tvName))})'
-quick_front = '''actions.addView(btn("PER JAM",blue){tvControl(i)})
-            actions.addView(btn("LOS",purple){tvControl(i)})
-            actions.addView(btn("FNB",green){foodTvContext=tvName;tab="F&B";render()})
-            actions.addView(btn("TAMPILAN TIMER",panel){tvControl(i)})
-            actions.addView(btn("MENU TV",panel){tvControl(i)})
-            actions.addView(btn("Cetak Tagihan",blue){showReceiptEditor(buildCombinedReceipt(tvName))})'''
-if quick_anchor in s and 'actions.addView(btn("PER JAM",blue){tvControl(i)})' not in s:
-    s = s.replace(quick_anchor, quick_front, 1)
-
+# Do not add another room selector or quick-action row here.
+# The existing TV card already owns room selection and these controls; duplicating
+# them made the dashboard differ from the approved prototype.
 # Replace the informational backup stub with automatic local backup plus manual export/restore.
 old_backup = 'private fun backupInfo(){AlertDialog.Builder(this).setTitle("Backup Data").setMessage("Data aplikasi saat ini tersimpan di penyimpanan lokal HP ini. Fitur ekspor dan pemulihan backup perlu ditambahkan dan diuji pada tahap berikutnya.").setPositiveButton("Mengerti",null).show()}'
 new_backup = '''private fun backupInfo(){
