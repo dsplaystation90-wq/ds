@@ -227,6 +227,9 @@ jobs:
       - name: Apply Premium Dark Navy and Gold theme to HP app only (TV APK unchanged)
         run: python3 patch_ds_biling_hp_premium_theme.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add separate Monitor TV page on HP without changing TV cards
+        run: python3 patch_ds_biling_tv_monitor_page.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
