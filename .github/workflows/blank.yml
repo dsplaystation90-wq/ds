@@ -194,6 +194,9 @@ jobs:
       - name: Make PS price editor follow selected room type
         run: python3 patch_ds_biling_room_price_dropdown.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Redesign HP dashboard to match DS BILING neon prototype
+        run: python3 patch_ds_biling_prototype_dashboard.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
