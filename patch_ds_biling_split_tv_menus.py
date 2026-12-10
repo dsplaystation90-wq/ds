@@ -199,7 +199,7 @@ if "private fun sendTvControlCommand(" not in r:
 
 # Keep manual screen overrides ahead of timer mirroring. This prevents the one-second
 # dashboard sync from waking a TV that the operator intentionally put to sleep/lock.
-marker = '        val mode=timerState(i)\\n'
+marker = '        val mode=timerState(i)\n'
 override = """        if(prefs.getBoolean("tv_manual_sleep_"+i,false)){
             try{val c=(URL("http://$host:$port/sleep").openConnection() as HttpURLConnection).apply{connectTimeout=1500;readTimeout=1500};c.responseCode;c.disconnect()}catch(_:Exception){}
             return
@@ -210,7 +210,7 @@ override = """        if(prefs.getBoolean("tv_manual_sleep_"+i,false)){
         }
 """
 mirror_start = r.find("    private fun mirrorTimerToTv(i:Int){")
-mirror_end = r.find("\\n    private fun ", mirror_start + 10)
+mirror_end = r.find("\n    private fun ", mirror_start + 10)
 if mirror_start < 0: raise SystemExit("mirrorTimerToTv function not found")
 if mirror_end < 0: mirror_end = len(r)
 mirror = r[mirror_start:mirror_end]
