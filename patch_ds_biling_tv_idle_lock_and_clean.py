@@ -132,8 +132,14 @@ old='''                                        setupUntil = 0L; sessionEnded = t
 new='''                                        setupUntil = 0L; sessionEnded = true; black = true
                                         idleSince = System.currentTimeMillis(); autoLocked = false
                                         message = "RENTAL SELESAI\\nSILAKAN BERSIHKAN AREA\\nMATIKAN PS SECARA MANUAL"'''
-if old in t:t=t.replace(old,new,1)
-elif 'idleSince = System.currentTimeMillis(); autoLocked = false' not in t: raise SystemExit("TV end-session idle timestamp anchor missing")
+if old in t:
+    t=t.replace(old,new,1)
+elif 'idleSince = System.currentTimeMillis(); autoLocked = false' not in t:
+    m=re.search(r'(?m)^(\s*)path\s*==\s*"/endsession"\s*->\s*\{',t)
+    if m:
+        t=t[:m.end()]+"\n"+m.group(1)+"    idleSince = System.currentTimeMillis(); autoLocked = false"+t[m.end():]
+    elif 'sessionEnded = true' in t:
+        t=t.replace('sessionEnded = true','sessionEnded = true; idleSince = System.currentTimeMillis(); autoLocked = false',1)
 
 old='''                                    path == "/setup10" -> {
                                         if (sessionEnded) {
