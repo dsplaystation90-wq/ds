@@ -197,6 +197,9 @@ jobs:
       - name: Redesign HP dashboard to match DS BILING neon prototype
         run: python3 patch_ds_biling_prototype_dashboard.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Match Beranda and Pengaturan to Prototype Revisi 32
+        run: python3 patch_ds_biling_html32_ui.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
