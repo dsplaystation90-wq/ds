@@ -51,13 +51,19 @@ if 'btn("BERSIHKAN • 10 MENIT"' not in r:
 
 # TV server persists the owner setting and idle/setup deadlines locally.
 if "private var idleLockEnabled" not in t:
-    anchor='''    @Volatile private var setupUntil: Long = 0L
-    @Volatile private var sessionEnded: Boolean = false'''
-    if anchor not in t: raise SystemExit("TV setup state anchor missing")
-    t=t.replace(anchor,anchor+'''
-    @Volatile private var idleLockEnabled: Boolean = true
-    @Volatile private var idleSince: Long = 0L
-    @Volatile private var autoLocked: Boolean = false''',1)
+    anchor='''    @Volatile private var showRemaining = false'''
+    if anchor not in t: raise SystemExit("TV display state anchor missing")
+    extra=[]
+    for declaration in [
+        '@Volatile private var setupUntil: Long = 0L',
+        '@Volatile private var sessionEnded: Boolean = false',
+        '@Volatile private var idleLockEnabled: Boolean = true',
+        '@Volatile private var idleSince: Long = 0L',
+        '@Volatile private var autoLocked: Boolean = false'
+    ]:
+        name=declaration.split("var ",1)[1].split(":",1)[0]
+        if "var "+name not in t: extra.append(declaration)
+    if extra: t=t.replace(anchor,anchor+"\n"+"\n".join(extra),1)
 
 if 'timerPrefs.getBoolean("idleLockEnabled"' not in t:
     anchor='''        endAt = timerPrefs.getLong("endAt", 0L)'''
