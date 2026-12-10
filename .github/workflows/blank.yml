@@ -224,6 +224,9 @@ jobs:
       - name: Add Owner product EDIT and HAPUS controls without changing historical sales
         run: python3 patch_ds_biling_fnb_catalog_edit_delete.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Apply Premium Dark Navy and Gold theme to HP app only (TV APK unchanged)
+        run: python3 patch_ds_biling_hp_premium_theme.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
