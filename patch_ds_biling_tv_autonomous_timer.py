@@ -19,7 +19,7 @@ new='''        val path=when(current){
             "LOCKED"->"/sleep"
             "RUNNING"->"/deadline?at="+prefs.getLong(timerKey(i,"end"),0L)
             "PAUSED"->"/pause"
-            "LOS"->"/clear"
+            "LOS"->"/losactive"
             else->"/clear"
         }
         try{
