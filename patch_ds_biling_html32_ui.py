@@ -27,7 +27,6 @@ new=r'''    private fun settings(){
             content.addView(box);gap(content,10)
         }
         panel("Kelola Unit PS & Harga","Atur tarif PER JAM dan LOS untuk PS 3, PS 4, dan PS 5 berdasarkan Reguler, VIP, VVIP AC, dan VVIP Non-AC.",listOf("BUKA KELOLA UNIT PS & HARGA" to {psUnitSettings()}))
-        panel("Aturan Harga Rental","Harga mengikuti kombinasi jenis ruangan dan unit PlayStation yang dipilih pada kartu TV.",listOf("ATUR HARGA RUANGAN" to {psUnitSettings()}))
         panel("Akun & Hak Akses","Pengaturan akun Owner dan karyawan. Lisensi aplikasi tetap nonaktif sementara.",listOf("UBAH PASSWORD OWNER" to {passwordSettings()},"KELOLA AKUN KARYAWAN" to {employeeAccountsPage()}))
         panel("Kontrol Tampilan TV","Atur pesan saat rental dimulai, layar Sleep, serta pengiriman pesan atau gambar ke TV.",listOf("PENGATURAN PESAN SAMBUTAN / TAMPILAN AWAL" to {welcomeSettings()},"KIRIM PESAN KE SEMUA TV" to {broadcastMessage()},"KIRIM GAMBAR KE TV TERTENTU" to {sendImageSettings()},"KONTROL TV (Timer, Kunci, Sleep, Hapus Pesan)" to {chooseTvForControl()},"KELOLA NAMA, IP & UNIT TV" to {addTv()}))
         panel("Struk Printer 58 mm","Pilih printer Bluetooth VSC TM-58UB, logo DS GAME, nama usaha, dan ucapan terima kasih.",listOf("PENGATURAN PRINTER & DESAIN STRUK" to {printSettings()}))
