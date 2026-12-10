@@ -218,6 +218,9 @@ jobs:
       - name: Add persistent automatic five-minute countdown warning on TV
         run: python3 patch_ds_biling_tv_five_minute_warning.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Restore F&B product search in management and TV ordering menus
+        run: python3 patch_ds_biling_fnb_search_restore.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
