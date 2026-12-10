@@ -30,6 +30,14 @@ def timer_transform(part):
     for old,new in replacements:
         if old in part: part=part.replace(old,new,1)
         elif new not in part: raise SystemExit("Timer lifecycle anchor missing: "+old[:60])
+    edit_old='''path.startsWith("/edit?")->{
+                if(duration<=0L)return
+                edit.putLong(timerKey(i,"end"),now+duration.coerceIn(1,1440)*60000L)'''
+    edit_new='''path.startsWith("/edit?")->{
+                if(duration<=0L)return
+                edit.putBoolean("tv_manual_lock_"+i,false).putBoolean("tv_manual_sleep_"+i,false).putBoolean("tv_manual_wake_"+i,false)
+                    .putLong(timerKey(i,"end"),now+duration.coerceIn(1,1440)*60000L)'''
+    if edit_old in part: part=part.replace(edit_old,edit_new,1)
     return part
 
 s=patch_func(s,'    private fun updateLocalTimer(i:Int,path:String){','\n    private fun sendTvControlCommand',timer_transform,"updateLocalTimer")
@@ -60,7 +68,8 @@ def command_transform(part):
             path=="/lock" -> prefs.edit().putBoolean("tv_manual_lock_"+i,true).putBoolean("tv_manual_sleep_"+i,false).putBoolean("tv_manual_wake_"+i,false).apply()
             path=="/sleep" -> prefs.edit().putBoolean("tv_manual_sleep_"+i,true).putBoolean("tv_manual_lock_"+i,false).putBoolean("tv_manual_wake_"+i,false).apply()
             path=="/wake" || path=="/unlock" -> prefs.edit().putBoolean("tv_manual_sleep_"+i,false).putBoolean("tv_manual_lock_"+i,false).putBoolean("tv_manual_wake_"+i,true).apply()
-            path=="/pause" || path=="/resume" || path.startsWith("/text?") -> prefs.edit().putBoolean("tv_manual_sleep_"+i,false).putBoolean("tv_manual_lock_"+i,false).putBoolean("tv_manual_wake_"+i,false).apply()
+            path=="/pause" || path=="/resume" -> prefs.edit().putBoolean("tv_manual_sleep_"+i,false).putBoolean("tv_manual_lock_"+i,false).putBoolean("tv_manual_wake_"+i,false).apply()
+            path.startsWith("/text?") -> prefs.edit().putBoolean("tv_manual_sleep_"+i,false).putBoolean("tv_manual_lock_"+i,false).putBoolean("tv_manual_wake_"+i,true).apply()
         }'''
     if old in part: part=part.replace(old,new,1)
     elif 'tv_manual_wake_"+i' not in part: raise SystemExit("TV command override anchor missing")
@@ -71,7 +80,7 @@ s=patch_func(s,'    private fun sendTvControlCommand(i:Int,path:String,done:()->
 needle='''        box.addView(btn("KIRIM GAMBAR KE TV",purple){
             pendingImageTvIndex=i'''
 repl='''        box.addView(btn("KIRIM GAMBAR KE TV",purple){
-            prefs.edit().putBoolean("tv_manual_lock_"+i,false).putBoolean("tv_manual_sleep_"+i,false).putBoolean("tv_manual_wake_"+i,false).apply()
+            prefs.edit().putBoolean("tv_manual_lock_"+i,false).putBoolean("tv_manual_sleep_"+i,false).putBoolean("tv_manual_wake_"+i,true).apply()
             pendingImageTvIndex=i'''
 if needle in s: s=s.replace(needle,repl,1)
 elif 'KIRIM GAMBAR KE TV' not in s: raise SystemExit("Send image button anchor missing")
