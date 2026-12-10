@@ -203,6 +203,9 @@ jobs:
       - name: Split ATUR WAKTU and PENGATURAN TV menus; remove duplicate TV settings
         run: python3 patch_ds_biling_split_tv_menus.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Fix explicit show/hide remaining time commands
+        run: python3 patch_ds_biling_show_hide_tv_time.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
