@@ -46,6 +46,30 @@ audit=r'''
         val old=prefs.getString("fnb_change_audit","")?:""
         prefs.edit().putString("fnb_change_audit",listOf(old,line).filter{it.isNotBlank()}.joinToString("\n")).apply()
     }
+    private fun fnbSalesReportPage(){
+        title("LAPORAN PENJUALAN F&B","Ringkasan penjualan F&B pada shift yang sedang berjalan.")
+        val start=prefs.getLong("active_shift_started_at",prefs.getLong("shift_started_at",0L))
+        val rows=fnbSales().filter{it.orderId>=start}.sortedByDescending{it.orderId}
+        val revenue=rows.sumOf{it.qty*it.unitPrice}
+        val c=card()
+        c.addView(label("KARYAWAN SHIFT: "+(prefs.getString("active_shift_employee","")?:"Belum tercatat"),13f,cyan,true))
+        c.addView(label("JUMLAH ITEM TERJUAL: "+rows.sumOf{it.qty}+" pcs",13f,white,true))
+        c.addView(label("TOTAL PENJUALAN F&B",12f,muted))
+        c.addView(label("Rp"+rupiah(revenue),24f,green,true))
+        content.addView(c);gap(content,8)
+        content.addView(label("PENJUALAN PER PRODUK",15f,white,true))
+        rows.groupBy{it.product}.forEach{(name,items)->
+            content.addView(label(name+" • "+items.sumOf{it.qty}+" pcs • Rp"+rupiah(items.sumOf{it.qty*it.unitPrice}),13f,muted))
+        }
+        if(rows.isEmpty())content.addView(label("Belum ada penjualan F&B pada shift ini.",12f,muted))
+        content.addView(label("PENJUALAN PER KARYAWAN",15f,white,true))
+        rows.groupBy{it.employee}.forEach{(employee,items)->
+            content.addView(label(employee+" • "+items.sumOf{it.qty}+" pcs • Rp"+rupiah(items.sumOf{it.qty*it.unitPrice}),13f,muted))
+        }
+        content.addView(btn("LIHAT RIWAYAT PESANAN",blue){showFnbHistoryDialog()})
+        content.addView(btn("KEMBALI KE KELOLA F&B",panel){tab="F&B";foodTvContext=null;render()})
+    }
+
     private fun fnbAuditPage(){
         title("RIWAYAT KOREKSI F&B","Catatan edit dan pembatalan pesanan beserta karyawan yang melakukannya.")
         val rows=(prefs.getString("fnb_change_audit","")?:"").lines().filter{it.isNotBlank()}.sortedByDescending{it.substringBefore("|").toLongOrNull()?:0L}
@@ -55,7 +79,7 @@ audit=r'''
             if(a.size>=8){
                 val c=card()
                 c.addView(label(a[2]+" • "+a[3],14f,white,true))
-                c.addView(label("TV: "+a[4]+" • Karyawan: "+a[1],12f,cyan,true))
+                c.addView(label("Produk: "+a[4]+" • Karyawan: "+a[1],12f,cyan,true))
                 c.addView(label("Jumlah: "+a[5]+" → "+a[6],12f,muted))
                 c.addView(label("Waktu: "+SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(a[0].toLongOrNull()?:0L)),11f,muted))
                 content.addView(c)
@@ -215,8 +239,7 @@ food=r'''    private fun foodPage(){
         }
         content.addView(btn("RIWAYAT PESANAN & KOREKSI F&B",blue){showFnbHistoryDialog()})
         content.addView(btn("RIWAYAT EDIT / PEMBATALAN PESANAN",panel){fnbAuditPage()})
-        content.addView(btn("LAPORAN PENJUALAN F&B",green){tab="Tagihan";render()})
-        content.addView(btn("TUTUP SHIFT & LAPORAN",red){closeShift()})
+        content.addView(btn("LAPORAN PENJUALAN F&B",green){fnbSalesReportPage()})
     }
 '''
 s=replace_function(s,"foodPage",food)
@@ -238,6 +261,30 @@ elif 'if(linkedToRental&&foodTvContext!=null)' not in s: raise SystemExit("F&B c
 
 # Keep the checkout confirmation consistent with the TV-card ordering flow.
 s=s.replace('setPositiveButton("Simpan & Cetak"){_,_->','setPositiveButton(if(fnbCartTv!=null)"Masukkan ke Tagihan" else "Simpan & Cetak"){_,_->',1)
+
+# Keep payment totals, stock, and sales synchronized if a correction is rejected.
+edit_old='''            if(!adjustRecipeStock(old.product,delta)){Toast.makeText(this,"Gagal menyesuaikan stok bahan",Toast.LENGTH_LONG).show();return@setPositiveButton}
+            if(old.shiftId==prefs.getLong("shift_started_at",0L)) updateShiftCounters(old.product,delta,delta*old.unitPrice)
+            if(!payAdjustFnbOrder(old.orderId,delta*old.unitPrice))return@setPositiveButton'''
+edit_new='''            if(!payAdjustFnbOrder(old.orderId,delta*old.unitPrice))return@setPositiveButton
+            if(!adjustRecipeStock(old.product,delta)){
+                payAdjustFnbOrder(old.orderId,-delta*old.unitPrice)
+                Toast.makeText(this,"Gagal menyesuaikan stok bahan; tagihan dikembalikan seperti semula",Toast.LENGTH_LONG).show()
+                return@setPositiveButton
+            }
+            if(old.shiftId==prefs.getLong("shift_started_at",0L)) updateShiftCounters(old.product,delta,delta*old.unitPrice)'''
+if edit_old in s: s=s.replace(edit_old,edit_new,1)
+cancel_old='''            if(!adjustRecipeStock(sale.product,-sale.qty)){Toast.makeText(this,"Gagal mengembalikan stok bahan",Toast.LENGTH_LONG).show();return@setPositiveButton}
+            if(sale.shiftId==prefs.getLong("shift_started_at",0L)) updateShiftCounters(sale.product,-sale.qty,-sale.qty*sale.unitPrice)
+            if(!payAdjustFnbOrder(sale.orderId,-sale.qty*sale.unitPrice))return@setPositiveButton'''
+cancel_new='''            if(!payAdjustFnbOrder(sale.orderId,-sale.qty*sale.unitPrice))return@setPositiveButton
+            if(!adjustRecipeStock(sale.product,-sale.qty)){
+                payAdjustFnbOrder(sale.orderId,sale.qty*sale.unitPrice)
+                Toast.makeText(this,"Gagal mengembalikan stok bahan; tagihan dikembalikan seperti semula",Toast.LENGTH_LONG).show()
+                return@setPositiveButton
+            }
+            if(sale.shiftId==prefs.getLong("shift_started_at",0L)) updateShiftCounters(sale.product,-sale.qty,-sale.qty*sale.unitPrice)'''
+if cancel_old in s: s=s.replace(cancel_old,cancel_new,1)
 
 p.write_text(s,encoding="utf-8")
 print("DS BILING F&B split applied: TV card order-only flow, management-only bottom tab, TV bill linking and correction audit.")
