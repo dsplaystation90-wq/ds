@@ -20,7 +20,7 @@ method=r'''
         if(role!="Owner")return
         val enabled=prefs.getBoolean("tv_idle_lock_enabled",true)
         AlertDialog.Builder(this).setTitle("KUNCI TV OTOMATIS")
-            .setMessage("Status saat ini: "+if(enabled)"AKTIF" else "NONAKTIF"+"\n\nJika tidak ada timer rental aktif selama 10 menit, TV akan blank hitam dengan tulisan BAYAR DULU DI KASIR. Tombol BERSIHKAN memberi waktu persiapan 10 menit tanpa memulai rental.")
+            .setMessage("Status saat ini: "+(if(enabled)"AKTIF" else "NONAKTIF")+"\n\nJika tidak ada timer rental aktif selama 10 menit, TV akan blank hitam dengan tulisan BAYAR DULU DI KASIR. Tombol BERSIHKAN memberi waktu persiapan 10 menit tanpa memulai rental.")
             .setPositiveButton(if(enabled)"MATIKAN" else "AKTIFKAN"){_,_->
                 val next=!enabled
                 prefs.edit().putBoolean("tv_idle_lock_enabled",next).apply()
@@ -86,7 +86,7 @@ if 'path.startsWith("/idlelock?")' not in t:
                                         if (!idleLockEnabled && autoLocked) {
                                             autoLocked = false; black = false; message = ""
                                         }
-                                        if (idleLockEnabled && idleSince <= 0L) idleSince = System.currentTimeMillis()
+                                        if (idleLockEnabled) idleSince = System.currentTimeMillis()
                                     }
 '''+anchor,1)
 
