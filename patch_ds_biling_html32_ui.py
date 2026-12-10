@@ -4,17 +4,8 @@ import sys
 p=Path(sys.argv[1])/"remote/src/main/java/id/dsgame/remote/MainActivity.kt"
 s=p.read_text(encoding="utf-8")
 
-# Replace Owner settings landing page with structured panels based on Prototype Revisi 32.
 a=s.find("    private fun settings(){")
-b=s.find("    private fun chooseTvForControl(){
-        val tvs=names()
-        if(tvs.isEmpty()){Toast.makeText(this,"Belum ada TV terdaftar",Toast.LENGTH_LONG).show();return}
-        AlertDialog.Builder(this).setTitle("Pilih TV untuk dikontrol")
-            .setItems(tvs.toTypedArray()){_,which->tvControl(which)}
-            .setNegativeButton("Batal",null).show()
-    }
-
-    private fun passwordSettings(){",a)
+b=s.find("    private fun passwordSettings(){",a)
 if a<0 or b<0: raise SystemExit("settings() not found")
 new=r'''    private fun settings(){
         title("Pengaturan","Pengaturan sistem DS BILING — hak akses Owner")
@@ -46,6 +37,14 @@ new=r'''    private fun settings(){
         content.addView(label("Mode Owner • Data disimpan lokal di HP kasir",11f,muted))
     }
 
+    private fun chooseTvForControl(){
+        val tvs=names()
+        if(tvs.isEmpty()){Toast.makeText(this,"Belum ada TV terdaftar",Toast.LENGTH_LONG).show();return}
+        AlertDialog.Builder(this).setTitle("Pilih TV untuk dikontrol")
+            .setItems(tvs.toTypedArray()){_,which->tvControl(which)}
+            .setNegativeButton("Batal",null).show()
+    }
+
     private fun sendImageSettings(){
         if(role!="Owner")return
         val tvs=names()
@@ -66,8 +65,7 @@ new=r'''    private fun settings(){
 '''
 s=s[:a]+new+s[b:]
 
-# Match the prototype's light card / orange-accent treatment on the TV dashboard,
-# without changing the rest of the app's existing operational screens.
+# Prototype Revisi 32 uses white cards with orange accents on Beranda.
 a=s.find("    private fun dashboard(){")
 b=s.find("    private fun addTv(){",a)
 if a<0 or b<0: raise SystemExit("dashboard() not found")
