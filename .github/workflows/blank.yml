@@ -206,6 +206,9 @@ jobs:
       - name: Fix explicit show/hide remaining time commands
         run: python3 patch_ds_biling_show_hide_tv_time.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Fix TV manual lock, sleep and wake lifecycle
+        run: python3 patch_ds_biling_tv_manual_override_lifecycle.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
