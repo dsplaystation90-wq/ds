@@ -145,7 +145,7 @@ jobs:
           PY
 
       - name: Fix employee and Owner F&B stock update with audit trail
-        run: python3 patch_ds_biling_employee_stock_update_fix.py project/DS_GAME_RENTAL_SYSTEM_SYSTEM_V1
+        run: python3 patch_ds_biling_employee_stock_update_fix.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Add F&B ingredient popups and searchable categories
         run: python3 patch_ds_biling_fnb_search_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
