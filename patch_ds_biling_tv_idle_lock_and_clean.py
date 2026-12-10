@@ -117,6 +117,8 @@ setup_new='''path == "/setup10" -> {
                                         }'''
 if 'path == "/setup10"' not in t:
     matches=list(re.finditer(r'(?m)^(\s*)path\s*==\s*"/(?:endsession|stop)"\s*->',t))
+    if not matches:
+        matches=list(re.finditer(r'(?m)^(\s*)path\.startsWith\("/start\?"\)\s*->',t))
     if not matches: raise SystemExit("TV BERSIHKAN route insertion point missing")
     m=matches[0]; indent=m.group(1)
     t=t[:m.start()]+indent+setup_new.replace("\n","\n"+indent)+ "\n"+t[m.start():]
