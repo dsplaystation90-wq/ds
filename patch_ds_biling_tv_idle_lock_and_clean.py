@@ -90,6 +90,20 @@ new='''try { timerPrefs.edit().putLong("endAt", endAt).putLong("pausedRemaining"
 if old in t:t=t.replace(old,new,1)
 elif "putBoolean(\"idleLockEnabled\", idleLockEnabled)" not in t: raise SystemExit("TV timer state persistence anchor missing")
 
+# A LOS rental has no fixed deadline, so mirror its active state explicitly.
+if 'path == "/losactive"' not in t:
+    matches=list(re.finditer(r'(?m)^(\s*)path\s*==\s*"/(?:endsession|stop)"\s*->',t))
+    if not matches: matches=list(re.finditer(r'(?m)^(\s*)path\.startsWith\("/start\?"\)\s*->',t))
+    if not matches: raise SystemExit("TV LOS-active route insertion point missing")
+    m=matches[0]; indent=m.group(1)
+    route=indent+'''path == "/losactive" -> {
+'''+indent+'''    lossMode = true; endAt = 0L; pausedRemaining = 0L; lossStart = System.currentTimeMillis()
+'''+indent+'''    setupUntil = 0L; idleSince = 0L; autoLocked = false; sessionEnded = false
+'''+indent+'''    black = false; message = ""
+'''+indent+''' }
+'''
+    t=t[:m.start()]+route+t[m.start():]
+
 # Owner command updates the TV's local persistent setting. Insert before a stable
 # existing command branch because some server versions already contain /endsession.
 if 'path.startsWith("/idlelock?")' not in t:
