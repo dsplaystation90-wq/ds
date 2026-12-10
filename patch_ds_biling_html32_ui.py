@@ -6,7 +6,15 @@ s=p.read_text(encoding="utf-8")
 
 # Replace Owner settings landing page with structured panels based on Prototype Revisi 32.
 a=s.find("    private fun settings(){")
-b=s.find("    private fun passwordSettings(){",a)
+b=s.find("    private fun chooseTvForControl(){
+        val tvs=names()
+        if(tvs.isEmpty()){Toast.makeText(this,"Belum ada TV terdaftar",Toast.LENGTH_LONG).show();return}
+        AlertDialog.Builder(this).setTitle("Pilih TV untuk dikontrol")
+            .setItems(tvs.toTypedArray()){_,which->tvControl(which)}
+            .setNegativeButton("Batal",null).show()
+    }
+
+    private fun passwordSettings(){",a)
 if a<0 or b<0: raise SystemExit("settings() not found")
 new=r'''    private fun settings(){
         title("Pengaturan","Pengaturan sistem DS BILING — hak akses Owner")
@@ -30,7 +38,7 @@ new=r'''    private fun settings(){
         panel("Kelola Unit PS & Harga","Atur tarif PER JAM dan LOS untuk PS 3, PS 4, dan PS 5 berdasarkan Reguler, VIP, VVIP AC, dan VVIP Non-AC.",listOf("BUKA KELOLA UNIT PS & HARGA" to {psUnitSettings()}))
         panel("Aturan Harga Rental","Harga mengikuti kombinasi jenis ruangan dan unit PlayStation yang dipilih pada kartu TV.",listOf("ATUR HARGA RUANGAN" to {psUnitSettings()}))
         panel("Akun & Hak Akses","Pengaturan akun Owner dan karyawan. Lisensi aplikasi tetap nonaktif sementara.",listOf("UBAH PASSWORD OWNER" to {passwordSettings()},"KELOLA AKUN KARYAWAN" to {employeeAccountsPage()}))
-        panel("Kontrol Tampilan TV","Atur pesan saat rental dimulai, layar Sleep, serta pengiriman pesan atau gambar ke TV.",listOf("PENGATURAN PESAN SAMBUTAN / TAMPILAN AWAL" to {welcomeSettings()},"KIRIM PESAN KE SEMUA TV" to {broadcastMessage()},"KIRIM GAMBAR KE TV TERTENTU" to {sendImageSettings()},"KELOLA NAMA, IP & UNIT TV" to {addTv()}))
+        panel("Kontrol Tampilan TV","Atur pesan saat rental dimulai, layar Sleep, serta pengiriman pesan atau gambar ke TV.",listOf("PENGATURAN PESAN SAMBUTAN / TAMPILAN AWAL" to {welcomeSettings()},"KIRIM PESAN KE SEMUA TV" to {broadcastMessage()},"KIRIM GAMBAR KE TV TERTENTU" to {sendImageSettings()},"KONTROL TV (Timer, Kunci, Sleep, Hapus Pesan)" to {chooseTvForControl()},"KELOLA NAMA, IP & UNIT TV" to {addTv()}))
         panel("Struk Printer 58 mm","Pilih printer Bluetooth VSC TM-58UB, logo DS GAME, nama usaha, dan ucapan terima kasih.",listOf("PENGATURAN PRINTER & DESAIN STRUK" to {printSettings()}))
         panel("F&B dan Stok","Kelola menu, harga jual, bahan, dan persediaan F&B.",listOf("KELOLA PRODUK F&B" to {productEditor()}))
         panel("Laporan & Riwayat","Lihat transaksi dan rekap pemasukan rental PS serta F&B.",listOf("BUKA LAPORAN & RIWAYAT" to {reportsPage()}))
