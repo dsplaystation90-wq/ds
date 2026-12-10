@@ -221,6 +221,9 @@ jobs:
       - name: Restore F&B product search in management and TV ordering menus
         run: python3 patch_ds_biling_fnb_search_restore.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add Owner product EDIT and HAPUS controls without changing historical sales
+        run: python3 patch_ds_biling_fnb_catalog_edit_delete.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
