@@ -215,6 +215,9 @@ jobs:
       - name: Add Owner-controlled idle TV lock and BERSIHKAN 10-minute setup mode
         run: python3 patch_ds_biling_tv_idle_lock_and_clean.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add persistent automatic five-minute countdown warning on TV
+        run: python3 patch_ds_biling_tv_five_minute_warning.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
