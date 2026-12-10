@@ -199,7 +199,7 @@ if "private fun sendTvControlCommand(" not in r:
 
 # Keep manual screen overrides ahead of timer mirroring. This prevents the one-second
 # dashboard sync from waking a TV that the operator intentionally put to sleep/lock.
-marker = '        val mode=timerState(i)\n'
+marker = '        val mode=timerState(i)\\n'
 override = """        if(prefs.getBoolean("tv_manual_sleep_"+i,false)){
             try{val c=(URL("http://$host:$port/sleep").openConnection() as HttpURLConnection).apply{connectTimeout=1500;readTimeout=1500};c.responseCode;c.disconnect()}catch(_:Exception){}
             return
@@ -209,8 +209,15 @@ override = """        if(prefs.getBoolean("tv_manual_sleep_"+i,false)){
             return
         }
 """
-if marker in r and 'tv_manual_sleep_"+i' not in r[r.find("private fun mirrorTimerToTv"):r.find("private fun archiveYesterdayAutomatically")]:
-    r = r.replace(marker, override + marker, 1)
+mirror_start = r.find("    private fun mirrorTimerToTv(i:Int){")
+mirror_end = r.find("\\n    private fun ", mirror_start + 10)
+if mirror_start < 0: raise SystemExit("mirrorTimerToTv function not found")
+if mirror_end < 0: mirror_end = len(r)
+mirror = r[mirror_start:mirror_end]
+if 'tv_manual_sleep_"+i' not in mirror:
+    if marker not in mirror: raise SystemExit("Timer mirror insertion anchor missing")
+    mirror = mirror.replace(marker, override + marker, 1)
+    r = r[:mirror_start] + mirror + r[mirror_end:]
 
 # The dashboard STOP RENTAL button already ends the session; synchronize the HP timer too.
 needle = '            .setPositiveButton("STOP RENTAL"){_,_->\n                sendSessionCommand(i,"/endsession"){showTvBillDialog(i,true)}'
