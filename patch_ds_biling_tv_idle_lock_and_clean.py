@@ -90,18 +90,40 @@ new='''try { timerPrefs.edit().putLong("endAt", endAt).putLong("pausedRemaining"
 if old in t:t=t.replace(old,new,1)
 elif "putBoolean(\"idleLockEnabled\", idleLockEnabled)" not in t: raise SystemExit("TV timer state persistence anchor missing")
 
-# Owner command updates the TV's local persistent setting.
+# Owner command updates the TV's local persistent setting. Insert before a stable
+# existing command branch because some server versions already contain /endsession.
 if 'path.startsWith("/idlelock?")' not in t:
-    anchor='''                                    path == "/endsession" -> {'''
-    if anchor not in t: raise SystemExit("TV end-session route anchor missing")
-    t=t.replace(anchor,'''                                    path.startsWith("/idlelock?") -> {
-                                        idleLockEnabled = path.substringAfter("enabled=", "1").substringBefore("&") != "0"
-                                        if (!idleLockEnabled && autoLocked) {
-                                            autoLocked = false; black = false; message = ""
-                                        }
-                                        if (idleLockEnabled) idleSince = System.currentTimeMillis()
-                                    }
-'''+anchor,1)
+    matches=list(re.finditer(r'(?m)^(\s*)path\s*==\s*"/(?:endsession|stop)"\s*->',t))
+    if not matches:
+        matches=list(re.finditer(r'(?m)^(\s*)path\.startsWith\("/start\?"\)\s*->',t))
+    if not matches: raise SystemExit("TV HTTP command insertion point missing")
+    m=matches[0]; indent=m.group(1)
+    route=indent+'''path.startsWith("/idlelock?") -> {
+'''+indent+'''    idleLockEnabled = path.substringAfter("enabled=", "1").substringBefore("&") != "0"
+'''+indent+'''    if (!idleLockEnabled && autoLocked) { autoLocked = false; black = false; message = "" }
+'''+indent+'''    if (idleLockEnabled) idleSince = System.currentTimeMillis()
+'''+indent+''' }
+'''
+    t=t[:m.start()]+route+t[m.start():]
+
+# Add or update BERSIHKAN route independently of whether /endsession pre-existed.
+setup_new='''path == "/setup10" -> {
+                                            if (endAt <= System.currentTimeMillis() && !lossMode && pausedRemaining <= 0L) {
+                                                val now = System.currentTimeMillis()
+                                                setupUntil = now + 10L * 60L * 1000L
+                                                idleSince = now; autoLocked = false
+                                                black = false; message = ""; endAt = 0L; sessionEnded = false
+                                            }
+                                        }'''
+if 'path == "/setup10"' not in t:
+    matches=list(re.finditer(r'(?m)^(\s*)path\s*==\s*"/(?:endsession|stop)"\s*->',t))
+    if not matches: raise SystemExit("TV BERSIHKAN route insertion point missing")
+    m=matches[0]; indent=m.group(1)
+    t=t[:m.start()]+indent+setup_new.replace("\n","\n"+indent)+ "\n"+t[m.start():]
+else:
+    t=t.replace('if (sessionEnded) {','if (endAt <= System.currentTimeMillis() && !lossMode && pausedRemaining <= 0L) {',1)
+    if 'setupUntil = now + 10L * 60L * 1000L' not in t:
+        t=t.replace('setupUntil = System.currentTimeMillis() + 10L * 60L * 1000L','setupUntil = now + 10L * 60L * 1000L\n                                                idleSince = now; autoLocked = false',1)
 
 # STOP RENTAL begins the no-rental idle period. BERSIHKAN can be used whenever
 # no rental timer is running (not only after an explicit STOP RENTAL).
