@@ -212,6 +212,9 @@ jobs:
       - name: Separate per-TV F&B ordering from F&B management and audit corrections
         run: python3 patch_ds_biling_fnb_tv_order_management.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add Owner-controlled idle TV lock and BERSIHKAN 10-minute setup mode
+        run: python3 patch_ds_biling_tv_idle_lock_and_clean.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
