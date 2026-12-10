@@ -230,6 +230,9 @@ jobs:
       - name: Add separate Monitor TV page on HP without changing TV cards
         run: python3 patch_ds_biling_tv_monitor_page.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Separate F&B ingredient master, stock updates, and out-of-stock popup
+        run: python3 patch_ds_biling_fnb_stock_separation_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
