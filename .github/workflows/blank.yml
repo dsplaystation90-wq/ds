@@ -66,7 +66,6 @@ jobs:
       - name: Fix Settings > Laporan & Riwayat navigation
         run: python3 patch_ds_biling_fix_report_settings_navigation.py project/DS_GAME_RENTAL_SYSTEM_V1
 
-
       - name: Add mandatory shift stock count and Owner audit
         run: python3 patch_ds_biling_stock_control.py project/DS_GAME_RENTAL_SYSTEM_V1
 
@@ -87,7 +86,6 @@ jobs:
 
       - name: Import DS GAME supplied menu and prices
         run: python3 patch_ds_biling_import_ds_game_menu.py project/DS_GAME_RENTAL_SYSTEM_V1
-
 
       - name: Add employee read-only PS report per TV for current shift
         run: python3 patch_ds_biling_employee_ps_shift_report.py project/DS_GAME_RENTAL_SYSTEM_V1
@@ -147,7 +145,7 @@ jobs:
           PY
 
       - name: Fix employee and Owner F&B stock update with audit trail
-        run: python3 patch_ds_biling_employee_stock_update_fix.py project/DS_GAME_RENTAL_SYSTEM_V1
+        run: python3 patch_ds_biling_employee_stock_update_fix.py project/DS_GAME_RENTAL_SYSTEM_SYSTEM_V1
 
       - name: Add F&B ingredient popups and searchable categories
         run: python3 patch_ds_biling_fnb_search_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
@@ -227,6 +225,9 @@ jobs:
       - name: Apply Premium Dark Navy and Gold theme to HP app only (TV APK unchanged)
         run: python3 patch_ds_biling_hp_premium_theme.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Restore light background on HP dashboard TV cards only
+        run: python3 patch_ds_biling_restore_light_tv_cards.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Add separate Monitor TV page on HP without changing TV cards
         run: python3 patch_ds_biling_tv_monitor_page.py project/DS_GAME_RENTAL_SYSTEM_V1
 
@@ -276,5 +277,3 @@ jobs:
             project/DS_GAME_RENTAL_SYSTEM_V1/remote/build/outputs/apk/debug/*.apk
             project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
-# Rebuild after fixing dashboard Kotlin escaping.
