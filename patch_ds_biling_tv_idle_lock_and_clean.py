@@ -55,6 +55,8 @@ if "private var idleLockEnabled" not in t:
     anchor_index=next((i for i,line in enumerate(lines) if "setupUntil" in line),None)
     if anchor_index is None:
         anchor_index=next((i for i,line in enumerate(lines) if "showRemaining" in line),None)
+    if anchor_index is None:
+        anchor_index=next((i for i,line in enumerate(lines) if "timerPrefs" in line),None)
     if anchor_index is None: raise SystemExit("TV idle state insertion point missing")
     extra=[]
     for declaration in [
