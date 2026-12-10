@@ -233,6 +233,9 @@ jobs:
       - name: Separate F&B ingredient master, stock updates, and out-of-stock popup
         run: python3 patch_ds_biling_fnb_stock_separation_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Open employee account and printer settings in popups
+        run: python3 patch_ds_biling_settings_employee_printer_popups.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
