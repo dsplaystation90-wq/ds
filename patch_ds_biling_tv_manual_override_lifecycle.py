@@ -30,10 +30,10 @@ def timer_transform(part):
     for old,new in replacements:
         if old in part: part=part.replace(old,new,1)
         elif new not in part: raise SystemExit("Timer lifecycle anchor missing: "+old[:60])
-    edit_old='''path.startsWith("/edit?")->{
+    edit_old='''            path.startsWith("/edit?")->{
                 if(duration<=0L)return
                 edit.putLong(timerKey(i,"end"),now+duration.coerceIn(1,1440)*60000L)'''
-    edit_new='''path.startsWith("/edit?")->{
+    edit_new='''            path.startsWith("/edit?")->{
                 if(duration<=0L)return
                 edit.putBoolean("tv_manual_lock_"+i,false).putBoolean("tv_manual_sleep_"+i,false).putBoolean("tv_manual_wake_"+i,false)
                     .putLong(timerKey(i,"end"),now+duration.coerceIn(1,1440)*60000L)'''
