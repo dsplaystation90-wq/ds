@@ -81,12 +81,12 @@ new = '''            c.addView(grid)
             // Give every control row the full popup width and prevent button captions from clipping.
             fun fitTvCardText(v: View) {
                 if (v is TextView) {
-                    v.maxLines = 3
+                    v.setTextColor(Color.WHITE)\n                    v.maxLines = 4
                     v.minHeight = dp(42)
                     v.includeFontPadding = true
                     v.ellipsize = null
                     v.setPadding(dp(6), dp(7), dp(6), dp(7))
-                    v.gravity = Gravity.CENTER
+                    v.gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 }
                 if (v is android.view.ViewGroup) {
                     for (j in 0 until v.childCount) fitTvCardText(v.getChildAt(j))
@@ -104,19 +104,19 @@ new = '''            c.addView(grid)
             val monitorTile=card()
             monitorTile.setPadding(dp(11),dp(12),dp(11),dp(12))
             val tileHead=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-            val tileName=label(n,17f,Color.rgb(31,41,55),true)
+            val tileName=label(n,18f,Color.WHITE,true)
             tileHead.addView(tileName,LinearLayout.LayoutParams(0,-2,1f));tileName.maxLines=2
-            val tileStatus=label(if(timerState(i) in setOf("RUNNING","PAUSED","LOS"))"● AKTIF" else if(timerState(i)=="LOCKED")"● HABIS" else "● KOSONG",10f,green,true);tileHead.addView(tileStatus)
+            val tileStatus=label(if(timerState(i) in setOf("RUNNING","PAUSED","LOS"))"● AKTIF" else if(timerState(i)=="LOCKED")"● HABIS" else "● KOSONG",11f,Color.WHITE,true);tileHead.addView(tileStatus)
             monitorTile.addView(tileHead)
-            monitorTile.addView(label("MONITOR • UNIT %02d".format(i+1),11f,Color.rgb(161,98,7),true))
-            val tileConnection=label(if(ip.isBlank())"● IP BELUM DIISI" else "● MEMERIKSA KONEKSI",11f,yellow,true)
+            monitorTile.addView(label("MONITOR • UNIT %02d".format(i+1),12f,Color.WHITE,true))
+            val tileConnection=label(if(ip.isBlank())"● IP BELUM DIISI" else "● MEMERIKSA KONEKSI",12f,Color.WHITE,true)
             monitorTile.addView(tileConnection)
-            val tileTimer=label(timerDisplay(i),25f,Color.rgb(31,41,55),true).apply{gravity=Gravity.CENTER}
+            val tileTimer=label(timerDisplay(i),26f,Color.WHITE,true).apply{gravity=Gravity.CENTER}
             monitorTile.addView(tileTimer)
             val initialBill=liveBillForTv(i)
-            val tileTotal=label("TOTAL TAGIHAN  Rp"+rupiah(if(initialBill==null)0 else payTotal(initialBill)),17f,Color.rgb(22,163,74),true)
+            val tileTotal=label("TOTAL TAGIHAN  Rp"+rupiah(if(initialBill==null)0 else payTotal(initialBill)),17f,Color.WHITE,true)
             monitorTile.addView(tileTotal)
-            monitorTile.addView(label("Ketuk untuk membuka kontrol TV",9f,Color.rgb(100,116,139)))
+            monitorTile.addView(label("Ketuk untuk membuka kontrol TV",11f,Color.WHITE))
             val tileLp=android.widget.GridLayout.LayoutParams().apply{
                 width=0;height=-2
                 columnSpec=android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED,1f)
