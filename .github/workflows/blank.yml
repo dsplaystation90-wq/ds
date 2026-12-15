@@ -243,6 +243,9 @@ jobs:
       - name: Make all Reguler, VIP, VVIP AC and VVIP Non-AC price inputs visible
         run: python3 patch_ds_biling_show_all_room_prices.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Store Reguler, VIP, VVIP AC and VVIP Non-AC prices independently per PS unit
+        run: python3 patch_ds_biling_independent_room_rate_storage.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
