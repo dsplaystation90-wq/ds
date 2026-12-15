@@ -52,12 +52,19 @@ new='''            val psTotalLabel=label("",12f,Color.rgb(31,41,55),true)
                 allTotalLabel.text="TOTAL SEMUA    Rp"+rupiah(if(currentBill==null)0 else payTotal(currentBill))
             }
             refreshLiveTotals()
-            c.addView(psTotalLabel);c.addView(fnbTotalLabel);c.addView(allTotalLabel)'''
+            c.addView(psTotalLabel);c.addView(fnbTotalLabel);c.addView(allTotalLabel)
+            thread{
+                while(!timer.isAttachedToWindow)Thread.sleep(100)
+                while(timer.isAttachedToWindow){
+                    runOnUiThread{if(timer.isAttachedToWindow)refreshLiveTotals()}
+                    Thread.sleep(1000)
+                }
+            }'''
 if old not in s: raise SystemExit("TV live total labels block not found")
 s=s.replace(old,new,1)
 
 old='''                val shown=timerDisplay(i);runOnUiThread{if(timer.isAttachedToWindow)timer.text=shown};mirrorTimerToTv(i);Thread.sleep(1000)'''
-new='''                val shown=timerDisplay(i);runOnUiThread{if(timer.isAttachedToWindow){timer.text=shown;refreshLiveTotals()}};mirrorTimerToTv(i);Thread.sleep(1000)'''
+new='''                val shown=timerDisplay(i);runOnUiThread{if(timer.isAttachedToWindow)timer.text=shown};mirrorTimerToTv(i);Thread.sleep(1000)'''
 if old not in s: raise SystemExit("TV timer refresh loop not found")
 s=s.replace(old,new,1)
 
