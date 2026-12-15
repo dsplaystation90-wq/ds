@@ -281,6 +281,9 @@ jobs:
       - name: Fix payment dialog text and spinner contrast
         run: python3 patch_ds_biling_payment_dialog_contrast.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Freeze LOS billing and finalize PS session when STOP SESI is pressed
+        run: python3 patch_ds_biling_stop_session_freeze_los.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
