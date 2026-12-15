@@ -81,7 +81,7 @@ new = '''            c.addView(grid)
             // Give every control row the full popup width and prevent button captions from clipping.
             fun fitTvCardText(v: View) {
                 if (v is TextView) {
-                    v.setTextColor(Color.WHITE)\n                    v.maxLines = 4
+                    v.maxLines = 4
                     v.minHeight = dp(42)
                     v.includeFontPadding = true
                     v.ellipsize = null
