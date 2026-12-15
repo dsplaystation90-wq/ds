@@ -81,12 +81,15 @@ new = '''            c.addView(grid)
             // Give every control row the full popup width and prevent button captions from clipping.
             fun fitTvCardText(v: View) {
                 if (v is TextView) {
-                    v.maxLines = 4
-                    v.minHeight = dp(42)
+                    // Keep button captions centered; allow long labels to wrap instead of clipping.
+                    v.maxLines = 2
+                    v.isSingleLine = false
+                    v.minHeight = dp(46)
                     v.includeFontPadding = true
                     v.ellipsize = null
-                    v.setPadding(dp(6), dp(7), dp(6), dp(7))
-                    v.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                    v.textSize = 12f
+                    v.setPadding(dp(5), dp(8), dp(5), dp(8))
+                    v.gravity = Gravity.CENTER
                 }
                 if (v is android.view.ViewGroup) {
                     for (j in 0 until v.childCount) fitTvCardText(v.getChildAt(j))
