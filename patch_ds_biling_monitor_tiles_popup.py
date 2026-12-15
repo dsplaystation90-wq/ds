@@ -91,6 +91,9 @@ new = '''            c.addView(grid)
             monitorTile.addView(tileConnection)
             val tileTimer=label(timerDisplay(i),25f,Color.rgb(31,41,55),true).apply{gravity=Gravity.CENTER}
             monitorTile.addView(tileTimer)
+            val initialBill=liveBillForTv(i)
+            val tileTotal=label("TOTAL TAGIHAN  Rp"+rupiah(if(initialBill==null)0 else payTotal(initialBill)),17f,Color.rgb(22,163,74),true)
+            monitorTile.addView(tileTotal)
             monitorTile.addView(label("Ketuk untuk membuka kontrol TV",9f,Color.rgb(100,116,139)))
             val tileLp=android.widget.GridLayout.LayoutParams().apply{
                 width=0;height=-2
@@ -113,9 +116,12 @@ new = '''            c.addView(grid)
                 while(!isFinishing && monitorGrid.isAttachedToWindow){
                     if(monitorTile.isAttachedToWindow){
                         val state=timerState(i)
+                        val currentBill=liveBillForTv(i)
+                        val totalText="TOTAL TAGIHAN  Rp"+rupiah(if(currentBill==null)0 else payTotal(currentBill))
                         runOnUiThread{
                             if(monitorTile.isAttachedToWindow){
                                 tileTimer.text=timerDisplay(i)
+                                tileTotal.text=totalText
                                 tileStatus.text=if(state=="RUNNING"||state=="PAUSED"||state=="LOS")"● AKTIF" else if(state=="LOCKED")"● HABIS" else "● KOSONG"
                                 tileStatus.setTextColor(if(state=="RUNNING"||state=="PAUSED"||state=="LOS")green else if(state=="LOCKED")red else muted)
                             }
