@@ -95,12 +95,17 @@ new = '''            c.addView(grid)
                     for (j in 0 until v.childCount) fitTvCardText(v.getChildAt(j))
                 }
             }
+            grid.layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
             for (j in 0 until grid.childCount) {
                 val child = grid.getChildAt(j)
-                child.layoutParams = child.layoutParams.apply {
-                    width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                    height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                }
+                val childLp = child.layoutParams as android.widget.GridLayout.LayoutParams
+                childLp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                childLp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                childLp.columnSpec = android.widget.GridLayout.spec(0)
+                child.layoutParams = childLp
                 fitTvCardText(child)
             }
 
@@ -135,6 +140,10 @@ new = '''            c.addView(grid)
                     .setView(scroll).setPositiveButton("TUTUP",null).create()
                 tvDialog?.setOnDismissListener{(c.parent as? android.view.ViewGroup)?.removeView(c)}
                 tvDialog?.show()
+                tvDialog?.window?.setLayout(
+                    (resources.displayMetrics.widthPixels-dp(28)).coerceAtLeast(dp(280)),
+                    (resources.displayMetrics.heightPixels*0.86f).toInt()
+                )
             }
             thread{
                 while(!isFinishing && content.indexOfChild(monitorGrid)<0)Thread.sleep(100)
