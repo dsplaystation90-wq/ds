@@ -82,14 +82,14 @@ new = '''            c.addView(grid)
             val monitorTile=card()
             monitorTile.setPadding(dp(11),dp(12),dp(11),dp(12))
             val tileHead=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-            val tileName=label(n.uppercase(Locale.getDefault()),14f,Color.rgb(31,41,55),true)
-            tileHead.addView(tileName,LinearLayout.LayoutParams(0,-2,1f))
+            val tileName=label(n,17f,Color.rgb(31,41,55),true)
+            tileHead.addView(tileName,LinearLayout.LayoutParams(0,-2,1f));tileName.maxLines=2
             val tileStatus=label(if(timerState(i) in setOf("RUNNING","PAUSED","LOS"))"● AKTIF" else if(timerState(i)=="LOCKED")"● HABIS" else "● KOSONG",10f,green,true);tileHead.addView(tileStatus)
             monitorTile.addView(tileHead)
-            monitorTile.addView(label("MONITOR • UNIT %02d".format(i+1),9f,Color.rgb(161,98,7),true))
-            val tileConnection=label(if(ip.isBlank())"● IP BELUM DIISI" else "● MEMERIKSA KONEKSI",9f,yellow,true)
+            monitorTile.addView(label("MONITOR • UNIT %02d".format(i+1),11f,Color.rgb(161,98,7),true))
+            val tileConnection=label(if(ip.isBlank())"● IP BELUM DIISI" else "● MEMERIKSA KONEKSI",11f,yellow,true)
             monitorTile.addView(tileConnection)
-            val tileTimer=label(timerDisplay(i),19f,Color.rgb(31,41,55),true).apply{gravity=Gravity.CENTER}
+            val tileTimer=label(timerDisplay(i),25f,Color.rgb(31,41,55),true).apply{gravity=Gravity.CENTER}
             monitorTile.addView(tileTimer)
             monitorTile.addView(label("Ketuk untuk membuka kontrol TV",9f,Color.rgb(100,116,139)))
             val tileLp=android.widget.GridLayout.LayoutParams().apply{
@@ -132,5 +132,9 @@ new = '''            c.addView(grid)
 assert old in s, "TV card attachment anchor not found"
 s = s.replace(old, new, 1)
 
+# Improve generated control popup layout after the original TV card is built.
+s=s.replace('val grid=android.widget.GridLayout(this).apply{columnCount=2}', 'val grid=android.widget.GridLayout(this).apply{columnCount=1}', 1)
+s=s.replace('                tvDialog?.show()\\n            }', '                tvDialog?.show()\\n                tvDialog?.window?.setLayout((resources.displayMetrics.widthPixels-dp(28)).coerceAtLeast(dp(280)),(resources.displayMetrics.heightPixels*0.86f).toInt())\\n            }', 1)
+s=s.replace('namesBox.addView(label(n.uppercase(Locale.getDefault()),19f,white,true))', 'namesBox.addView(label(n,19f,white,true))', 1)
 p.write_text(s, encoding="utf-8")
 print("Beranda now shows monitor tiles; tapping a tile opens that TV's original control card in a popup.")
