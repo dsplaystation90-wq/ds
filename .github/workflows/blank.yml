@@ -272,6 +272,9 @@ jobs:
       - name: Fix hourly package live billing to show selected package price
         run: python3 patch_ds_biling_hourly_package_live_bill.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Stop LOS billing when finite rental timer expires
+        run: python3 patch_ds_biling_stop_los_on_timer_expiry.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
