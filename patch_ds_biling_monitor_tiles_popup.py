@@ -24,7 +24,8 @@ old = '''            thread{while(!timer.isAttachedToWindow)Thread.sleep(100);wh
             }}
 '''
 new = '''            thread{
-                while(!isFinishing){
+                while(!isFinishing && content.indexOfChild(monitorGrid)<0)Thread.sleep(100)
+                while(!isFinishing && monitorGrid.isAttachedToWindow){
                     if(timer.isAttachedToWindow){
                         if(timerState(i)=="RUNNING"&&prefs.getLong(timerKey(i,"end"),0L)<=System.currentTimeMillis())prefs.edit().putLong(timerKey(i,"end"),0L).putString(timerKey(i,"mode"),"LOCKED").apply()
                         val shown=timerDisplay(i)
@@ -48,7 +49,8 @@ old = '''            thread{
             val duration=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
 '''
 new = '''            thread{
-                while(!isFinishing){
+                while(!isFinishing && content.indexOfChild(monitorGrid)<0)Thread.sleep(100)
+                while(!isFinishing && monitorGrid.isAttachedToWindow){
                     if(timer.isAttachedToWindow)runOnUiThread{if(timer.isAttachedToWindow)refreshLiveTotals()}
                     Thread.sleep(1000)
                 }
@@ -107,7 +109,8 @@ new = '''            c.addView(grid)
                 tvDialog?.show()
             }
             thread{
-                while(!isFinishing){
+                while(!isFinishing && content.indexOfChild(monitorGrid)<0)Thread.sleep(100)
+                while(!isFinishing && monitorGrid.isAttachedToWindow){
                     if(monitorTile.isAttachedToWindow){
                         val state=timerState(i)
                         runOnUiThread{
