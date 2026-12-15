@@ -245,6 +245,8 @@ jobs:
 
       - name: Store Reguler, VIP, VVIP AC and VVIP Non-AC prices independently per PS unit
         run: python3 patch_ds_biling_independent_room_rate_storage.py project/DS_GAME_RENTAL_SYSTEM_V1
+      - name: Fix live LOS billing totals and room-specific rates
+        run: python3 patch_ds_biling_live_los_amount.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Save generated Kotlin source for diagnosis
         if: always()
