@@ -248,6 +248,9 @@ jobs:
       - name: Fix live LOS billing totals and room-specific rates
         run: python3 patch_ds_biling_live_los_amount.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Ensure extra stik and orang prices are visible in Owner Settings (final)
+        run: python3 patch_ds_biling_extra_charge_settings_menu_final.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
