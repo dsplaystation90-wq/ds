@@ -240,6 +240,9 @@ jobs:
       - name: Open F&B product management and reports in popups
         run: python3 patch_ds_biling_fnb_products_reports_popups.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Make all Reguler, VIP, VVIP AC and VVIP Non-AC price inputs visible
+        run: python3 patch_ds_biling_show_all_room_prices.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
