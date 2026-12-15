@@ -254,6 +254,9 @@ jobs:
       - name: Move Refresh to dashboard top and auto-check TV connection every 5 seconds
         run: python3 patch_ds_biling_refresh_top_auto5s.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Show Monitor TV tiles on Beranda and open the matching TV control card in a popup
+        run: python3 patch_ds_biling_monitor_tiles_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
