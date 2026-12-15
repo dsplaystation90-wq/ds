@@ -78,6 +78,28 @@ old = '''            c.addView(grid);content.addView(c);gap(content,12)
         val bottom=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
 '''
 new = '''            c.addView(grid)
+            // Give every control row the full popup width and prevent button captions from clipping.
+            fun fitTvCardText(v: View) {
+                if (v is TextView) {
+                    v.maxLines = 3
+                    v.minHeight = dp(42)
+                    v.includeFontPadding = true
+                    v.ellipsize = null
+                    v.setPadding(dp(6), dp(7), dp(6), dp(7))
+                    v.gravity = Gravity.CENTER
+                }
+                if (v is android.view.ViewGroup) {
+                    for (j in 0 until v.childCount) fitTvCardText(v.getChildAt(j))
+                }
+            }
+            for (j in 0 until grid.childCount) {
+                val child = grid.getChildAt(j)
+                child.layoutParams = child.layoutParams.apply {
+                    width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                    height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                }
+                fitTvCardText(child)
+            }
 
             val monitorTile=card()
             monitorTile.setPadding(dp(11),dp(12),dp(11),dp(12))
