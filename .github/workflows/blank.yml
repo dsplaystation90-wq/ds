@@ -251,6 +251,9 @@ jobs:
       - name: Ensure extra stik and orang prices are visible in Owner Settings (final)
         run: python3 patch_ds_biling_extra_charge_settings_menu_final.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Move Refresh to dashboard top and auto-check TV connection every 5 seconds
+        run: python3 patch_ds_biling_refresh_top_auto5s.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
