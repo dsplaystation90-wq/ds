@@ -10,10 +10,10 @@ s=p.read_text(encoding="utf-8")
 # can identify the extra-person and extra-controller income separately.
 if "private fun extraChargeAmount(billId:Long)" not in s:
     helper=r'''
-    private data class ExtraCharge(val room:String,val people:Int,val extraPeople:Int,val personRate:Int,val sticks:Int,val stickRate:Int){
+    private data class ExtraCharge(val room:String,val people:Int,val extraPeople:Int,val personRate:Int,val sticks:Int,val stickRate:Int,val miscNote:String="",val miscAmount:Int=0){
         val peopleTotal:Int get()=extraPeople*personRate
         val stickTotal:Int get()=sticks*stickRate
-        val total:Int get()=peopleTotal+stickTotal
+        val total:Int get()=peopleTotal+stickTotal+miscAmount
     }
     private fun extraCharge(billId:Long):ExtraCharge? {
         val raw=prefs.getString("bill_extra_"+billId,"") ?: ""
@@ -21,7 +21,8 @@ if "private fun extraChargeAmount(billId:Long)" not in s:
         val a=raw.split("|")
         if(a.size<6)return null
         return ExtraCharge(a[0],a[1].toIntOrNull()?:0,a[2].toIntOrNull()?:0,
-            a[3].toIntOrNull()?:0,a[4].toIntOrNull()?:0,a[5].toIntOrNull()?:0)
+            a[3].toIntOrNull()?:0,a[4].toIntOrNull()?:0,a[5].toIntOrNull()?:0,
+            if(a.size>6)a[6] else "",if(a.size>7)a[7].toIntOrNull()?:0 else 0)
     }
     private fun extraChargeAmount(billId:Long)=extraCharge(billId)?.total?:0
 
@@ -68,25 +69,32 @@ if "private fun extraChargeAmount(billId:Long)" not in s:
         val old=extraCharge(bill.id)
         val people=field("Jumlah seluruh pelanggan di ruangan ini",old?.people?.toString()?:"$capacity",true)
         val sticks=field("Jumlah stik tambahan",old?.sticks?.toString()?: "0",true)
+        val miscNote=field("Keterangan biaya tambahan tidak terduga",old?.miscNote?: "",false)
+        val miscAmount=field("Nominal biaya tambahan tidak terduga (Rp)",old?.miscAmount?.toString()?: "0",true)
         val box=dialogColumn()
         box.addView(label(tv+" • "+room+" ROOM",15f,cyan,true))
         box.addView(label("Kapasitas: $capacity orang • Tarif kelebihan: Rp"+rupiah(personRate)+"/orang",12f,muted))
         box.addView(people)
         box.addView(label("Tarif stik tambahan: Rp"+rupiah(stickRate)+"/stik",12f,muted))
         box.addView(sticks)
+        box.addView(label("BIAYA TAMBAHAN LAIN-LAIN / TIDAK TERDUGA",14f,cyan,true))
+        box.addView(miscNote)
+        box.addView(miscAmount)
+        box.addView(label("Isi keterangan dan nominal bila ada biaya tak terduga. Isi 0 bila tidak ada.",11f,muted))
         if(old!=null)box.addView(label("Biaya tambahan saat ini: Rp"+rupiah(old.total),12f,yellow,true))
         AlertDialog.Builder(this).setTitle("BIAYA TAMBAHAN • "+tv)
             .setView(box).setPositiveButton("SIMPAN KE TAGIHAN"){_,_->
                 val count=people.text.toString().toIntOrNull()?:-1
                 val stickCount=sticks.text.toString().toIntOrNull()?:-1
-                if(count<0||stickCount<0){
+                val miscValue=miscAmount.text.toString().toIntOrNull()?:-1
+                if(count<0||stickCount<0||miscValue<0){
                     Toast.makeText(this,"Jumlah orang dan stik harus angka 0 atau lebih",Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
                 val extra=(count-capacity).coerceAtLeast(0)
-                val detail=ExtraCharge(room,count,extra,personRate,stickCount,stickRate)
+                val detail=ExtraCharge(room,count,extra,personRate,stickCount,stickRate,miscNote.text.toString().trim(),miscValue)
                 prefs.edit().putString("bill_extra_"+bill.id,
-                    listOf(detail.room,detail.people,detail.extraPeople,detail.personRate,detail.sticks,detail.stickRate).joinToString("|")).apply()
+                    listOf(detail.room,detail.people,detail.extraPeople,detail.personRate,detail.sticks,detail.stickRate,detail.miscNote,detail.miscAmount).joinToString("|")).apply()
                 Toast.makeText(this,"Biaya tambahan Rp"+rupiah(detail.total)+" dimasukkan ke tagihan "+tv,Toast.LENGTH_LONG).show()
                 showTvBillDialog(tvIndex)
             }.setNegativeButton("BATAL",null).show()
@@ -106,6 +114,7 @@ old='appendLine("TOTAL TAGIHAN: Rp"+rupiah(total))'
 new='''extraCharge(b.id)?.let{e->
                 appendLine("Biaya tambahan orang ("+e.extraPeople+" x Rp"+rupiah(e.personRate)+"): Rp"+rupiah(e.peopleTotal))
                 appendLine("Tambahan stik ("+e.sticks+" x Rp"+rupiah(e.stickRate)+"): Rp"+rupiah(e.stickTotal))
+                if(e.miscAmount>0)appendLine("Biaya lain-lain "+e.miscNote+": Rp"+rupiah(e.miscAmount))
             }
             appendLine("TOTAL TAGIHAN: Rp"+rupiah(total))'''
 if old not in s: raise SystemExit("Payment receipt total line missing")
@@ -118,6 +127,7 @@ new='''box.addView(label("TOTAL F&B: Rp"+rupiah(bill.fnb),15f,white,true))
         if(extra!=null){
             box.addView(label("TAMBAHAN ORANG ("+extra.extraPeople+"): Rp"+rupiah(extra.peopleTotal),13f,yellow,true))
             box.addView(label("TAMBAHAN STIK ("+extra.sticks+"): Rp"+rupiah(extra.stickTotal),13f,yellow,true))
+            if(extra.miscAmount>0)box.addView(label("BIAYA LAIN-LAIN ("+extra.miscNote+"): Rp"+rupiah(extra.miscAmount),13f,yellow,true))
         }'''
 if old not in s: raise SystemExit("Per-TV bill dialog F&B line missing")
 s=s.replace(old,new,1)
