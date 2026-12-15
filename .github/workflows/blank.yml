@@ -278,6 +278,9 @@ jobs:
       - name: Restore payment dialog after STOP RENTAL
         run: python3 patch_ds_biling_restore_payment_after_stop.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Fix payment dialog text and spinner contrast
+        run: python3 patch_ds_biling_payment_dialog_contrast.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
