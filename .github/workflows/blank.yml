@@ -269,6 +269,9 @@ jobs:
       - name: Fix dashboard to show actual F&B ingredient stock
         run: python3 patch_ds_biling_dashboard_ingredient_stock.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Fix hourly package live billing to show selected package price
+        run: python3 patch_ds_biling_hourly_package_live_bill.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
