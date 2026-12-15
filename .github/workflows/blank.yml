@@ -257,6 +257,9 @@ jobs:
       - name: Show Monitor TV tiles on Beranda and open the matching TV control card in a popup
         run: python3 patch_ds_biling_monitor_tiles_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Apply premium gaming design to Monitor TV cards
+        run: python3 patch_ds_biling_monitor_tiles_visual.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Make TV APK auto-start and reconnect after power/network interruption
         run: python3 patch_ds_biling_tv_auto_reconnect.py project/DS_GAME_RENTAL_SYSTEM_V1
 
