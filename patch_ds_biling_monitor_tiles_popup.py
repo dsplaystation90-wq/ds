@@ -82,9 +82,11 @@ new = '''            c.addView(grid)
             val tileHead=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
             val tileName=label(n.uppercase(Locale.getDefault()),14f,Color.rgb(31,41,55),true)
             tileHead.addView(tileName,LinearLayout.LayoutParams(0,-2,1f))
-            val tileStatus=label("● MEMERIKSA",10f,yellow,true);tileHead.addView(tileStatus)
+            val tileStatus=label(if(timerState(i) in setOf("RUNNING","PAUSED","LOS"))"● AKTIF" else if(timerState(i)=="LOCKED")"● HABIS" else "● KOSONG",10f,green,true);tileHead.addView(tileStatus)
             monitorTile.addView(tileHead)
             monitorTile.addView(label("MONITOR • UNIT %02d".format(i+1),9f,Color.rgb(161,98,7),true))
+            val tileConnection=label(if(ip.isBlank())"● IP BELUM DIISI" else "● MEMERIKSA KONEKSI",9f,yellow,true)
+            monitorTile.addView(tileConnection)
             val tileTimer=label(timerDisplay(i),19f,Color.rgb(31,41,55),true).apply{gravity=Gravity.CENTER}
             monitorTile.addView(tileTimer)
             monitorTile.addView(label("Ketuk untuk membuka kontrol TV",9f,Color.rgb(100,116,139)))
@@ -108,15 +110,14 @@ new = '''            c.addView(grid)
                 while(!isFinishing){
                     if(monitorTile.isAttachedToWindow){
                         val state=timerState(i)
-                        val onlineText=if(ip.isBlank())"● IP BELUM DIISI" else "● PERIKSA"
                         runOnUiThread{
                             if(monitorTile.isAttachedToWindow){
                                 tileTimer.text=timerDisplay(i)
-                                tileStatus.text=if(state=="RUNNING"||state=="PAUSED"||state=="LOS")"● AKTIF" else if(state=="LOCKED")"● HABIS" else onlineText
+                                tileStatus.text=if(state=="RUNNING"||state=="PAUSED"||state=="LOS")"● AKTIF" else if(state=="LOCKED")"● HABIS" else "● KOSONG"
                                 tileStatus.setTextColor(if(state=="RUNNING"||state=="PAUSED"||state=="LOS")green else if(state=="LOCKED")red else muted)
                             }
                         }
-                        if(ip.isNotBlank())checkTvConnection(ip,ports().getOrElse(i){"8765"},tileStatus)
+                        if(ip.isNotBlank())checkTvConnection(ip,ports().getOrElse(i){"8765"},tileConnection)
                     }
                     Thread.sleep(5000)
                 }
