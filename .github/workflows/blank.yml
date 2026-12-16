@@ -316,6 +316,9 @@ jobs:
       - name: Include petty cash, ingredient purchases and internal use in shift report
         run: python3 patch_ds_biling_cash_ledger_shift_report.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Start every new hourly or LOS customer with a fresh bill and receipt
+        run: python3 patch_ds_biling_fresh_bill_each_session.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
