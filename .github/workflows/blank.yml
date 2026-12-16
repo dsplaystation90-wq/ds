@@ -290,6 +290,9 @@ jobs:
       - name: Correct Paket Hemat as a Reguler tariff and wake TV on BERSIHKAN
         run: python3 patch_ds_biling_paket_hemat_reguler_and_wake.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Fix live hourly billing to use the selected room tariff
+        run: python3 patch_ds_biling_live_hourly_room_rate.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
