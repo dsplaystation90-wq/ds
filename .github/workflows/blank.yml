@@ -231,6 +231,7 @@ jobs:
       - name: Add separate Monitor TV page on HP without changing TV cards
         run: python3 patch_ds_biling_tv_monitor_page.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      # Responsive ingredient stock popup: scrollable and sized to the device screen.
       - name: Separate F&B ingredient master, stock updates, and out-of-stock popup
         run: python3 patch_ds_biling_fnb_stock_separation_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
 
