@@ -80,8 +80,8 @@ once('''val labels=if(isLos)rows.map{it.name+" • Rp"+rupiah(roomLosRate(it,roo
 '''val labels=if(isLos)packageUnits.map{it.name+" • Rp"+rupiah(roomLosRate(it,room))+"/menit"}
                 else packageUnits.map{it.name+" • Rp"+rupiah(roomHourlyRate(it,room))+"/jam"}''',
      "filter daftar PS3/PS4")
-# Make empty state disable the spinner, and ensure selected index maps to the filtered list.
-s = s.replace("spinner.isEnabled=rows.isNotEmpty()", "spinner.isEnabled=packageUnits.isNotEmpty()", 1)
+# Ensure selected index maps to the filtered list. An empty adapter is safe;
+# the start action checks for a selected eligible unit.
 s = s.replace("availableUnits.getOrNull(hourlySpinner.selectedItemPosition)", "packageUnits.getOrNull(hourlySpinner.selectedItemPosition)")
 s = s.replace("availableUnits.getOrNull(losSpinner.selectedItemPosition)", "packageUnits.getOrNull(losSpinner.selectedItemPosition)")
 
@@ -102,6 +102,10 @@ if 'val economyH=field("PAKET HEMAT' not in s:
     once('''val values=listOf(regH,regL,vipH,vipL,acH,acL,nonH,nonL).map{it.text.toString().toIntOrNull()?:0}''',
 '''val values=listOf(regH,regL,vipH,vipL,acH,acL,nonH,nonL,economyH,economyL).map{it.text.toString().toIntOrNull()?:0}''',
          "validasi harga")
+    s, n = re.subn(r'if\(values\.any\{it<=0\}\)\{',
+        'val requiredValues=values.take(8)+(if(isEconomyEligibleUnit(old))values.drop(8) else emptyList())\\n                if(requiredValues.any{it<=0}){',
+        s, count=1)
+    if n != 1: raise SystemExit("Validasi harga PS tidak ditemukan")
     once('''.putInt("ps_vvip_nonac_hourly_"+old.id,values[6]).putInt("ps_vvip_nonac_los_"+old.id,values[7])
                         .apply()''',
 ''' .putInt("ps_vvip_nonac_hourly_"+old.id,values[6]).putInt("ps_vvip_nonac_los_"+old.id,values[7])
