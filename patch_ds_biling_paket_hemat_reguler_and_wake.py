@@ -107,11 +107,14 @@ r = r.replace('PAKET HEMAT (KHUSUS PS3 & PS4)', 'REGULER - PAKET HEMAT (KHUSUS P
 
 # The BERSIHKAN route must wake the display even if stale pausedRemaining exists.
 # It must not touch endAt, pausedRemaining or lossMode: active/paused rental and billing survive.
-setup_pattern = r'(?m)^(\s*)path\s*==\s*"/setup10"\s*->\s*\{.*?^\s*\}'
-m = re.search(setup_pattern, t, re.S)
+m = re.search(r'(?m)^([ \t]*)path\s*==\s*"/setup10"\s*->\s*\{', t)
 if not m:
     raise SystemExit("TV /setup10 route not found for wake fix")
 indent = m.group(1)
+close = t.find("\n" + indent + "}", m.end())
+if close < 0:
+    raise SystemExit("TV /setup10 closing brace not found safely")
+route_end = close + len("\n" + indent + "}")
 setup = (
     indent + 'path == "/setup10" -> {\n' +
     indent + '    val now = System.currentTimeMillis()\n' +
@@ -120,7 +123,7 @@ setup = (
     indent + '    black = false; message = ""\n' +
     indent + '}'
 )
-t = t[:m.start()] + setup + t[m.end():]
+t = t[:m.start()] + setup + t[route_end:]
 
 if 'listOf("REGULER","VIP","VVIP AC","VVIP NON-AC")' not in r:
     raise SystemExit("Final check: fifth room option still present")
