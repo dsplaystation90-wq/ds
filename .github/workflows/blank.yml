@@ -334,3 +334,5 @@ jobs:
           if-no-files-found: error
 
 # Trigger build for TV card text clipping fix.
+
+# Rebuild after adding persistent per-TV session selections and LOS duration visibility fix.
