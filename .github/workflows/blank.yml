@@ -295,6 +295,9 @@ jobs:
       - name: Persist TV room, PS unit, tariff and JAM/LOS session; hide duration for LOS
         run: python3 patch_ds_biling_persist_tv_session_and_los_ui.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Reset active bill link after STOP so every new rental gets a fresh bill
+        run: python3 patch_ds_biling_new_session_bill_reset.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
