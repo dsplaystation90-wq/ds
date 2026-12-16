@@ -287,6 +287,9 @@ jobs:
       - name: Add Paket Hemat room for PS3 and PS4 with separate hourly and LOS rates
         run: python3 patch_ds_biling_paket_hemat.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Correct Paket Hemat as a Reguler tariff and wake TV on BERSIHKAN
+        run: python3 patch_ds_biling_paket_hemat_reguler_and_wake.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
