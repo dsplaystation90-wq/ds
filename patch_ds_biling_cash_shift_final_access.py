@@ -35,9 +35,9 @@ block=block.replace('.setView(ScrollView(this).apply{addView(box)})',
 block=block.replace('.setView(summary)',
                     '.setView(ScrollView(this).apply{isFillViewport=true;addView(summary)})')
 block=block.replace('.setNegativeButton("KEMBALI HITUNG",null).show()',
-                    '.setNegativeButton("KEMBALI HITUNG",null).create().apply{setOnShowListener{window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)}}.show()')
+                    '.setNegativeButton("KEMBALI HITUNG",null).create().apply{setOnShowListener{window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);window?.setLayout((resources.displayMetrics.widthPixels*0.94f).toInt(),(resources.displayMetrics.heightPixels*0.82f).toInt())}}.show()')
 block=block.replace('.setNegativeButton("BATAL",null).show()',
-                    '.setNegativeButton("BATAL",null).create().apply{setOnShowListener{window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)}}.show()')
+                    '.setNegativeButton("BATAL",null).create().apply{setOnShowListener{window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);window?.setLayout((resources.displayMetrics.widthPixels*0.94f).toInt(),(resources.displayMetrics.heightPixels*0.82f).toInt())}}.show()')
 s=s[:start]+block+s[end:]
 
 p.write_text(s,encoding="utf-8")
