@@ -11,22 +11,40 @@ if "private fun fnbStockManagementPage()" not in s:
     if marker not in s: raise SystemExit("fnbOutOfStockPage anchor missing")
     helper=r'''
     private fun fnbStockManagementPage(){
-        title("STOK BAHAN F&B","Persediaan saat ini. Halaman ini tidak menampilkan harga pokok atau keuntungan.")
         val rows=fnbIngredients()
+        val box=dialogColumn()
+        box.addView(label("STOK BAHAN F&B",17f,white,true))
+        box.addView(label("Persediaan bahan saat ini. Pilih tindakan pada bahan yang ingin diubah.",12f,muted))
+        gap(box,8)
         if(rows.isEmpty()){
-            content.addView(label("Belum ada bahan. Minta Owner menambahkan data bahan terlebih dahulu.",13f,muted))
+            box.addView(label("Belum ada bahan. Minta Owner menambahkan data bahan terlebih dahulu.",13f,muted))
         }
         rows.forEach{ing->
             val c=card()
             c.addView(label(ing.name,15f,white,true))
             c.addView(label("STOK TERSEDIA: "+ing.stock+" sachet",13f,if(ing.stock<=0)red else green,true))
-            val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-            actions.addView(btn("＋ STOK MASUK",green){fnbAddIngredientStock(ing)},LinearLayout.LayoutParams(0,-2,1f))
-            actions.addView(btn("KOREKSI STOK FISIK",blue){editFnbIngredientStock(ing)},LinearLayout.LayoutParams(0,-2,1f))
-            c.addView(actions)
-            content.addView(c);gap(content,7)
+            c.addView(btn("＋ STOK MASUK",green){fnbAddIngredientStock(ing)})
+            gap(c,5)
+            c.addView(btn("KOREKSI STOK FISIK",blue){editFnbIngredientStock(ing)})
+            box.addView(c);gap(box,8)
         }
-        content.addView(btn("KEMBALI KE KELOLA F&B",panel){tab="F&B";render()})
+        val scroll=ScrollView(this).apply{
+            isFillViewport=true
+            isVerticalScrollBarEnabled=true
+            addView(box)
+        }
+        val dialog=AlertDialog.Builder(this)
+            .setTitle("LIHAT & UPDATE STOK BAHAN")
+            .setView(scroll)
+            .setNegativeButton("TUTUP",null)
+            .create()
+        dialog.setOnShowListener{
+            val metrics=resources.displayMetrics
+            dialog.window?.setLayout((metrics.widthPixels*0.94f).toInt(),(metrics.heightPixels*0.82f).toInt())
+            dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        dialog.show()
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels*0.94f).toInt(),(resources.displayMetrics.heightPixels*0.82f).toInt())
     }
 
     private fun fnbOutOfStockPopup(){
