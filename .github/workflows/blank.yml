@@ -307,6 +307,9 @@ jobs:
       - name: Put cash ledger and shift close buttons on the dashboard for all staff
         run: python3 patch_ds_biling_dashboard_cash_shift_access.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Make petty cash and shift save-report buttons visible and resize-safe
+        run: python3 patch_ds_biling_cash_shift_final_access.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
