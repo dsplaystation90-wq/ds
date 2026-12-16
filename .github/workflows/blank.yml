@@ -313,6 +313,9 @@ jobs:
       - name: Convert petty cash to popup, fix internal-use form and move shift save action to top
         run: python3 patch_ds_biling_cash_popup_internal_top_save.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Put shift save and close action at the top-right of physical stock title
+        run: python3 patch_ds_biling_stock_close_title_action.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Include petty cash, ingredient purchases and internal use in shift report
         run: python3 patch_ds_biling_cash_ledger_shift_report.py project/DS_GAME_RENTAL_SYSTEM_V1
 
