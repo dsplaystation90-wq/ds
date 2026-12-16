@@ -136,8 +136,7 @@ once(
                 if(position!=lastModePosition && !activeSession){lastModePosition=position;prefs.edit().putString(draftPrefix+"mode",if(position==1)"LOS" else "PER JAM").apply()}
                 refreshDurationVisibility();updatePrice()
             }}
-            hours.addTextChangedListener(android.text.TextWatcherAdapter { if(!activeSession)prefs.edit().putInt(draftPrefix+"duration",((hours.text.toString().toIntOrNull()?:0)*60+(mins.text.toString().toIntOrNull()?:0)).coerceAtLeast(0)).apply() })
-            mins.addTextChangedListener(android.text.TextWatcherAdapter { if(!activeSession)prefs.edit().putInt(draftPrefix+"duration",((hours.text.toString().toIntOrNull()?:0)*60+(mins.text.toString().toIntOrNull()?:0)).coerceAtLeast(0)).apply() })''',
+            ''',
 "hide LOS duration and restore duration"
 )
 
