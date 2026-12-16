@@ -71,6 +71,8 @@ helper=r'''
                         val updated=current.toMutableList().also{it.removeAt(index)}.filter{it.isNotBlank()}
                         prefs.edit().putString("ps_sessions",updated.joinToString("\n")).apply()
                         Toast.makeText(this,"Satu transaksi PS dihapus. Total laporan dihitung ulang.",Toast.LENGTH_LONG).show()
+                        // Bersihkan kartu lama lalu bangun ulang daftar dari data terbaru.
+                        content.removeAllViews()
                         psTransactionDetailsPage()
                     }.show()
             })
