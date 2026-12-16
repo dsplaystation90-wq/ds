@@ -45,7 +45,7 @@ if s.count(old_los) != 1:
     raise SystemExit(f"LOS start anchor count={s.count(old_los)}")
 s = s.replace(old_los, new_los, 1)
 
-if s.count("beginFreshTvBillingSession(tv)") != 3:
-    raise SystemExit("Expected helper plus hourly and LOS call sites")
+if s.count("beginFreshTvBillingSession(tv)") != 2:
+    raise SystemExit("Expected exactly two call sites: hourly and LOS")
 p.write_text(s, encoding="utf-8")
 print("PASS: new hourly and LOS sessions clear only the active bill link and start a fresh receipt window; historical bills remain saved.")
