@@ -89,7 +89,7 @@ jobs:
 
       - name: Add employee read-only PS report per TV for current shift
         run: python3 patch_ds_biling_employee_ps_shift_report.py project/DS_GAME_RENTAL_SYSTEM_V1
-
+\n      - name: Show employee shift close button and require physical stock count\n        run: python3 patch_ds_biling_employee_shift_close_button.py project/DS_GAME_RENTAL_SYSTEM_V1\n
       - name: Add cashier expenses, ingredient purchases and internal F&B usage
         run: python3 patch_ds_biling_cash_internal_use.py project/DS_GAME_RENTAL_SYSTEM_V1
 
