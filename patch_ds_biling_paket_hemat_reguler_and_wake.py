@@ -107,14 +107,25 @@ r = r.replace('PAKET HEMAT (KHUSUS PS3 & PS4)', 'REGULER - PAKET HEMAT (KHUSUS P
 
 # The BERSIHKAN route must wake the display even if stale pausedRemaining exists.
 # It must not touch endAt, pausedRemaining or lossMode: active/paused rental and billing survive.
-m = re.search(r'(?m)^([ \t]*)path\s*==\s*"/setup10"\s*->\s*\{', t)
-if not m:
+needle = 'path == "/setup10" -> {'
+pos = t.find(needle)
+if pos < 0:
     raise SystemExit("TV /setup10 route not found for wake fix")
-indent = m.group(1)
-close = t.find("\n" + indent + "}", m.end())
-if close < 0:
-    raise SystemExit("TV /setup10 closing brace not found safely")
-route_end = close + len("\n" + indent + "}")
+line_start = t.rfind("\n", 0, pos) + 1
+indent = t[line_start:pos]
+open_brace = t.find("{", pos)
+depth = 0
+route_end = -1
+for index in range(open_brace, len(t)):
+    if t[index] == "{":
+        depth += 1
+    elif t[index] == "}":
+        depth -= 1
+        if depth == 0:
+            route_end = index + 1
+            break
+if route_end < 0:
+    raise SystemExit("TV /setup10 block is not balanced")
 setup = (
     indent + 'path == "/setup10" -> {\n' +
     indent + '    val now = System.currentTimeMillis()\n' +
@@ -123,7 +134,7 @@ setup = (
     indent + '    black = false; message = ""\n' +
     indent + '}'
 )
-t = t[:m.start()] + setup + t[route_end:]
+t = t[:line_start] + setup + t[route_end:]
 
 if 'listOf("REGULER","VIP","VVIP AC","VVIP NON-AC")' not in r:
     raise SystemExit("Final check: fifth room option still present")
