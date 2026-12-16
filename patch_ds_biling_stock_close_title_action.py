@@ -22,16 +22,9 @@ new='''        lateinit var stockDialog:AlertDialog
             .setMessage("Semua produk wajib dihitung sebelum shift ditutup.")'''
 if old not in b: raise SystemExit("first stock dialog title anchor missing")
 b=b.replace(old,new,1)
-old='''.setNegativeButton("BATAL",null).show()
-'''
-new='''.setNegativeButton("BATAL",null).create().also{stockDialog=it}.apply{
-                setOnShowListener{
-                    window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-                    window?.setLayout((resources.displayMetrics.widthPixels*0.96f).toInt(),android.view.WindowManager.LayoutParams.WRAP_CONTENT)
-                }
-            }.show()
-'''
-if old not in b: raise SystemExit("first stock dialog show anchor missing")
+old='''.setNegativeButton("BATAL",null).create().apply{'''
+new='''.setNegativeButton("BATAL",null).create().also{stockDialog=it}.apply{'''
+if old not in b: raise SystemExit("stock dialog create/apply anchor missing")
 b=b.replace(old,new,1)
 
 # The final confirmation also gets the requested action in the title row.
