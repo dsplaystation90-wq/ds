@@ -304,6 +304,9 @@ jobs:
       - name: Add autocomplete suggestions to all search fields
         run: python3 patch_ds_biling_search_suggestions.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Put cash ledger and shift close buttons on the dashboard for all staff
+        run: python3 patch_ds_biling_dashboard_cash_shift_access.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
