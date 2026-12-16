@@ -85,6 +85,11 @@ once('''prefs.edit().putString("room_type_"+i,when(position){1->"VIP";2->"VVIP A
                     refreshRoomUnits(position)
                     updatePrice()''',
      "simpan ruangan dan refresh daftar PS")
+once('''if(activeLos!=null){ps.setSelection(units.indexOf(activeLos));mode.setSelection(1)}''',
+'''if(activeLos!=null){val activeIndex=roomUnits.indexOf(activeLos);if(activeIndex>=0)ps.setSelection(activeIndex);mode.setSelection(1)}''', "pilihan unit LOS aktif")
+once('''box.addView(label("Setiap unit PS memiliki empat tarif terpisah. Pilih Edit Harga untuk mengubah tarif ruangan yang dipilih.",12f,muted))''',
+'''box.addView(label("Setiap unit PS memiliki empat tarif utama. Unit PS3/PS4 juga memiliki tarif khusus Paket Hemat.",12f,muted))''',
+     "keterangan tarif Paket Hemat")
 once('''price.text=if(u==null)"Tambahkan unit PS di Pengaturan" else if(mode.selectedItemPosition==0)''',
 '''price.text=if(u==null && selectedRoom()==4)"Paket Hemat hanya tersedia untuk unit PS3 dan PS4" else if(u==null)"Tambahkan unit PS di Pengaturan" else if(mode.selectedItemPosition==0)''',
      "pesan bila PS3/PS4 tidak tersedia")
