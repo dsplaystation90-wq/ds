@@ -325,7 +325,7 @@ jobs:
       - name: Limit TOTAL SEMUA receipt to the current customer session only
         run: python3 patch_ds_biling_receipt_total_session_scope.py project/DS_GAME_RENTAL_SYSTEM_V1
 
-      - name: Save generated Kotlin source for diagnosis
+      - name: Open employee BUKA LAPORAN HARI INI as popup\n        run: python3 patch_ds_biling_employee_report_today_popup.py project/DS_GAME_RENTAL_SYSTEM_V1\n\n      - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
           mkdir -p diagnostics
