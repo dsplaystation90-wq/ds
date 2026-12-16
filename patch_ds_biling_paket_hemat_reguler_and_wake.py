@@ -90,9 +90,9 @@ if "private fun selectedRoomRateIndex(tvIndex:Int)" not in r:
 
 # Replace every billing/report room lookup with the resolver, preserving existing room types.
 patterns = [
-(r'val room=when\(prefs\.getString\("room_type_\+tvIndex,"Reguler"\)\)\{"VIP"->1;"VVIP AC"->2;"VVIP Non-AC"->3;"PAKET HEMAT"->4;else->0\}', 'val room=selectedRoomRateIndex(tvIndex)'),
-(r'val room=when\(prefs\.getString\("room_type_\+i,"Reguler"\)\)\{"VIP"->1;"VVIP AC"->2;"VVIP Non-AC"->3;"PAKET HEMAT"->4;else->0\}', 'val room=selectedRoomRateIndex(i)'),
-(r'val room=when\(prefs\.getString\("room_type_\+idx,"Reguler"\)\)\{"VIP"->1;"VVIP AC"->2;"VVIP Non-AC"->3;"PAKET HEMAT"->4;else->0\}', 'val room=selectedRoomRateIndex(idx)'),
+(r'val room=when\(prefs\.getString\("room_type_"\+tvIndex,"Reguler"\)\)\{"VIP"->1;"VVIP AC"->2;"VVIP Non-AC"->3;"PAKET HEMAT"->4;else->0\}', 'val room=selectedRoomRateIndex(tvIndex)'),
+(r'val room=when\(prefs\.getString\("room_type_"\+i,"Reguler"\)\)\{"VIP"->1;"VVIP AC"->2;"VVIP Non-AC"->3;"PAKET HEMAT"->4;else->0\}', 'val room=selectedRoomRateIndex(i)'),
+(r'val room=when\(prefs\.getString\("room_type_"\+idx,"Reguler"\)\)\{"VIP"->1;"VVIP AC"->2;"VVIP Non-AC"->3;"PAKET HEMAT"->4;else->0\}', 'val room=selectedRoomRateIndex(idx)'),
 ]
 for pat, repl in patterns:
     r, n = re.subn(pat, repl, r)
