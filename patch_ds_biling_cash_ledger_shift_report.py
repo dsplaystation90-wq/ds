@@ -18,7 +18,7 @@ once('val out=rows.filter{it.type=="KELUAR"}.sumOf{it.amount}',
 once('cashAdd("INTERNAL",0,"Pemakaian sendiri",why+" • "+product.name+" x"+n,product.name,n)',
      'cashAdd("INTERNAL",product.price*n,"Pemakaian sendiri",why+" • "+product.name+" x"+n,product.name,n)',False)
 once('cashAdd("INTERNAL",0,"Pemakaian sendiri",why+" • "+name+" x"+n,name,n)',
-     'cashAdd("INTERNAL",product.price*n,"Pemakaian sendiri",why+" • "+name+" x"+n,name,n)',False)
+     'cashAdd("INTERNAL",(known?.price?:0)*n,"Pemakaian sendiri",why+" • "+name+" x"+n,name,n)',False)
 # Display internal use as a non-revenue consumption in the petty cash history.
 once('else "Pemakaian internal • "+r.note,13f,if(r.type=="INTERNAL")cyan else red,true)',
      'else "Pemakaian internal • "+r.note+" • nilai menu Rp"+rupiah(r.amount)+" (bukan omzet)",13f,if(r.type=="INTERNAL")cyan else red,true)',False)
