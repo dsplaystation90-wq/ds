@@ -298,6 +298,9 @@ jobs:
       - name: Reset active bill link after STOP so every new rental gets a fresh bill
         run: python3 patch_ds_biling_new_session_bill_reset.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add autocomplete suggestions to all search fields
+        run: python3 patch_ds_biling_search_suggestions.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
