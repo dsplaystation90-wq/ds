@@ -284,6 +284,9 @@ jobs:
       - name: Freeze LOS billing and finalize PS session when STOP SESI is pressed
         run: python3 patch_ds_biling_stop_session_freeze_los.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add Paket Hemat room for PS3 and PS4 with separate hourly and LOS rates
+        run: python3 patch_ds_biling_paket_hemat.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
