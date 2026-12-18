@@ -49,6 +49,28 @@ s=s.replace('putInt(relayKey(id,"rate"),rate).putInt(relayKey(id,"fixed"),rate*h
 s=s.replace('val rate=prefs.getInt("relay_los_rate",0);if(rate<=0){Toast.makeText(this,"Owner belum mengatur harga LOS per menit",Toast.LENGTH_LONG).show();return@setItems}','val unit=relayUnitFor(id);if(unit==null){Toast.makeText(this,"Owner belum menempatkan unit PS pada relay ini",Toast.LENGTH_LONG).show();return@setItems};val rate=unit.los;if(rate<=0){Toast.makeText(this,"Owner belum mengatur harga LOS per menit untuk "+unit.name,Toast.LENGTH_LONG).show();return@setItems}')
 s=s.replace('putInt(relayKey(id,"fixed"),0).apply();relayLoadStatus()','putInt(relayKey(id,"fixed"),0).putString(relayKey(id,"unit_id"),unit.id).putString(relayKey(id,"unit_name"),unit.name).apply();relayLoadStatus()')
 s=s.replace('c.addView(label("Mode: "+mode.ifBlank{"Belum mulai"}+" • "+r.optString("name","Relay "+id),12f,muted))','val unit=relayUnitFor(id);c.addView(label("Unit PS: "+(prefs.getString(relayKey(id,"unit_name"),"")?.takeIf{st>0}?:unit?.name?:"Belum diatur")+" • Mode: "+mode.ifBlank{"Belum mulai"}+" • "+r.optString("name","Relay "+id),12f,muted))')
+
+# Prevent duplicate TV cards when the native page is rebuilt by repeated status refreshes.
+if "private val relayRefreshHandler" not in s:
+    refresh_fields = """    private val relayRefreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val relayRefreshRunnable = object : Runnable {
+        override fun run() {
+            if (tab == "Biling TV Reguler") relayLoadStatus()
+        }
+    }
+"""
+    s=s.replace("    private fun bilingTvRegulerPage(){", refresh_fields+"    private fun bilingTvRegulerPage(){", 1)
+s=s.replace(
+    "private fun bilingTvRegulerPage(){\\n        title(",
+    "private fun bilingTvRegulerPage(){\\n        content.removeAllViews()\\n        relayRefreshHandler.removeCallbacks(relayRefreshRunnable)\\n        title(",
+    1
+)
+s=s.replace(
+    'android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({if(tab=="Biling TV Reguler")relayLoadStatus()},5000L)',
+    'relayRefreshHandler.removeCallbacks(relayRefreshRunnable);relayRefreshHandler.postDelayed(relayRefreshRunnable,5000L)',
+    1
+)
+
 p.write_text(s,encoding="utf-8")
 print("Owner-only BILING TV Reguler unit editor and per-unit tariffs patched.")
 
