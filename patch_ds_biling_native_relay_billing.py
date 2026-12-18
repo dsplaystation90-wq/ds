@@ -15,6 +15,20 @@ code=r'''
     private fun relayMinutes(start:Long,now:Long=System.currentTimeMillis())=(((now-start).coerceAtLeast(0L)+59999L)/60000L).toInt().coerceAtLeast(1)
     private fun relayAmount(id:Int):Int{val st=prefs.getLong(relayKey(id,"start"),0L);if(st<=0L)return 0;return if(prefs.getString(relayKey(id,"mode"),"")=="LOS")relayMinutes(st)*prefs.getInt(relayKey(id,"rate"),0)else prefs.getInt(relayKey(id,"fixed"),0)}
     private fun relayFnbTotal(id:Int,st:Long)=fnbSales().filter{it.tv=="BILING TV REGULER #"+id&&it.orderId>=st}.sumOf{it.qty*it.unitPrice}
+    private fun relayReceipt(s:RelaySale):String{
+        val foods=fnbSales().filter{it.tv=="BILING TV REGULER #"+s.relay&&it.orderId in s.start..s.end};val f=foods.sumOf{it.qty*it.unitPrice}
+        return buildString{
+            appendLine(prefs.getString("receipt_name","DS GAME"));appendLine(prefs.getString("receipt_header","RENTAL PLAYSTATION & CAFE"))
+            appendLine("STRUK BILING TV REGULER");appendLine("TV "+s.relay+" • "+s.mode)
+            appendLine("Mulai: "+SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(s.start)))
+            appendLine("Selesai: "+SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(s.end)))
+            appendLine("Durasi: "+s.minutes+" menit");appendLine("Kasir: "+s.employee);appendLine("--------------------------------")
+            appendLine("TOTAL TV: Rp"+rupiah(s.amount));appendLine("RINCIAN FNB")
+            foods.forEach{appendLine(it.product+" "+it.qty+" x Rp"+rupiah(it.unitPrice)+" = Rp"+rupiah(it.qty*it.unitPrice))}
+            appendLine("TOTAL FNB: Rp"+rupiah(f));appendLine("TOTAL SEMUA: Rp"+rupiah(s.amount+f))
+            appendLine("--------------------------------");appendLine(prefs.getString("receipt_footer","TERIMA KASIH"))
+        }
+    }
     private fun relayHttp(path:String,method:String="GET",body:org.json.JSONObject?=null,token:String?=null):org.json.JSONObject{
         val c=(URL(relayBase()+path).openConnection() as HttpURLConnection).apply{requestMethod=method;connectTimeout=5000;readTimeout=5000;useCaches=false;setRequestProperty("Accept","application/json");if(body!=null){doOutput=true;setRequestProperty("Content-Type","application/json")};val t=token?:prefs.getString("relay_api_token","")?:"";if(t.isNotBlank())setRequestProperty("Authorization","Bearer "+t)}
         try{if(body!=null)c.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))};val code=c.responseCode;val stream=if(code in 200..299)c.inputStream else c.errorStream;val raw=stream?.bufferedReader()?.use{it.readText()}?:"{}";val j=try{org.json.JSONObject(raw)}catch(_:Exception){org.json.JSONObject().put("raw",raw)};if(code !in 200..299)throw Exception("HTTP "+code+": "+j.optString("error",raw));return j}finally{c.disconnect()}
