@@ -74,7 +74,7 @@ code=r'''
         }
     }
 '''
-if "private fun relayBase()" not in s:s=s.replace(marker,code+"\n"+marker,1)
+if "private fun relayBase()" not in s:s=s.replace(marker,code+chr(10)+marker,1)
 s=s.replace('listOf("Beranda","Laporan PS","F&B","Biling TV Reguler","Pengaturan")','listOf("Beranda","Biling TV Reguler","Laporan PS","F&B","Pengaturan")')
 s=s.replace('listOf("Beranda","F&B","Biling TV Reguler","Tutup Shift")','listOf("Beranda","Biling TV Reguler","F&B","Tutup Shift")')
 s=s.replace('val ps=rptPs(a,b,k);val food=rptFnb(a,b,k);val pt=ps.sumOf{it.amount};val ft=food.sumOf{it.qty*it.unitPrice}','val ps=rptPs(a,b,k);val food=rptFnb(a,b,k);val pt=ps.sumOf{it.amount};val ft=food.sumOf{it.qty*it.unitPrice};val rt=relayRevenue(a,b,k)',1)
