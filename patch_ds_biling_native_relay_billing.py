@@ -29,6 +29,13 @@ code=r'''
             appendLine("--------------------------------");appendLine(prefs.getString("receipt_footer","TERIMA KASIH"))
         }
     }
+    private fun saveRelaySale(id:Int,mode:String,start:Long,end:Long,amount:Int){
+        val sale=RelaySale(end,id,mode,start,end,relayMinutes(start,end),amount,user)
+        val rows=relaySales();rows.add(sale)
+        prefs.edit().putString("relay_tv_sales",rows.joinToString("\n"){listOf(it.at,it.relay,it.mode,it.start,it.end,it.minutes,it.amount,it.employee.replace("|","/")).joinToString("|")})
+            .putString(relayKey(id,"last_receipt"),relayReceipt(sale))
+            .remove(relayKey(id,"start")).remove(relayKey(id,"mode")).remove(relayKey(id,"rate")).remove(relayKey(id,"fixed")).apply()
+    }
     private fun relayHttp(path:String,method:String="GET",body:org.json.JSONObject?=null,token:String?=null):org.json.JSONObject{
         val c=(URL(relayBase()+path).openConnection() as HttpURLConnection).apply{requestMethod=method;connectTimeout=5000;readTimeout=5000;useCaches=false;setRequestProperty("Accept","application/json");if(body!=null){doOutput=true;setRequestProperty("Content-Type","application/json")};val t=token?:prefs.getString("relay_api_token","")?:"";if(t.isNotBlank())setRequestProperty("Authorization","Bearer "+t)}
         try{if(body!=null)c.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))};val code=c.responseCode;val stream=if(code in 200..299)c.inputStream else c.errorStream;val raw=stream?.bufferedReader()?.use{it.readText()}?:"{}";val j=try{org.json.JSONObject(raw)}catch(_:Exception){org.json.JSONObject().put("raw",raw)};if(code !in 200..299)throw Exception("HTTP "+code+": "+j.optString("error",raw));return j}finally{c.disconnect()}
