@@ -55,18 +55,10 @@ s=s.replace('val rate=prefs.getInt("relay_los_rate",0);if(rate<=0){Toast.makeTex
 s=s.replace('putInt(relayKey(id,"fixed"),0).apply();relayLoadStatus()','putInt(relayKey(id,"fixed"),0).putString(relayKey(id,"unit_id"),unit.id).putString(relayKey(id,"unit_name"),unit.name).apply();relayLoadStatus()')
 s=s.replace('c.addView(label("Mode: "+mode.ifBlank{"Belum mulai"}+" • "+r.optString("name","Relay "+id),12f,muted))','val unit=relayUnitFor(id);c.addView(label("Unit PS: "+(prefs.getString(relayKey(id,"unit_name"),"")?.takeIf{st>0}?:unit?.name?:"Belum diatur")+" • Mode: "+mode.ifBlank{"Belum mulai"}+" • "+r.optString("name","Relay "+id),12f,muted))')
 
-# Prevent duplicate TV cards when status refresh redraws the page.
-# Always clear the page container before adding a new set of cards.
-page='private fun bilingTvRegulerPage(){'
-page_at=s.find(page)
-if page_at >= 0:
-    body_at=page_at+len(page)
-    if 'content.removeAllViews()' not in s[body_at:body_at+240]:
-        s=s[:body_at]+'\\n        content.removeAllViews()\\n        relayRefreshHandler.removeCallbacks(relayRefreshRunnable)'+s[body_at:]
 # Replace any anonymous 5-second refresh with the single shared callback.
 import re
 s=re.sub(
-    r'android\\.os\\.Handler\\(android\\.os\\.Looper\\.getMainLooper\\(\\)\\)\\.postDelayed\\(\\{\\s*if\\s*\\(tab\\s*==\\s*"Biling TV Reguler"\\)\\s*relayLoadStatus\\(\\)\\s*\\},\\s*5000L\\)',
+    r'android\.os\.Handler\(android\.os\.Looper\.getMainLooper\(\)\)\.postDelayed\(\{\s*if\s*\(tab\s*==\s*"Biling TV Reguler"\)\s*relayLoadStatus\(\)\s*\},\s*5000L\)',
     'relayRefreshHandler.removeCallbacks(relayRefreshRunnable);relayRefreshHandler.postDelayed(relayRefreshRunnable,5000L)',
     s,
     count=1
