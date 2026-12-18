@@ -36,14 +36,19 @@ code=r'''
         if(role!="Owner")return
         val rows=relayUnits();val labels=rows.map{it.name+" • Relay "+it.relay+" • Jam Rp"+rupiah(it.hourly)+" • LOS/menit Rp"+rupiah(it.los)}.toMutableList();labels.add("＋ TAMBAH UNIT PS")
         AlertDialog.Builder(this).setTitle("EDIT UNIT PS & HARGA").setItems(labels.toTypedArray()){_,which->
-            if(which==rows.size)relayEditUnit() else {val u=rows[which];AlertDialog.Builder(this).setTitle(u.name).setItems(arrayOf("EDIT UNIT & HARGA","HAPUS UNIT")){_,act->
+            if(which==rows.size)relayEditUnit() else {val u=rows[which];AlertDialog.Builder(this).setTitle(u.name).setItems(arrayOf("EDIT NAMA & HARGA","HAPUS UNIT")){_,act->
                 if(act==0)relayEditUnit(u)else AlertDialog.Builder(this).setTitle("Hapus "+u.name+"?").setMessage("Riwayat transaksi lama tetap tersimpan.").setPositiveButton("HAPUS"){_,_->saveRelayUnits(relayUnits().filterNot{it.id==u.id});bilingTvRegulerPage()}.setNegativeButton("BATAL",null).show()
             }.setNegativeButton("KEMBALI",null).show()}
         }.setPositiveButton("SELESAI",null).show()
     }
 '''
 if 'private data class RelayUnit(' not in s:s=s.replace(marker,code+'\n'+marker,1)
-s=s.replace('if(role=="Owner")top.addView(btn("PENGATURAN",panel){relaySettings()},LinearLayout.LayoutParams(0,-2,1f))','if(role=="Owner"){top.addView(btn("EDIT UNIT & HARGA",purple){relayUnitManager()},LinearLayout.LayoutParams(0,-2,1f));top.addView(btn("ESP32",panel){relaySettings()},LinearLayout.LayoutParams(0,-2,1f))}')
+needle='top.addView(btn("PENGATURAN",panel){relaySettings()},LinearLayout.LayoutParams(0,-2,1f))'
+if needle in s:
+    s=s.replace(needle,'top.addView(btn("EDIT UNIT & HARGA",purple){relayUnitManager()},LinearLayout.LayoutParams(0,-2,1f));top.addView(btn("ESP32",panel){relaySettings()},LinearLayout.LayoutParams(0,-2,1f))',1)
+else:
+    print("Owner settings button anchor not found; leaving page controls unchanged.")
+
 s=s.replace('val rate=prefs.getInt("relay_hourly_rate",0);if(rate<=0){Toast.makeText(this,"Owner belum mengatur harga per jam",Toast.LENGTH_LONG).show();return@setItems}','val unit=relayUnitFor(id);if(unit==null){Toast.makeText(this,"Owner belum menempatkan unit PS pada relay ini",Toast.LENGTH_LONG).show();return@setItems};val rate=unit.hourly;if(rate<=0){Toast.makeText(this,"Owner belum mengatur harga per jam untuk "+unit.name,Toast.LENGTH_LONG).show();return@setItems}')
 s=s.replace('putInt(relayKey(id,"rate"),rate).putInt(relayKey(id,"fixed"),rate*hours)','putInt(relayKey(id,"rate"),rate).putInt(relayKey(id,"fixed"),rate*hours).putString(relayKey(id,"unit_id"),unit.id).putString(relayKey(id,"unit_name"),unit.name)')
 s=s.replace('val rate=prefs.getInt("relay_los_rate",0);if(rate<=0){Toast.makeText(this,"Owner belum mengatur harga LOS per menit",Toast.LENGTH_LONG).show();return@setItems}','val unit=relayUnitFor(id);if(unit==null){Toast.makeText(this,"Owner belum menempatkan unit PS pada relay ini",Toast.LENGTH_LONG).show();return@setItems};val rate=unit.los;if(rate<=0){Toast.makeText(this,"Owner belum mengatur harga LOS per menit untuk "+unit.name,Toast.LENGTH_LONG).show();return@setItems}')
