@@ -332,7 +332,7 @@ jobs:
       - name: Replace Reguler WebView with native 8-relay billing and unify reports
         run: python3 patch_ds_biling_native_relay_billing.py project/DS_GAME_RENTAL_SYSTEM_V1
 
-      - name: Add Owner-only BILING TV Reguler unit and tariff editor
+      - name: Apply corrected Owner-only BILING TV Reguler unit editor v2
         run: python3 patch_ds_biling_relay_owner_units.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Save generated Kotlin source for diagnosis
