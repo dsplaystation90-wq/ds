@@ -51,3 +51,5 @@ s=s.replace('putInt(relayKey(id,"fixed"),0).apply();relayLoadStatus()','putInt(r
 s=s.replace('c.addView(label("Mode: "+mode.ifBlank{"Belum mulai"}+" • "+r.optString("name","Relay "+id),12f,muted))','val unit=relayUnitFor(id);c.addView(label("Unit PS: "+(prefs.getString(relayKey(id,"unit_name"),"")?.takeIf{st>0}?:unit?.name?:"Belum diatur")+" • Mode: "+mode.ifBlank{"Belum mulai"}+" • "+r.optString("name","Relay "+id),12f,muted))')
 p.write_text(s,encoding="utf-8")
 print("Owner-only BILING TV Reguler unit editor and per-unit tariffs patched.")
+
+# Owner unit list labels use Kotlin interpolation.
