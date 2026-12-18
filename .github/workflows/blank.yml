@@ -101,8 +101,6 @@ jobs:
       - name: Audit settings popups and add editable Biling TV Reguler URL
         run: python3 patch_ds_biling_settings_popups_and_reguler_url.py project/DS_GAME_RENTAL_SYSTEM_V1
 
-      - name: Replace Reguler WebView with native 8-relay billing and unify reports
-        run: python3 patch_ds_biling_native_relay_billing.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Inspect employee account integration points
         run: python3 inspect_ds_biling_employee.py project/DS_GAME_RENTAL_SYSTEM_V1
@@ -330,6 +328,9 @@ jobs:
 
       - name: Open employee BUKA LAPORAN HARI INI as popup
         run: python3 patch_ds_biling_employee_report_today_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
+
+      - name: Replace Reguler WebView with native 8-relay billing and unify reports
+        run: python3 patch_ds_biling_native_relay_billing.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Save generated Kotlin source for diagnosis
         if: always()
