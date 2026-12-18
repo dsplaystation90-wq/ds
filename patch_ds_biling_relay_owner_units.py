@@ -61,8 +61,8 @@ if "private val relayRefreshHandler" not in s:
 """
     s=s.replace("    private fun bilingTvRegulerPage(){", refresh_fields+"    private fun bilingTvRegulerPage(){", 1)
 s=s.replace(
-    "private fun bilingTvRegulerPage(){\\n        title(",
-    "private fun bilingTvRegulerPage(){\\n        content.removeAllViews()\\n        relayRefreshHandler.removeCallbacks(relayRefreshRunnable)\\n        title(",
+    "private fun bilingTvRegulerPage(){\n        title(",
+    "private fun bilingTvRegulerPage(){\n        content.removeAllViews()\n        relayRefreshHandler.removeCallbacks(relayRefreshRunnable)\n        title(",
     1
 )
 s=s.replace(
