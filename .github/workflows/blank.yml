@@ -377,3 +377,5 @@ jobs:
 
 # Rebuild after adding persistent per-TV session selections and LOS duration visibility fix.
 # Rebuild after Owner-only BILING TV Reguler unit and per-unit price editor.
+
+# Rebuild after fixing ESP32 API unauthorized response handling.
