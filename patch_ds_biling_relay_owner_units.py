@@ -53,8 +53,8 @@ s=s.replace('val rate=prefs.getInt("relay_hourly_rate",0);if(rate<=0){Toast.make
 s=s.replace('putInt(relayKey(id,"rate"),rate).putInt(relayKey(id,"fixed"),rate*hours)','putInt(relayKey(id,"rate"),rate).putInt(relayKey(id,"fixed"),rate*hours).putString(relayKey(id,"unit_id"),unit.id).putString(relayKey(id,"unit_name"),unit.name)')
 s=s.replace('val rate=prefs.getInt("relay_los_rate",0);if(rate<=0){Toast.makeText(this,"Owner belum mengatur harga LOS per menit",Toast.LENGTH_LONG).show();return@setItems}','val unit=relayUnitFor(id);if(unit==null){Toast.makeText(this,"Owner belum menempatkan unit PS pada relay ini",Toast.LENGTH_LONG).show();return@setItems};val rate=unit.los;if(rate<=0){Toast.makeText(this,"Owner belum mengatur harga LOS per menit untuk "+unit.name,Toast.LENGTH_LONG).show();return@setItems}')
 s=s.replace('putInt(relayKey(id,"fixed"),0).apply();relayLoadStatus()','putInt(relayKey(id,"fixed"),0).putString(relayKey(id,"unit_id"),unit.id).putString(relayKey(id,"unit_name"),unit.name).apply();relayLoadStatus()')
-s=s.replace('h.addView(label("TV REGULER "+id,16f,white,true)', 'val unit=relayUnitFor(id);h.addView(label(unit?.name?: ("TV REGULER "+id),16f,white,true)')
-s=s.replace('c.addView(label("Mode: "+mode.ifBlank{"Belum mulai"}+" • "+r.optString("name","Relay "+id),12f,muted))','val unit=relayUnitFor(id);c.addView(label("Unit PS: "+(prefs.getString(relayKey(id,"unit_name"),"")?.takeIf{st>0}?:unit?.name?:"Belum diatur")+" • Mode: "+mode.ifBlank{"Belum mulai"}+" • "+r.optString("name","Relay "+id),12f,muted))')
+ s=s.replace('h.addView(label("TV REGULER "+id,16f,white,true)', 'val cardUnit=relayUnitFor(id);h.addView(label(cardUnit?.name?: ("TV REGULER "+id),16f,white,true)')
+s=s.replace('c.addView(label("Mode: "+mode.ifBlank{"Belum mulai"}+" • "+r.optString("name","Relay "+id),12f,muted))','val detailUnit=relayUnitFor(id);c.addView(label("Unit PS: "+(prefs.getString(relayKey(id,"unit_name"),"")?.takeIf{st>0}?:detailUnit?.name?:"Belum diatur")+" • Mode: "+mode.ifBlank{"Belum mulai"}+" • "+r.optString("name","Relay "+id),12f,muted))')
 
 # Replace any anonymous 5-second refresh with the single shared callback.
 import re
