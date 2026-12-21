@@ -9,7 +9,51 @@ s=s.replace('listOf(it.at,it.relay,it.mode,it.start,it.end,it.minutes,it.amount,
 s=s.replace('val sale=RelaySale(end,id,mode,start,end,relayMinutes(start,end),amount,user)','val sale=RelaySale(end,id,mode,start,end,relayMinutes(start,end),amount,user,prefs.getString(relayKey(id,"unit_name"),"")?:"")')
 s=s.replace('appendLine("TV "+s.relay+" • "+s.mode)','appendLine("TV "+s.relay+" • "+s.unit.ifBlank{"Belum dipilih"}+" • "+s.mode)')
 s=s.replace('appendLine("TV REGULER "+it.relay+" • "+it.mode+" • "+it.minutes+" menit • Rp"+rupiah(it.amount)+" • "+it.employee)','appendLine("TV REGULER "+it.relay+" • "+it.unit+" • "+it.mode+" • "+it.minutes+" menit • Rp"+rupiah(it.amount)+" • "+it.employee)')
-marker='    private fun relaySettings(){if(role!="Owner")return'
+marker='    private fun relayGpioManager(){
+        if(role!="Owner")return
+        thread{try{
+            val cfg=relayHttp("/api/config")
+            if(cfg.optInt("gpioValidationVersion",0)<1)throw Exception("Firmware ESP32 belum mendukung pengamanan GPIO. Jangan ubah pin sebelum firmware aman diperbarui.")
+            val status=relayHttp("/api/status");val live=status.optJSONArray("relays")?:throw Exception("Status relay tidak lengkap")
+            for(i in 0 until live.length()){val r=live.optJSONObject(i)?:continue;if(r.optBoolean("state")||r.optBoolean("timer"))throw Exception("Masih ada relay atau timer aktif. Matikan semua sesi dahulu.")}
+            val arr=cfg.optJSONArray("relays")?:throw Exception("Daftar konfigurasi relay tidak ditemukan")
+            runOnUiThread{
+                val labels=(0 until arr.length()).map{i->val r=arr.optJSONObject(i)?:org.json.JSONObject(); "CH"+(i+1)+" • "+r.optString("name","Relay "+(i+1))+" • GPIO "+r.optInt("gpio",-1)}.toTypedArray()
+                AlertDialog.Builder(this).setTitle("EDIT NAMA KARTU & GPIO").setItems(labels){_,index->
+                    val r=arr.optJSONObject(index)?:return@setItems
+                    relayEditGpioChannel(index,r.optString("name","TV "+(index+1)),r.optInt("gpio",-1))
+                }.setNegativeButton("TUTUP",null).show()
+            }
+        }catch(e:Exception){runOnUiThread{Toast.makeText(this,"Pengaturan GPIO diblokir: "+e.message,Toast.LENGTH_LONG).show()}}}
+    }
+    private fun relayEditGpioChannel(index:Int,oldName:String,oldGpio:Int){
+        if(role!="Owner")return
+        val name=field("Nama kartu TV",oldName)
+        val gpio=field("GPIO (-1 = NONE, 0-21)",oldGpio.toString(),true)
+        val box=dialogColumn();box.addView(name);box.addView(gpio)
+        AlertDialog.Builder(this).setTitle("EDIT CH"+(index+1)).setView(box).setPositiveButton("SIMPAN",null).setNegativeButton("BATAL",null).show().apply{
+            getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+                val nm=name.text.toString().trim();val pin=gpio.text.toString().toIntOrNull()
+                if(nm.isBlank()||pin==null||pin !in -1..21||pin in setOf(8,9,12,13)){Toast.makeText(this@MainActivity,"Nama wajib diisi. GPIO harus -1 atau 0-21, kecuali pin 8, 9, 12, 13.",Toast.LENGTH_LONG).show();return@setOnClickListener}
+                getButton(AlertDialog.BUTTON_POSITIVE).isEnabled=false
+                thread{try{
+                    val cfg=relayHttp("/api/config")
+                    if(cfg.optInt("gpioValidationVersion",0)<1)throw Exception("Firmware ESP32 belum mendukung pengamanan GPIO.")
+                    val live=relayHttp("/api/status").optJSONArray("relays")?:throw Exception("Status relay tidak lengkap")
+                    for(i in 0 until live.length()){val r=live.optJSONObject(i)?:continue;if(r.optBoolean("state")||r.optBoolean("timer"))throw Exception("Masih ada relay atau timer aktif.")}
+                    val arr=cfg.optJSONArray("relays")?:throw Exception("Daftar relay tidak ditemukan")
+                    if(index !in 0 until arr.length())throw Exception("Nomor channel tidak ditemukan")
+                    if(pin!=-1)for(i in 0 until arr.length()){if(i!=index&&arr.optJSONObject(i)?.optInt("gpio",-1)==pin)throw Exception("GPIO "+pin+" sudah dipakai channel lain.")}
+                    arr.getJSONObject(index).put("gpio",pin).put("name",nm)
+                    val result=relayHttp("/api/config","POST",cfg)
+                    if(!result.optBoolean("success",false))throw Exception(result.optString("error","ESP32 tidak mengonfirmasi penyimpanan"))
+                    prefs.edit().remove("relay_status_cache").putBoolean("relay_status_loaded",false).apply()
+                    runOnUiThread{dismiss();Toast.makeText(this@MainActivity,"Nama dan GPIO CH"+(index+1)+" berhasil disimpan",Toast.LENGTH_LONG).show();relayLoadStatus()}
+                }catch(e:Exception){runOnUiThread{getButton(AlertDialog.BUTTON_POSITIVE).isEnabled=true;Toast.makeText(this@MainActivity,"GPIO tidak diubah: "+e.message,Toast.LENGTH_LONG).show()}}}
+            }
+        }
+    }
+    private fun relaySettings(){if(role!="Owner")return'
 code=r'''
     private data class RelayUnit(val id:String,val name:String,val relay:Int,val psType:String,val hourlyPS3:Int,val losPS3:Int,val hourlyPS4:Int,val losPS4:Int)
     private fun relayUnits():MutableList<RelayUnit>{
@@ -53,7 +97,7 @@ code=r'''
 if 'private data class RelayUnit(' not in s:s=s.replace(marker,code+'\n'+marker,1)
 needle='top.addView(btn("PENGATURAN",panel){relaySettings()},LinearLayout.LayoutParams(0,-2,1f))'
 if needle in s:
-    s=s.replace(needle,'top.addView(btn("EDIT UNIT & HARGA",purple){relayUnitManager()},LinearLayout.LayoutParams(0,-2,1f));top.addView(btn("ESP32",panel){relaySettings()},LinearLayout.LayoutParams(0,-2,1f))',1)
+    s=s.replace(needle,'top.addView(btn("EDIT UNIT & HARGA",purple){relayUnitManager()},LinearLayout.LayoutParams(0,-2,1f));top.addView(btn("ESP32",panel){relaySettings()},LinearLayout.LayoutParams(0,-2,1f));top.addView(btn("GPIO",blue){relayGpioManager()},LinearLayout.LayoutParams(0,-2,1f))',1)
 else:
     print("Owner settings button anchor not found; leaving page controls unchanged.")
 
