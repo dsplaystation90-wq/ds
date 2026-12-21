@@ -27,102 +27,74 @@ jobs:
           grep -RInE '8765|HttpURLConnection|/start|/status|/ping|connect|Menunggu|pemeriksaan|private fun send|fun send|Socket|serverIp|tvIp|ipAddress' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java || true
           echo "=== REMOTE SOURCE FILE LIST ==="
           find project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java -name '*.kt' -print
+
       - name: Apply existing rental improvements
         run: python3 patch_ds_game_ui_fnb.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Apply DS BILING requested rental features
         run: python3 patch_ds_biling_features.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Apply separate hourly and LOS package menus
         run: python3 patch_ds_biling_packages.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Apply 30-minute rounded billing and priced add-time controls
         run: python3 patch_ds_biling_half_hour_billing.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Apply Reguler and VIP room pricing
         run: python3 patch_ds_biling_rooms.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Hide all rental duration overlays on TV
         run: python3 patch_ds_biling_hide_all_tv_timers.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add separate VVIP AC and Non-AC hourly and LOS packages
         run: python3 patch_ds_biling_vvip_ac.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add live timer status to HP dashboard
         run: python3 patch_ds_biling_live_timer_dashboard.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Make HP timer authoritative and mirror it to TV
         run: python3 patch_ds_biling_hp_timer_authority.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add autonomous TV rental deadline and keep TV screen timer-free
         run: python3 patch_ds_biling_tv_autonomous_timer.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Separate Pause, Lock TV and Sleep screen messages
         run: python3 patch_ds_biling_tv_pause_lock_sleep.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add DS BILING revenue reports, cashier shifts and printing
         run: python3 patch_ds_biling_reports.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add PS per-TV report popup
         run: python3 patch_ds_biling_ps_report_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Fix Settings > Laporan & Riwayat navigation
         run: python3 patch_ds_biling_fix_report_settings_navigation.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add mandatory shift stock count and Owner audit
         run: python3 patch_ds_biling_stock_control.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add employee name login and Owner-only PS transaction correction
         run: python3 patch_ds_biling_employee_name_and_ps_delete.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add Owner-managed employee accounts and stock update history
         run: python3 patch_ds_biling_employee_accounts_and_stock_updates.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add recipe-based shared sachet inventory for F&B
         run: python3 patch_ds_biling_fnb_recipes.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Redesign F&B home screen while preserving existing settings and reports
         run: python3 patch_ds_biling_fnb_ui.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Apply visual F&B layout matching the approved mockup
         run: python3 patch_ds_biling_fnb_visual.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Import DS GAME supplied menu and prices
         run: python3 patch_ds_biling_import_ds_game_menu.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add employee read-only PS report per TV for current shift
         run: python3 patch_ds_biling_employee_ps_shift_report.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Show employee shift close button and require physical stock count
         run: python3 patch_ds_biling_employee_shift_close_button.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add cashier expenses, ingredient purchases and internal F&B usage
         run: python3 patch_ds_biling_cash_internal_use.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add Biling TV Reguler relay web menu
         run: python3 patch_ds_biling_tv_reguler_menu.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Audit settings popups and add editable Biling TV Reguler URL
         run: python3 patch_ds_biling_settings_popups_and_reguler_url.py project/DS_GAME_RENTAL_SYSTEM_V1
-
-
       - name: Inspect employee account integration points
         run: python3 inspect_ds_biling_employee.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Inspect patched Kotlin lines
         run: |
           sed -n '108,124p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
           sed -n '450,462p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
           sed -n '690,735p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
-
       - name: Add flexible PS and F&B payments (cash, QRIS, partial and multi-payer)
         run: python3 patch_ds_biling_flexible_payments.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Open Tagihan Pembayaran and Laporan PS as modal popups
         run: python3 patch_ds_biling_payment_and_ps_report_popups.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Keep F&B payment totals synchronized after edit or cancellation
         run: python3 patch_ds_biling_fnb_payment_corrections.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add per-TV live billing popup and fix F&B home history
         run: python3 patch_ds_biling_tv_billing_popup_and_fnb_home.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Diagnose actual HP TV card source before STOP SESI patch
         run: |
           python3 - <<'PY'
@@ -137,7 +109,6 @@ jobs:
           PY
       - name: Add STOP SESI, full-payment closeout and 10-minute TV setup reset
         run: python3 patch_ds_biling_stop_session_setup_reset.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Diagnose Kotlin syntax around reported line
         run: |
           python3 - <<'PY'
@@ -146,40 +117,28 @@ jobs:
           a=p.read_text().splitlines()
           for i in range(570,min(600,len(a))): print(f'{i+1}: {a[i]!r}')
           PY
-
       - name: Fix employee and Owner F&B stock update with audit trail
         run: python3 patch_ds_biling_employee_stock_update_fix.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add F&B ingredient popups and searchable categories
         run: python3 patch_ds_biling_fnb_search_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Open PS report tools and F&B stock update in popups
         run: python3 patch_ds_biling_report_and_fnb_popups.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Make TV dashboard responsive for Samsung DeX
         run: python3 patch_ds_biling_dashboard_grid.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add extra controller and extra person billing
         run: python3 patch_ds_biling_extra_charges.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Fix F&B ingredient restock and out-of-stock list (final)
         run: python3 patch_ds_biling_fnb_inventory_consistency.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Preload DS GAME TV names and IP addresses once
         run: python3 patch_ds_biling_seed_ds_game_tvs.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Fix TV cards layout for portrait phone screens
         run: python3 patch_ds_biling_phone_dashboard_layout.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Apply final dashboard summary, TV card totals, and backup/restore
         run: python3 patch_ds_biling_final_dashboard_backup.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Reshape dashboard to approved prototype and complete per-TV menu
         run: python3 patch_ds_biling_prototype_dashboard.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Clean duplicate TV card status, totals and STOP RENTAL controls
         run: python3 patch_ds_biling_dashboard_card_cleanup.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Inspect generated MENU TV Kotlin source
         run: |
           python3 - <<'PY'
@@ -194,150 +153,102 @@ jobs:
           PY
       - name: Make PS price editor follow selected room type
         run: python3 patch_ds_biling_room_price_dropdown.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Redesign HP dashboard to match DS BILING neon prototype
         run: python3 patch_ds_biling_prototype_dashboard.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Match Beranda and Pengaturan to Prototype Revisi 32
         run: python3 patch_ds_biling_html32_ui.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Split ATUR WAKTU and PENGATURAN TV menus; remove duplicate TV settings
         run: python3 patch_ds_biling_split_tv_menus.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Fix explicit show/hide remaining time commands
         run: python3 patch_ds_biling_show_hide_tv_time.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Fix TV manual lock, sleep and wake lifecycle
         run: python3 patch_ds_biling_tv_manual_override_lifecycle.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Separate per-TV F&B ordering from F&B management and audit corrections
         run: python3 patch_ds_biling_fnb_tv_order_management.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add Owner-controlled idle TV lock and BERSIHKAN 10-minute setup mode
         run: python3 patch_ds_biling_tv_idle_lock_and_clean.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add persistent automatic five-minute countdown warning on TV
         run: python3 patch_ds_biling_tv_five_minute_warning.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Restore F&B product search in management and TV ordering menus
         run: python3 patch_ds_biling_fnb_search_restore.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add Owner product EDIT and HAPUS controls without changing historical sales
         run: python3 patch_ds_biling_fnb_catalog_edit_delete.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Apply Premium Dark Navy and Gold theme to HP app only (TV APK unchanged)
         run: python3 patch_ds_biling_hp_premium_theme.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Restore light background on HP dashboard TV cards only
         run: python3 patch_ds_biling_restore_light_tv_cards.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add separate Monitor TV page on HP without changing TV cards
         run: python3 patch_ds_biling_tv_monitor_page.py project/DS_GAME_RENTAL_SYSTEM_V1
-
-      # Responsive ingredient stock popup: scrollable and sized to the device screen.
       - name: Separate F&B ingredient master, stock updates, and out-of-stock popup
         run: python3 patch_ds_biling_fnb_stock_separation_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Open employee account and printer settings in popups
         run: python3 patch_ds_biling_settings_employee_printer_popups.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Open F&B product management and reports in popups
         run: python3 patch_ds_biling_fnb_products_reports_popups.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Make all Reguler, VIP, VVIP AC and VVIP Non-AC price inputs visible
         run: python3 patch_ds_biling_show_all_room_prices.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Store Reguler, VIP, VVIP AC and VVIP Non-AC prices independently per PS unit
         run: python3 patch_ds_biling_independent_room_rate_storage.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Fix live LOS billing totals and room-specific rates
         run: python3 patch_ds_biling_live_los_amount.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Ensure extra stik and orang prices are visible in Owner Settings (final)
         run: python3 patch_ds_biling_extra_charge_settings_menu_final.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Move Refresh to dashboard top and auto-check TV connection every 5 seconds
         run: python3 patch_ds_biling_refresh_top_auto5s.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Show Monitor TV tiles on Beranda and open the matching TV control card in a popup
         run: python3 patch_ds_biling_monitor_tiles_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Apply premium gaming design to Monitor TV cards
         run: python3 patch_ds_biling_monitor_tiles_visual.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Make TV APK auto-start and reconnect after power/network interruption
         run: python3 patch_ds_biling_tv_auto_reconnect.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add standalone F&B-only cashier sales without PS rental
         run: python3 patch_ds_biling_standalone_fnb_cashier.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Fix dashboard to show actual F&B ingredient stock
         run: python3 patch_ds_biling_dashboard_ingredient_stock.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Fix hourly package live billing to show selected package price
         run: python3 patch_ds_biling_hourly_package_live_bill.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Stop LOS billing when finite rental timer expires
         run: python3 patch_ds_biling_stop_los_on_timer_expiry.py project/DS_GAME_RENTAL_SYSTEM_V1
- 
       - name: Restore payment dialog after STOP RENTAL
         run: python3 patch_ds_biling_restore_payment_after_stop.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Fix payment dialog text and spinner contrast
         run: python3 patch_ds_biling_payment_dialog_contrast.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Freeze LOS billing and finalize PS session when STOP SESI is pressed
         run: python3 patch_ds_biling_stop_session_freeze_los.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add Paket Hemat room for PS3 and PS4 with separate hourly and LOS rates
         run: python3 patch_ds_biling_paket_hemat.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Correct Paket Hemat as a Reguler tariff and wake TV on BERSIHKAN
         run: python3 patch_ds_biling_paket_hemat_reguler_and_wake.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Fix live hourly billing to use the selected room tariff
         run: python3 patch_ds_biling_live_hourly_room_rate.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Persist TV room, PS unit, tariff and JAM/LOS session; hide duration for LOS
         run: python3 patch_ds_biling_persist_tv_session_and_los_ui.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Reset active bill link after STOP so every new rental gets a fresh bill
         run: python3 patch_ds_biling_new_session_bill_reset.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Add autocomplete suggestions to all search fields
         run: python3 patch_ds_biling_search_suggestions.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Put cash ledger and shift close buttons on the dashboard for all staff
         run: python3 patch_ds_biling_dashboard_cash_shift_access.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Make petty cash and shift save-report buttons visible and resize-safe
         run: python3 patch_ds_biling_cash_shift_final_access.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Convert petty cash to popup, fix internal-use form and move shift save action to top
         run: python3 patch_ds_biling_cash_popup_internal_top_save.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Put shift save and close action at the top-right of physical stock title
         run: python3 patch_ds_biling_stock_close_title_action.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Include petty cash, ingredient purchases and internal use in shift report
         run: python3 patch_ds_biling_cash_ledger_shift_report.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Start every new hourly or LOS customer with a fresh bill and receipt
         run: python3 patch_ds_biling_fresh_bill_each_session.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Limit TOTAL SEMUA receipt to the current customer session only
         run: python3 patch_ds_biling_receipt_total_session_scope.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Open employee BUKA LAPORAN HARI INI as popup
         run: python3 patch_ds_biling_employee_report_today_popup.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Replace Reguler WebView with native 8-relay billing and unify reports
         run: python3 patch_ds_biling_native_relay_billing.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Apply Owner-only BILING TV Reguler unit editor v3
         run: python3 patch_ds_biling_relay_owner_units.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Sort Biling TV cards by TV number and unify visible TV labels
         run: python3 patch_ds_biling_relay_card_order.py project/DS_GAME_RENTAL_SYSTEM_V1
-
       - name: Select TV units by physical ESP32 GPIO and resolve relay channel automatically
         run: python3 patch_ds_biling_unit_gpio_selector.py project/DS_GAME_RENTAL_SYSTEM_V1
 
@@ -346,7 +257,6 @@ jobs:
         run: |
           mkdir -p diagnostics
           cp project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt diagnostics/MainActivity.kt
-
       - name: Upload generated Kotlin source
         if: always()
         uses: actions/upload-artifact@v4
@@ -354,34 +264,71 @@ jobs:
           name: DS-BILING-KOTLIN-DIAGNOSTIC
           path: diagnostics/MainActivity.kt
           if-no-files-found: warn
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Diagnose final dashboard Kotlin source
         run: sed -n '1688,1705p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
 
-      - name: Build HP and Android TV APKs
+      - name: Build unsigned release APKs
         working-directory: project/DS_GAME_RENTAL_SYSTEM_V1
-        run: gradle :remote:assembleDebug :tvserver:assembleDebug
+        run: gradle :remote:assembleRelease :tvserver:assembleRelease
 
-      - name: Upload APKs
+      - name: Sign HP and TV APKs with the permanent DS BILING key
+        env:
+          DS_BILING_KEYSTORE_BASE64: ${{ secrets.DS_BILING_KEYSTORE_BASE64 }}
+          DS_BILING_KEY_ALIAS: ${{ secrets.DS_BILING_KEY_ALIAS }}
+          DS_BILING_KEYSTORE_PASSWORD: ${{ secrets.DS_BILING_KEYSTORE_PASSWORD }}
+          DS_BILING_KEY_PASSWORD: ${{ secrets.DS_BILING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in DS_BILING_KEYSTORE_BASE64 DS_BILING_KEY_ALIAS DS_BILING_KEYSTORE_PASSWORD DS_BILING_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::GitHub Actions Secret $name belum diisi. Build dihentikan agar APK tidak ditandatangani dengan kunci sementara."
+              exit 1
+            fi
+          done
+
+          mkdir -p "$RUNNER_TEMP/ds-biling-sign" dist
+          printf '%s' "$DS_BILING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ds-biling-sign/release.jks"
+          test -s "$RUNNER_TEMP/ds-biling-sign/release.jks"
+
+          BUILD_TOOLS_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools"
+          APKSIGNER="$(find "$BUILD_TOOLS_DIR" -type f -name apksigner | sort -V | tail -n 1)"
+          ZIPALIGN="$(find "$BUILD_TOOLS_DIR" -type f -name zipalign | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          test -x "$ZIPALIGN"
+
+          mapfile -t HP_APKS < <(find project/DS_GAME_RENTAL_SYSTEM_V1/remote/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | sort)
+          mapfile -t TV_APKS < <(find project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | sort)
+          if [ "${#HP_APKS[@]}" -ne 1 ] || [ "${#TV_APKS[@]}" -ne 1 ]; then
+            echo "::error::Seharusnya ditemukan tepat satu APK release untuk HP dan satu untuk TV."
+            exit 1
+          fi
+
+          "$ZIPALIGN" -c -v 4 "${HP_APKS[0]}"
+          "$ZIPALIGN" -c -v 4 "${TV_APKS[0]}"
+
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/ds-biling-sign/release.jks" --ks-key-alias "$DS_BILING_KEY_ALIAS" --ks-pass env:DS_BILING_KEYSTORE_PASSWORD --key-pass env:DS_BILING_KEY_PASSWORD --out dist/DS_BILING_HP.apk "${HP_APKS[0]}"
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/ds-biling-sign/release.jks" --ks-key-alias "$DS_BILING_KEY_ALIAS" --ks-pass env:DS_BILING_KEYSTORE_PASSWORD --key-pass env:DS_BILING_KEY_PASSWORD --out dist/DS_BILING_TV.apk "${TV_APKS[0]}"
+
+          "$APKSIGNER" verify --verbose --print-certs dist/DS_BILING_HP.apk
+          "$APKSIGNER" verify --verbose --print-certs dist/DS_BILING_TV.apk
+          sha256sum dist/DS_BILING_HP.apk dist/DS_BILING_TV.apk
+
+      - name: Upload signed APKs
         uses: actions/upload-artifact@v4
         with:
-          name: DS-BILING-APKs
+          name: DS-BILING-APKs-PERMANENT-SIGNATURE
           path: |
-            project/DS_GAME_RENTAL_SYSTEM_V1/remote/build/outputs/apk/debug/*.apk
-            project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/build/outputs/apk/debug/*.apk
+            dist/DS_BILING_HP.apk
+            dist/DS_BILING_TV.apk
           if-no-files-found: error
 
-# Trigger build for TV card text clipping fix.
-
-# Rebuild after adding persistent per-TV session selections and LOS duration visibility fix.
-# Rebuild after Owner-only BILING TV Reguler unit and per-unit price editor.
-
-# Rebuild after fixing ESP32 API unauthorized response handling.
+# APK release signing is intentionally blocked until the permanent GitHub Actions secrets are configured.
