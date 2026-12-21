@@ -14,7 +14,7 @@ code=r'''
     private data class RelayUnit(val id:String,val name:String,val relay:Int,val hourly:Int,val los:Int)
     private fun relayUnits():MutableList<RelayUnit>{
         val raw=prefs.getString("relay_tv_units","")?:""
-        if(raw.isBlank())return (1..8).map{RelayUnit("unit_"+it,"PS "+it,it,prefs.getInt("relay_hourly_rate",0),prefs.getInt("relay_los_rate",0))}.toMutableList()
+        if(raw.isBlank()){val relayByTv=mapOf(1 to 4,2 to 3,3 to 2,4 to 1,5 to 5,6 to 6,7 to 7,8 to 8);return (1..8).map{tv->val relay=relayByTv[tv]?:tv;RelayUnit("unit_"+tv,"TV REGULER "+tv,relay,prefs.getInt("relay_hourly_rate",0),prefs.getInt("relay_los_rate",0))}.toMutableList()}
         return try{val a=org.json.JSONArray(raw);(0 until a.length()).mapNotNull{i->val o=a.optJSONObject(i)?:return@mapNotNull null;RelayUnit(o.optString("id"),o.optString("name"),o.optInt("relay"),o.optInt("hourly"),o.optInt("los"))}.toMutableList()}catch(_:Exception){mutableListOf()}
     }
     private fun saveRelayUnits(rows:List<RelayUnit>){val a=org.json.JSONArray();rows.forEach{a.put(org.json.JSONObject().put("id",it.id).put("name",it.name).put("relay",it.relay).put("hourly",it.hourly).put("los",it.los))};prefs.edit().putString("relay_tv_units",a.toString()).apply()}
