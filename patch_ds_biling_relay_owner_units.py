@@ -15,7 +15,10 @@ code=r'''
     private fun relayUnits():MutableList<RelayUnit>{
         val raw=prefs.getString("relay_tv_units","")?:""
         if(raw.isBlank()){val relayByTv=mapOf(1 to 4,2 to 3,3 to 2,4 to 1,5 to 5,6 to 6,7 to 7,8 to 8);return (1..8).map{tv->val relay=relayByTv[tv]?:tv;RelayUnit("unit_"+tv,"TV REGULER "+tv,relay,prefs.getInt("relay_hourly_rate",0),prefs.getInt("relay_los_rate",0))}.toMutableList()}
-        return try{val a=org.json.JSONArray(raw);(0 until a.length()).mapNotNull{i->val o=a.optJSONObject(i)?:return@mapNotNull null;RelayUnit(o.optString("id"),o.optString("name"),o.optInt("relay"),o.optInt("hourly"),o.optInt("los"))}.toMutableList()}catch(_:Exception){mutableListOf()}
+        val rows=try{val a=org.json.JSONArray(raw);(0 until a.length()).mapNotNull{i->val o=a.optJSONObject(i)?:return@mapNotNull null;RelayUnit(o.optString("id"),o.optString("name"),o.optInt("relay"),o.optInt("hourly"),o.optInt("los"))}.toMutableList()}catch(_:Exception){mutableListOf()}
+        val legacyDefaults=rows.size==8&&rows.all{u->val n=u.id.removePrefix("unit_").toIntOrNull();n!=null&&u.id=="unit_"+n&&u.name=="PS "+n&&u.relay==n}
+        if(legacyDefaults){val relayByTv=mapOf(1 to 4,2 to 3,3 to 2,4 to 1,5 to 5,6 to 6,7 to 7,8 to 8);for(i in rows.indices){val tv=i+1;rows[i]=rows[i].copy(name="TV REGULER "+tv,relay=relayByTv[tv]?:tv)};saveRelayUnits(rows)}
+        return rows
     }
     private fun saveRelayUnits(rows:List<RelayUnit>){val a=org.json.JSONArray();rows.forEach{a.put(org.json.JSONObject().put("id",it.id).put("name",it.name).put("relay",it.relay).put("hourly",it.hourly).put("los",it.los))};prefs.edit().putString("relay_tv_units",a.toString()).apply()}
     private fun relayUnitFor(id:Int)=relayUnits().firstOrNull{it.relay==id}
