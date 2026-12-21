@@ -57,17 +57,20 @@ new_func=r'''    private fun relayEditUnit(old:RelayUnit?=null){
 '''
 s=s.slice(0,start)+new_func+s.slice(end);
 replace_once('val labels=rows.map{it.name+" • "+it.psType+" • Relay "+it.relay+" • PS3: Rp"+rupiah(it.hourlyPS3)+"/jam, Rp"+rupiah(it.losPS3)+"/mnt • PS4: Rp"+rupiah(it.hourlyPS4)+"/jam, Rp"+rupiah(it.losPS4)+"/mnt"}.toMutableList()','val labels=rows.map{it.name+" • GPIO "+it.gpio+" / CH"+it.relay+" • "+it.psType+" • PS3: Rp"+rupiah(it.hourlyPS3)+"/jam, Rp"+rupiah(it.losPS3)+"/mnt • PS4: Rp"+rupiah(it.hourlyPS4)+"/jam, Rp"+rupiah(it.losPS4)+"/mnt"}.toMutableList()','show GPIO in unit list')
-const anchor='''                    val result=relayHttp("/api/config","POST",cfg)
+
+anchor='''                    val result=relayHttp("/api/config","POST",cfg)
                     if(!result.optBoolean("success",false))throw Exception(result.optString("error","ESP32 tidak mengonfirmasi penyimpanan"))
-                    prefs.edit().remove("relay_status_cache").putBoolean("relay_status_loaded",false).apply()''';
-const replacement='''                    val result=relayHttp("/api/config","POST",cfg)
+                    prefs.edit().remove("relay_status_cache").putBoolean("relay_status_loaded",false).apply()'''
+replacement='''                    val result=relayHttp("/api/config","POST",cfg)
                     if(!result.optBoolean("success",false))throw Exception(result.optString("error","ESP32 tidak mengonfirmasi penyimpanan"))
                     val unitRows=relayUnits().map{u->if(u.relay==index+1)u.copy(gpio=pin)else u};saveRelayUnits(unitRows)
-                    prefs.edit().remove("relay_status_cache").putBoolean("relay_status_loaded",false).apply()''';
+                    prefs.edit().remove("relay_status_cache").putBoolean("relay_status_loaded",false).apply()'''
 replace_once(anchor,replacement,'sync GPIO editor with unit')
-replace_once('''"Unit PS: "+(prefs.getString(relayKey(id,"unit_name"),"")?.takeIf{st>0}?:detailUnit?.name?:"Belum diatur")+" • "+(detailUnit?.psType?: "PS?")+" • Mode: "''','''"Unit PS: "+(prefs.getString(relayKey(id,"unit_name"),"")?.takeIf{st>0}?:detailUnit?.name?:"Belum diatur")+" • GPIO "+(detailUnit?.gpio?:-1)+" / CH"+id+" • "+(detailUnit?.psType?: "PS?")+" • Mode: "''','show GPIO on TV card')
-const cacheAnchor=';prefs.edit().putString("relay_status_cache",r.toString()).putBoolean("relay_status_loaded",true).apply()';
-const cacheReplacement=';if(relayUnits().any{it.gpio<0})try{val cfg=relayHttp("/api/config");val ca=cfg.optJSONArray("relays");if(ca!=null){val updated=relayUnits().map{u->val ix=u.relay-1;if(ix in 0 until ca.length())u.copy(gpio=ca.optJSONObject(ix)?.optInt("gpio",u.gpio)?:u.gpio)else u};saveRelayUnits(updated)}}catch(_:Exception){};prefs.edit().putString("relay_status_cache",r.toString()).putBoolean("relay_status_loaded",true).apply()';
-replace_once(cacheAnchor,cacheReplacement,'sync legacy GPIO from ESP32')
+replace_once('"Unit PS: "+(prefs.getString(relayKey(id,"unit_name"),"")?.takeIf{st>0}?:detailUnit?.name?:"Belum diatur")+" • "+(detailUnit?.psType?: "PS?")+" • Mode: "',
+'"Unit PS: "+(prefs.getString(relayKey(id,"unit_name"),"")?.takeIf{st>0}?:detailUnit?.name?:"Belum diatur")+" • GPIO "+(detailUnit?.gpio?:-1)+" / CH"+id+" • "+(detailUnit?.psType?: "PS?")+" • Mode: "',
+'show GPIO on TV card')
+cache_anchor=';prefs.edit().putString("relay_status_cache",r.toString()).putBoolean("relay_status_loaded",true).apply()'
+cache_replacement=';if(relayUnits().any{it.gpio<0})try{val cfg=relayHttp("/api/config");val ca=cfg.optJSONArray("relays");if(ca!=null){val updated=relayUnits().map{u->val ix=u.relay-1;if(ix in 0 until ca.length())u.copy(gpio=ca.optJSONObject(ix)?.optInt("gpio",u.gpio)?:u.gpio)else u};saveRelayUnits(updated)}}catch(_:Exception){};prefs.edit().putString("relay_status_cache",r.toString()).putBoolean("relay_status_loaded",true).apply()'
+replace_once(cache_anchor,cache_replacement,'sync legacy GPIO from ESP32')
 p.write_text(s,encoding='utf-8')
 print('PASS: GPIO selector patch applied')
