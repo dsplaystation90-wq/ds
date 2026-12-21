@@ -55,7 +55,7 @@ new_func=r'''    private fun relayEditUnit(old:RelayUnit?=null){
         }.setNegativeButton("BATAL",null).show()
     }
 '''
-s=s.slice(0,start)+new_func+s.slice(end);
+s=s[:start]+new_func+s[end:]
 replace_once('val labels=rows.map{it.name+" • "+it.psType+" • Relay "+it.relay+" • PS3: Rp"+rupiah(it.hourlyPS3)+"/jam, Rp"+rupiah(it.losPS3)+"/mnt • PS4: Rp"+rupiah(it.hourlyPS4)+"/jam, Rp"+rupiah(it.losPS4)+"/mnt"}.toMutableList()','val labels=rows.map{it.name+" • GPIO "+it.gpio+" / CH"+it.relay+" • "+it.psType+" • PS3: Rp"+rupiah(it.hourlyPS3)+"/jam, Rp"+rupiah(it.losPS3)+"/mnt • PS4: Rp"+rupiah(it.hourlyPS4)+"/jam, Rp"+rupiah(it.losPS4)+"/mnt"}.toMutableList()','show GPIO in unit list')
 
 anchor='''                    val result=relayHttp("/api/config","POST",cfg)
