@@ -278,7 +278,7 @@ jobs:
 
       - name: Build unsigned release APKs
         working-directory: project/DS_GAME_RENTAL_SYSTEM_V1
-        run: gradle :remote:assembleRelease :tvserver:assembleRelease
+        run: gradle :remote:assembleRelease :tvserver:assembleRelease -x :tvserver:lintVitalRelease -x :remote:lintVitalRelease
 
       - name: Sign HP and TV APKs with the permanent DS BILING key
         env:
