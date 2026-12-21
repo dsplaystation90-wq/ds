@@ -35,13 +35,13 @@ new_func=r'''    private fun relayEditUnit(old:RelayUnit?=null){
             }.sortedBy{it.first}
             if(choices.isEmpty())throw Exception("Belum ada GPIO aktif yang tersedia. Atur GPIO CH yang belum dipakai di menu GPIO ESP32 terlebih dahulu.")
             runOnUiThread{
-                val labels=choices.map{"GPIO \${it.first}  •  CH\${it.second}  •  \${it.third}"}.toTypedArray()
+                val labels=choices.map{"GPIO ${it.first}  •  CH${it.second}  •  ${it.third}"}.toTypedArray()
                 AlertDialog.Builder(this).setTitle("PILIH GPIO UNTUK UNIT TV").setItems(labels){_,which->
                     val selected=choices[which]
                     relayEditUnitDetails(old,selected.second,selected.first)
                 }.setNegativeButton("BATAL",null).show()
             }
-        }catch(e:Exception){runOnUiThread{Toast.makeText(this,"Tidak bisa membaca pilihan GPIO: \${e.message}",Toast.LENGTH_LONG).show()}}}
+        }catch(e:Exception){runOnUiThread{Toast.makeText(this,"Tidak bisa membaca pilihan GPIO: ${e.message}",Toast.LENGTH_LONG).show()}}}
     }
     private fun relayEditUnitDetails(old:RelayUnit?,selectedRelay:Int,selectedGpio:Int){
         val name=field("Nama kartu TV",old?.name?:"TV REGULER")
@@ -49,13 +49,13 @@ new_func=r'''    private fun relayEditUnit(old:RelayUnit?=null){
         val h3=field("Harga PS3 paket per jam (Rp)",(old?.hourlyPS3?:0).toString(),true);val l3=field("Harga PS3 LOS per menit (Rp)",(old?.losPS3?:0).toString(),true)
         val h4=field("Harga PS4 paket per jam (Rp)",(old?.hourlyPS4?:0).toString(),true);val l4=field("Harga PS4 LOS per menit (Rp)",(old?.losPS4?:0).toString(),true)
         val box=dialogColumn();box.addView(label("GPIO $selectedGpio  →  ESP32 CH$selectedRelay",14f,cyan,true));box.addView(name);box.addView(psType);box.addView(h3);box.addView(l3);box.addView(h4);box.addView(l4)
-        AlertDialog.Builder(this).setTitle(if(old==null)"TAMBAH UNIT PS" else "EDIT \${old.name}").setView(box).setPositiveButton("SIMPAN"){_,_->
+        AlertDialog.Builder(this).setTitle(if(old==null)"TAMBAH UNIT PS" else "EDIT ${old.name}").setView(box).setPositiveButton("SIMPAN"){_,_->
             val nm=name.text.toString().trim();val type=psType.text.toString().trim().uppercase(Locale.US)
             val a=h3.text.toString().toIntOrNull()?:-1;val b=l3.text.toString().toIntOrNull()?:-1;val c=h4.text.toString().toIntOrNull()?:-1;val d=l4.text.toString().toIntOrNull()?:-1;val rows=relayUnits()
             if(nm.isBlank()||selectedRelay !in 1..8||selectedGpio !in 0..21||selectedGpio in setOf(8,9,12,13)||type !in setOf("PS3","PS4")||minOf(a,b,c,d)<0||rows.any{it.relay==selectedRelay&&it.id!=old?.id&&it.configured}){Toast.makeText(this,"GPIO/CH sudah dipakai atau data harga belum benar.",Toast.LENGTH_LONG).show();return@setPositiveButton}
             val item=RelayUnit(old?.id?:"unit_"+System.currentTimeMillis(),nm,selectedRelay,type,a,b,c,d,selectedGpio,true)
             if(old==null){val slot=rows.indexOfFirst{it.relay==selectedRelay&&!it.configured};if(slot>=0)rows[slot]=item else rows.add(item)}else{rows.removeAll{it.relay==selectedRelay&&it.id!=old.id&&!it.configured};val ix=rows.indexOfFirst{it.id==old.id};if(ix>=0)rows[ix]=item else rows.add(item)}
-            saveRelayUnits(rows);Toast.makeText(this,"\${nm} tersambung ke GPIO $selectedGpio (CH$selectedRelay)",Toast.LENGTH_LONG).show();bilingTvRegulerPage()
+            saveRelayUnits(rows);Toast.makeText(this,"${nm} tersambung ke GPIO $selectedGpio (CH$selectedRelay)",Toast.LENGTH_LONG).show();bilingTvRegulerPage()
         }.setNegativeButton("BATAL",null).show()
     }
 '''
