@@ -30,6 +30,13 @@ replace_once('setTitle("FNB • TV "+id)', 'setTitle("FNB • "+relayTvName(id))
 replace_once('label("TV "+id+" • "+mode,15f,cyan,true)', 'label(relayTvName(id)+" • "+mode,15f,cyan,true)', "bill dialog label")
 replace_once('setTitle("STOP • TV "+id)', 'setTitle("STOP • "+relayTvName(id))', "stop dialog title")
 
+
+# Convert the internal relay reference into the configured TV name in F&B history and receipts.
+replace_once('appendLine("TV / Tagihan: "+b.tv)', 'appendLine("TV / Tagihan: "+relaySourceLabel(b.tv))', "payment receipt TV label")
+replace_once('"PENJUALAN F&B • "+first.tv', '"PENJUALAN F&B • "+relaySourceLabel(first.tv)', "transaction history F&B TV label")
+replace_once('label("PESANAN • "+first.tv,14f,white,true)', 'label("PESANAN • "+relaySourceLabel(first.tv),14f,white,true)', "F&B history TV label")
+replace_once('appendLine("TV: ${first.tv}")', 'appendLine("TV: "+relaySourceLabel(first.tv))', "F&B receipt TV label")
+
 # Receipts and PS reports display the configured TV name; old records remain readable.
 replace_once('appendLine("TV "+s.relay+" • "+s.unit.ifBlank{"Belum dipilih"}+" • "+s.mode)', 'appendLine(s.unit.ifBlank{"TV REGULER "+s.relay}+" • "+s.mode)', "receipt TV label")
 replace_once('appendLine("TV REGULER "+it.relay+" • "+it.unit+" • "+it.mode+" • "+it.minutes+" menit • Rp"+rupiah(it.amount)+" • "+it.employee)', 'appendLine(it.unit.ifBlank{"TV REGULER "+it.relay}+" • "+it.mode+" • "+it.minutes+" menit • Rp"+rupiah(it.amount)+" • "+it.employee)', "PS report TV label")
