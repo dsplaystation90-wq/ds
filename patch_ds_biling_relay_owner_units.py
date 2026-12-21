@@ -42,7 +42,7 @@ code=r'''
     }
     private fun relayUnitManager(){
         if(role!="Owner")return
-        val rows=relayUnits();val labels=rows.map{it.name+" • "+it.psType+" • Relay "+it.relay+" • PS3: Rp"+rupiah(it.hourlyPS3)+"/jam, Rp"+rupiah(it.losPS3)+"/mnt • PS4: Rp"+rupiah(it.hourlyPS4)+"/jam, Rp"+rupiah(it.losPS4)+"/mnt}.toMutableList();labels.add("＋ TAMBAH UNIT PS")
+        val rows=relayUnits();val labels=rows.map{it.name+" • "+it.psType+" • Relay "+it.relay+" • PS3: Rp"+rupiah(it.hourlyPS3)+"/jam, Rp"+rupiah(it.losPS3)+"/mnt • PS4: Rp"+rupiah(it.hourlyPS4)+"/jam, Rp"+rupiah(it.losPS4)+"/mnt"}.toMutableList();labels.add("＋ TAMBAH UNIT PS")
         AlertDialog.Builder(this).setTitle("EDIT UNIT PS & HARGA").setItems(labels.toTypedArray()){_,which->
             if(which==rows.size)relayEditUnit() else {val u=rows[which];AlertDialog.Builder(this).setTitle(u.name).setItems(arrayOf("EDIT NAMA & HARGA","HAPUS UNIT")){_,act->
                 if(act==0)relayEditUnit(u)else AlertDialog.Builder(this).setTitle("Hapus "+u.name+"?").setMessage("Riwayat transaksi lama tetap tersimpan.").setPositiveButton("HAPUS"){_,_->saveRelayUnits(relayUnits().filterNot{it.id==u.id});bilingTvRegulerPage()}.setNegativeButton("BATAL",null).show()
