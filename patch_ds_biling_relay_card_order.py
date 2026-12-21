@@ -15,7 +15,7 @@ def replace_once(old, new, label):
 
 # Resolve the user-facing TV name from the saved TV-to-relay mapping.
 anchor = '    private fun relaySettings(){if(role!="Owner")return'
-helper = '    private fun relayTvName(id:Int)=relayUnitFor(id)?.name?.takeIf{it.isNotBlank()} ?: ("TV REGULER "+id)\n'
+helper = '    private fun relayTvName(id:Int)=relayUnitFor(id)?.name?.takeIf{it.isNotBlank()} ?: ("TV REGULER "+id)\n    private fun relaySourceLabel(value:String):String { val prefix="BILING TV REGULER #"; if(!value.startsWith(prefix))return value; val id=value.removePrefix(prefix).toIntOrNull()?:return value; return "BILING "+relayTvName(id) }\n'
 replace_once(anchor, helper + anchor, "insert TV name helper")
 
 # Sort rendered cards by configured TV unit order, not ESP32 channel order.
