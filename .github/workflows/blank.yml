@@ -335,7 +335,7 @@ jobs:
       - name: Apply Owner-only BILING TV Reguler unit editor v3
         run: python3 patch_ds_biling_relay_owner_units.py project/DS_GAME_RENTAL_SYSTEM_V1
 
-      - name: Save generated Kotlin source for diagnosis
+      - name: Sort Biling TV cards by TV number and unify visible TV labels\n        run: python3 patch_ds_biling_relay_card_order.py project/DS_GAME_RENTAL_SYSTEM_V1\n\n      - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
           mkdir -p diagnostics
