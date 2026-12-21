@@ -251,6 +251,8 @@ jobs:
         run: python3 patch_ds_biling_relay_card_order.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Select TV units by physical ESP32 GPIO and resolve relay channel automatically
         run: python3 patch_ds_biling_unit_gpio_selector.py project/DS_GAME_RENTAL_SYSTEM_V1
+      - name: Recover STOP when HP session record is missing
+        run: python3 patch_ds_biling_relay_stop_without_session.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Save generated Kotlin source for diagnosis
         if: always()
