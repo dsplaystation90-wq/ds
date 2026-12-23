@@ -25,11 +25,12 @@ once('''            if(account!=null){
                 prefs.edit().putString("last_employee_name",account.name).putString("active_shift_employee",account.name).putLong("active_shift_started_at",shiftStart).apply()
                 tab="Beranda";render()
             }else Toast.makeText(this,"Nama karyawan atau PIN salah, atau akun nonaktif",Toast.LENGTH_LONG).show()''',"shift continuity and cashier separation")
-once('''            prefs.edit().putLong("shift_started_at",System.currentTimeMillis()).apply()
-            AlertDialog.Builder(this).setTitle("Shift tersimpan").setMessage("Produk terjual tercatat: $count item\\nPenjualan F&B: Rp\${rupiah(total)}\\nSelisih stok fisik: $variance item\\nStok fisik akhir sudah diperbarui.").setPositiveButton("OK"){_,_->tab="Beranda";render()}.show()''',
+once('''            prefs.edit().putLong("shift_started_at",System.currentTimeMillis()).apply()''',
 '''            val nextShift=System.currentTimeMillis()
-            prefs.edit().putLong("shift_started_at",nextShift).putLong("active_shift_started_at",0L).putString("active_shift_employee","").apply()
-            AlertDialog.Builder(this).setTitle("Shift tersimpan").setMessage("Produk terjual tercatat: $count item\\nPenjualan F&B: Rp\${rupiah(total)}\\nSelisih stok fisik: $variance item\\nStok fisik akhir sudah diperbarui.\\n\\nSilakan login kembali untuk memulai shift berikutnya.").setPositiveButton("OK"){_,_->role="";user="";showLogin()}.show()''',"shift close reset and relogin")
+            prefs.edit().putLong("shift_started_at",nextShift).putLong("active_shift_started_at",0L).putString("active_shift_employee","").apply()''',"shift close reset")
+
+once('''.setPositiveButton("OK"){_,_->tab="Beranda";render()}.show()''',
+'''.setPositiveButton("OK"){_,_->role="";user="";showLogin()}.show()''',"return to login after shift close")
 if "private fun rptWeek()" not in s:
     anchor='''    private fun rptPick(start:Boolean){'''
     helper='''    private fun rptWeek(){
