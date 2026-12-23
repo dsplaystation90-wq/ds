@@ -263,6 +263,9 @@ jobs:
       - name: Add manual duration button and enforce 30-minute billing for Biling TV Reguler
         run: python3 patch_ds_biling_relay_manual_duration.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Audit and repair PS reports, cashier shifts, and transaction corrections
+        run: python3 patch_ds_biling_ps_report_audit.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
