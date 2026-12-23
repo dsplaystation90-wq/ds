@@ -268,7 +268,10 @@ jobs:
       - name: Repair F&B ingredient stock closeout, employee cost privacy, and historical recipe corrections
         run: python3 patch_ds_biling_fnb_audit_repair.py project/DS_GAME_RENTAL_SYSTEM_V1
 
-      - name: Repair dashboard timer lifecycle, per-TV refresh port, and responsive monitor cards\n        run: python3 patch_ds_biling_dashboard_audit_repair.py project/DS_GAME_RENTAL_SYSTEM_V1\n\n      - name: Save generated Kotlin source for diagnosis
+      - name: Repair dashboard timer lifecycle, per-TV refresh port, and responsive monitor cards
+        run: python3 patch_ds_biling_dashboard_audit_repair.py project/DS_GAME_RENTAL_SYSTEM_V1
+
+      - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
           mkdir -p diagnostics
