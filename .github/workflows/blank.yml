@@ -257,6 +257,9 @@ jobs:
       - name: Apply 30-minute manual billing rounding and TV Reguler bill deletion
         run: python3 patch_ds_biling_manual_rounding_and_relay_delete.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add standalone TV power-on without starting billing and allow Start on an already-on relay
+        run: python3 patch_ds_biling_relay_manual_power_on.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
