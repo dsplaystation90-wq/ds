@@ -265,6 +265,8 @@ jobs:
 
       - name: Audit and repair PS reports, cashier shifts, and transaction corrections
         run: python3 patch_ds_biling_ps_report_audit.py project/DS_GAME_RENTAL_SYSTEM_V1
+      - name: Repair F&B ingredient stock closeout, employee cost privacy, and historical recipe corrections
+        run: python3 patch_ds_biling_fnb_audit_repair.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Save generated Kotlin source for diagnosis
         if: always()
