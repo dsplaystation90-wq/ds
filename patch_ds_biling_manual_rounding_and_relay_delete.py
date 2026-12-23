@@ -46,7 +46,7 @@ helper=r'''
             val c=card();val tvName=sale.unit.ifBlank{"TV REGULER "+sale.relay}
             c.addView(label(tvName+" • "+sale.mode,15f,cyan,true))
             c.addView(label(SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(sale.start))+" – "+SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(sale.end)),12f,muted))
-            c.addView(label(sale.minutes+" menit • Kasir: "+sale.employee,12f,muted))
+            c.addView(label(sale.minutes.toString()+" menit • Kasir: "+sale.employee,12f,muted))
             c.addView(label("TAGIHAN TV: Rp"+rupiah(sale.amount),16f,green,true))
             c.addView(btn("HAPUS TAGIHAN INI",red){
                 AlertDialog.Builder(this).setTitle("Hapus tagihan "+tvName+"?")
