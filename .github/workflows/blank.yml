@@ -270,6 +270,8 @@ jobs:
 
       - name: Repair dashboard timer lifecycle, per-TV refresh port, and responsive monitor cards
         run: python3 patch_ds_biling_dashboard_audit_repair.py project/DS_GAME_RENTAL_SYSTEM_V1
+      - name: Repair Owner settings, unit/TV management, and safe backup restore
+        run: python3 patch_ds_biling_settings_audit_repair.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Save generated Kotlin source for diagnosis
         if: always()
