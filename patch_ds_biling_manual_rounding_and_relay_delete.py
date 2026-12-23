@@ -50,7 +50,7 @@ helper=r'''
             c.addView(label("TAGIHAN TV: Rp"+rupiah(sale.amount),16f,green,true))
             c.addView(btn("HAPUS TAGIHAN INI",red){
                 AlertDialog.Builder(this).setTitle("Hapus tagihan "+tvName+"?")
-                    .setMessage("Tanggal: "+SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(sale.at))+"\\nNominal TV: Rp"+rupiah(sale.amount)+"\\n\\nHanya catatan tagihan TV Reguler ini yang dihapus. Penjualan F&B, stok, pembayaran, dan tagihan TV lain tidak dihapus.")
+                    .setMessage("Tanggal: "+SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(sale.at))+"\nNominal TV: Rp"+rupiah(sale.amount)+"\n\nHanya catatan tagihan TV Reguler ini yang dihapus. Penjualan F&B, stok, pembayaran, dan tagihan TV lain tidak dihapus.")
                     .setNegativeButton("BATAL",null)
                     .setPositiveButton("YA, HAPUS"){_,_->
                         if(role!="Owner"){Toast.makeText(this,"Hanya Owner yang boleh menghapus",Toast.LENGTH_LONG).show();return@setPositiveButton}
@@ -58,7 +58,7 @@ helper=r'''
                         val index=current.indexOfFirst{it.at==sale.at&&it.relay==sale.relay&&it.start==sale.start&&it.end==sale.end&&it.amount==sale.amount&&it.employee==sale.employee}
                         if(index<0){Toast.makeText(this,"Tagihan sudah berubah. Buka ulang laporan.",Toast.LENGTH_LONG).show();return@setPositiveButton}
                         current.removeAt(index)
-                        prefs.edit().putString("relay_tv_sales",current.joinToString("\\n"){listOf(it.at,it.relay,it.mode,it.start,it.end,it.minutes,it.amount,it.employee.replace("|","/"),it.unit.replace("|","/")).joinToString("|")}).apply()
+                        prefs.edit().putString("relay_tv_sales",current.joinToString("\n"){listOf(it.at,it.relay,it.mode,it.start,it.end,it.minutes,it.amount,it.employee.replace("|","/"),it.unit.replace("|","/")).joinToString("|")}).apply()
                         Toast.makeText(this,"Satu tagihan TV Reguler dihapus. Total laporan diperbarui.",Toast.LENGTH_LONG).show()
                         openReportPagePopup("RINCIAN TAGIHAN TV REGULER"){relayTransactionDeletePage(from,to,cashier)}
                     }.show()
@@ -71,13 +71,13 @@ helper=r'''
 if 'private fun relayTransactionDeletePage(' not in s:
     marker='    private fun reportsPage(){'
     if marker not in s:raise SystemExit("reportsPage insertion point missing")
-    s=s.replace(marker,helper+"\\n"+marker,1)
+    s=s.replace(marker,helper+chr(10)+marker,1)
 
 button='''        if(role=="Owner")content.addView(btn("RINCIAN & HAPUS TRANSAKSI PS",red){openReportPagePopup("RINCIAN & HAPUS TRANSAKSI PS"){psTransactionDetailsPage()}})'''
 relay='''        if(role=="Owner")content.addView(btn("RINCIAN & HAPUS TAGIHAN TV REGULER",red){openReportPagePopup("RINCIAN TAGIHAN TV REGULER"){relayTransactionDeletePage(a,z,k)}})'''
 if relay not in s:
     if button not in s:raise SystemExit("Owner PS delete button anchor missing")
-    s=s.replace(button,button+"\\n"+relay,1)
+    s=s.replace(button,button+chr(10)+relay,1)
 
 p.write_text(s,encoding="utf-8")
 print("ATUR WAKTU 30-minute rounding and Owner-only TV Reguler bill deletion patched")
