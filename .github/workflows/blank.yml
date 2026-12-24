@@ -276,6 +276,9 @@ jobs:
       - name: Fix immediate autonomous TV deadline sync and independent expiry checks
         run: python3 patch_ds_biling_autonomous_timer_sync_fix.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add TV boot auto-start and durable LOS recovery after power loss
+        run: python3 patch_ds_biling_tv_boot_and_los_persistence.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
@@ -295,13 +298,16 @@ jobs:
           mkdir -p diagnostics
           cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt diagnostics/TvServerService.kt
           cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/MainActivity.kt diagnostics/TvMainActivity.kt
+          cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvBootReceiver.kt diagnostics/TvBootReceiver.kt
           cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/AndroidManifest.xml diagnostics/TV-AndroidManifest.xml
       - name: Upload TV server timer audit source
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: DS-BILING-TV-TIMER-AUDIT-SOURCE
-          path: diagnostics/Tv*.kt
+          path: |
+            diagnostics/Tv*.kt
+            diagnostics/TV-AndroidManifest.xml
           if-no-files-found: error
 
       - name: Set up Java 17
