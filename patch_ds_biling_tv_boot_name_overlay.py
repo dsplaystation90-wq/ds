@@ -51,17 +51,17 @@ if old in a:
 elif 'overlayPermissionButton = permission' not in a:
     raise SystemExit("TV overlay permission button anchor missing")
 
-old = """                val i = Intent(this@MainActivity, TvServerService::class.java)
+old = '''                val i = Intent(this@MainActivity, TvServerService::class.java)
                 i.putExtra("tv_name", name.text.toString().ifBlank { "TV" })
                 startService(i)
-                status.text = "Status: server dimulai di port 8765""""
-new = """                val savedName = name.text.toString().trim().ifBlank { "TV 01" }
+                status.text = "Status: server dimulai di port 8765"'''
+new = '''                val savedName = name.text.toString().trim().ifBlank { "TV 01" }
                 tvPrefs.edit().putString("tv_name", savedName).commit()
                 val i = Intent(this@MainActivity, TvServerService::class.java)
                 i.putExtra("tv_name", savedName)
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(i)
                 else startService(i)
-                status.text = "Status: server aktif di port 8765; nama tersimpan: $savedName" """
+                status.text = "Status: server aktif di port 8765; nama tersimpan: $savedName"'''
 if old in a:
     a = a.replace(old, new, 1)
 elif 'val savedName = name.text.toString().trim()' not in a:
