@@ -273,6 +273,9 @@ jobs:
       - name: Repair Owner settings, unit/TV management, and safe backup restore
         run: python3 patch_ds_biling_settings_audit_repair.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Fix immediate autonomous TV deadline sync and independent expiry checks
+        run: python3 patch_ds_biling_autonomous_timer_sync_fix.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
