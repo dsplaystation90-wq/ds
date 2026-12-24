@@ -280,6 +280,8 @@ jobs:
 
       - name: Add TV boot auto-start and durable LOS recovery after power loss
         run: python3 patch_ds_biling_tv_boot_and_los_persistence.py project/DS_GAME_RENTAL_SYSTEM_V1
+      - name: Persist TV name and harden boot/quick-boot startup; audit overlay permission
+        run: python3 patch_ds_biling_tv_boot_name_overlay.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Save generated Kotlin source for diagnosis
         if: always()
