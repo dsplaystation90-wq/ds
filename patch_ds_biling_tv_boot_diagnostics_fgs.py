@@ -96,14 +96,13 @@ s = s.replace('''                try {
                     ServerSocket(8765).use { server ->
                     saveBootDiagnostic("SERVER AKTIF - PORT 8765 SIAP")
                     while (true) {''', 1)
-s = s.replace('''                } catch (_: Exception) {
-                    try { Thread.sleep(3000) } catch (_: InterruptedException) { break }
-                }
-''', '''                } catch (e: Exception) {
-                    saveBootDiagnostic("GAGAL MEMBUKA PORT 8765", e.javaClass.simpleName + ": " + (e.message ?: "tanpa detail"))
-                    try { Thread.sleep(3000) } catch (_: InterruptedException) { break }
-                }
-''', 1)
+server_anchor = s.index("ServerSocket(8765)")
+catch_anchor = s.index("} catch (_: Exception) {", server_anchor)
+s = s[:catch_anchor] + s[catch_anchor:].replace(
+    "} catch (_: Exception) {",
+    '} catch (e: Exception) {\n                    saveBootDiagnostic("GAGAL MEMBUKA PORT 8765", e.javaClass.simpleName + ": " + (e.message ?: "tanpa detail"))',
+    1
+)
 if 'saveBootDiagnostic("SERVER AKTIF - PORT 8765 SIAP")' not in s:
     raise SystemExit("FAIL: HTTP server bind success diagnostic insertion failed")
 if 'GAGAL MEMBUKA PORT 8765' not in s:
