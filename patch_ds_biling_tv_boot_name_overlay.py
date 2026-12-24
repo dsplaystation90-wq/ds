@@ -119,7 +119,7 @@ receiver_end = m.find("</receiver>", receiver_start)
 if receiver_end < 0: raise SystemExit("TV boot receiver closing tag missing")
 receiver_block = m[receiver_start:receiver_end]
 if "android.intent.action.QUICKBOOT_POWERON" not in receiver_block:
-    receiver_block = receiver_block.replace(needle, needle + '\\n                <action android:name="android.intent.action.QUICKBOOT_POWERON" />', 1)
+    receiver_block = receiver_block.replace(needle, needle + '\n                <action android:name="android.intent.action.QUICKBOOT_POWERON" />', 1)
     m = m[:receiver_start] + receiver_block + m[receiver_end:]
 manifest.write_text(m, encoding="utf-8")
 
