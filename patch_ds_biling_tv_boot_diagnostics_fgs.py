@@ -96,10 +96,12 @@ s = s.replace('''                try {
                     ServerSocket(8765).use { server ->
                     saveBootDiagnostic("SERVER AKTIF - PORT 8765 SIAP")
                     while (true) {''', 1)
-s = s.replace('''                } catch (_: Exception) { Thread.sleep(1500) }
+s = s.replace('''                } catch (_: Exception) {
+                    try { Thread.sleep(3000) } catch (_: InterruptedException) { break }
+                }
 ''', '''                } catch (e: Exception) {
                     saveBootDiagnostic("GAGAL MEMBUKA PORT 8765", e.javaClass.simpleName + ": " + (e.message ?: "tanpa detail"))
-                    Thread.sleep(3000)
+                    try { Thread.sleep(3000) } catch (_: InterruptedException) { break }
                 }
 ''', 1)
 if 'saveBootDiagnostic("SERVER AKTIF - PORT 8765 SIAP")' not in s:
