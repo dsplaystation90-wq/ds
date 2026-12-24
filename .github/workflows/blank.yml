@@ -286,6 +286,21 @@ jobs:
           path: diagnostics/MainActivity.kt
           if-no-files-found: warn
 
+      - name: Save TV server Kotlin source for timer audit
+        if: always()
+        run: |
+          mkdir -p diagnostics
+          cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt diagnostics/TvServerService.kt
+          cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/MainActivity.kt diagnostics/TvMainActivity.kt
+          cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/AndroidManifest.xml diagnostics/TV-AndroidManifest.xml
+      - name: Upload TV server timer audit source
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DS-BILING-TV-TIMER-AUDIT-SOURCE
+          path: diagnostics/Tv*.kt
+          if-no-files-found: error
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
