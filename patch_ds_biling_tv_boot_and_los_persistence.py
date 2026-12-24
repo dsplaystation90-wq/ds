@@ -91,7 +91,7 @@ m = manifest.read_text(encoding="utf-8")
 if "android.permission.RECEIVE_BOOT_COMPLETED" not in m:
     pos = m.find("<application")
     if pos < 0: raise SystemExit("Manifest application tag missing")
-    m = m[:pos] + '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\\n    ' + m[pos:]
+    m = m[:pos] + '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    ' + m[pos:]
 if ".TvBootReceiver" not in m:
     pos = m.rfind("</application>")
     if pos < 0: raise SystemExit("Manifest application closing tag missing")
