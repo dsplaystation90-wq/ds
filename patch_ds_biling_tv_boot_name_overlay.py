@@ -54,7 +54,7 @@ elif 'overlayPermissionButton = permission' not in a:
 old = """                val i = Intent(this@MainActivity, TvServerService::class.java)
                 i.putExtra("tv_name", name.text.toString().ifBlank { "TV" })
                 startService(i)
-                status.text = "Status: server dimulai di port 8765" """
+                status.text = "Status: server dimulai di port 8765""""
 new = """                val savedName = name.text.toString().trim().ifBlank { "TV 01" }
                 tvPrefs.edit().putString("tv_name", savedName).commit()
                 val i = Intent(this@MainActivity, TvServerService::class.java)
