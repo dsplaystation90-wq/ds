@@ -12,16 +12,15 @@ if not manifest.exists():
 
 text = manifest.read_text(encoding="utf-8")
 pattern = re.compile(
-    r'^[ \t]*<receiver\\b(?=[^>]*android:name="(?:id\\.dsgame\\.tvserver\\.)?BootReceiver")[^>]*>.*?^[ \t]*</receiver>[ \t]*\\n?',
+    r'^[ \t]*<receiver\b(?=[^>]*android:name="(?:id\.dsgame\.tvserver\.)?BootReceiver")[^>]*>.*?^[ \t]*</receiver>[ \t]*\n?',
     re.MULTILINE | re.DOTALL,
 )
 text, removed = pattern.subn("", text)
 if removed > 1:
     raise SystemExit(f"FAIL: found {removed} obsolete BootReceiver registrations; inspect manifest manually")
-if removed == 0 and re.search(r'<receiver\\b[^>]*android:name="(?:id\\.dsgame\\.tvserver\\.)?BootReceiver"', text):
+if removed == 0 and re.search(r'<receiver\b[^>]*android:name="(?:id\.dsgame\.tvserver\.)?BootReceiver"', text):
     raise SystemExit("FAIL: obsolete BootReceiver registration detected but could not safely remove")
 
-# The newer receiver is the only receiver that restores the saved TV name and starts the service.
 if text.count('android:name=".TvBootReceiver"') != 1:
     raise SystemExit("FAIL: expected exactly one .TvBootReceiver registration")
 start = text.find('android:name=".TvBootReceiver"')
