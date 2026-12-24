@@ -96,9 +96,12 @@ s = s.replace('''                try {
                     ServerSocket(8765).use { server ->
                     saveBootDiagnostic("SERVER AKTIF - PORT 8765 SIAP")
                     while (true) {''', 1)
-server_anchor = s.index("ServerSocket(8765)")
-catch_anchor = s.index("} catch (_: Exception) {", server_anchor)
-s = s[:catch_anchor] + s[catch_anchor:].replace(
+server_start = s.index("private fun startHttpServer")
+server_end = s.index("private fun ", server_start + 20)
+server_region = s[server_start:server_end]
+catch_anchor = server_region.rindex("} catch (_: Exception) {")
+absolute_catch = server_start + catch_anchor
+s = s[:absolute_catch] + s[absolute_catch:].replace(
     "} catch (_: Exception) {",
     '} catch (e: Exception) {\n                    saveBootDiagnostic("GAGAL MEMBUKA PORT 8765", e.javaClass.simpleName + ": " + (e.message ?: "tanpa detail"))',
     1
