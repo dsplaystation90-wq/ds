@@ -113,9 +113,14 @@ service.write_text(s, encoding="utf-8")
 
 m = manifest.read_text(encoding="utf-8")
 needle = '<action android:name="android.intent.action.BOOT_COMPLETED" />'
-if needle not in m: raise SystemExit("TV manifest boot action missing")
-if "android.intent.action.QUICKBOOT_POWERON" not in m:
-    m = m.replace(needle, needle + '\n                <action android:name="android.intent.action.QUICKBOOT_POWERON" />', 1)
+receiver_start = m.find('android:name=".TvBootReceiver"')
+if needle not in m or receiver_start < 0: raise SystemExit("TV manifest boot receiver/action missing")
+receiver_end = m.find("</receiver>", receiver_start)
+if receiver_end < 0: raise SystemExit("TV boot receiver closing tag missing")
+receiver_block = m[receiver_start:receiver_end]
+if "android.intent.action.QUICKBOOT_POWERON" not in receiver_block:
+    receiver_block = receiver_block.replace(needle, needle + '\\n                <action android:name="android.intent.action.QUICKBOOT_POWERON" />', 1)
+    m = m[:receiver_start] + receiver_block + m[receiver_end:]
 manifest.write_text(m, encoding="utf-8")
 
 checks = [
@@ -123,7 +128,7 @@ checks = [
     ("boot reads saved name", 'getSharedPreferences("ds_tv_config"' in r and "QUICKBOOT_POWERON" in r),
     ("service accepts saved name", 'getStringExtra("tv_name")' in s),
     ("overlay permission status", "Settings.canDrawOverlays(this)" in a),
-    ("quick-boot action", "android.intent.action.QUICKBOOT_POWERON" in m),
+    ("quick-boot action in TvBootReceiver", "android:name=\".TvBootReceiver\"" in m and m[m.find("android:name=\".TvBootReceiver\""):m.find("</receiver>", m.find("android:name=\".TvBootReceiver\""))].count("android.intent.action.QUICKBOOT_POWERON") == 1),
 ]
 for label, ok in checks:
     if not ok: raise SystemExit("FAIL: " + label)
