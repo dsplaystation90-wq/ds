@@ -18,6 +18,9 @@ if "import java.net.ServerSocket" not in s:
     anchor="import java.net.HttpURLConnection\n"
     if anchor not in s: raise SystemExit("HTTP import anchor missing")
     s=s.replace(anchor,anchor+imports,1)
+if "private val cleanerAuthFailures" not in s:
+    s=s.replace('    private val tvProbeFailures = java.util.concurrent.ConcurrentHashMap<String, Int>()',
+                '    private val tvProbeFailures = java.util.concurrent.ConcurrentHashMap<String, Int>()\n    private val cleanerAuthFailures = java.util.concurrent.ConcurrentHashMap<String, Pair<Int,Long>>()')
 
 code=r'''
     private fun cleanerPairCode():String {
@@ -81,9 +84,18 @@ code=r'''
                 val bytes=ByteArray(length);var got=0
                 while(got<length){val n=input.read(bytes,got,length-got);if(n<0)break;got+=n}
                 if(got!=length){cleanerReply(socket.getOutputStream(),400,JSONObject().put("ok",false));return}
+                val remoteIp=socket.inetAddress.hostAddress?:"unknown"
+                val now=System.currentTimeMillis()
+                val previous=cleanerAuthFailures[remoteIp]
+                if(previous!=null&&previous.first>=5&&now-previous.second<60000L){
+                    cleanerReply(socket.getOutputStream(),429,JSONObject().put("ok",false).put("error","rate_limited"));return
+                }
                 if((headers["x-ds-cleaner-token"]?:"")!=cleanerPairCode()){
+                    val next=if(previous!=null&&now-previous.second<60000L)Pair(previous.first+1,previous.second)else Pair(1,now)
+                    cleanerAuthFailures[remoteIp]=next
                     cleanerReply(socket.getOutputStream(),401,JSONObject().put("ok",false));return
                 }
+                cleanerAuthFailures.remove(remoteIp)
                 val result=when{
                     method=="GET"&&path=="/cleaner/tvs"->{
                         val ns=names();val isx=ips();val ps=ports();val arr=JSONArray()
