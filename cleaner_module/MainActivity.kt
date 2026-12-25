@@ -41,7 +41,7 @@ class MainActivity : Activity() {
         setOnClickListener{action()}
     }
     private fun field(hintText:String,value:String="")=EditText(this).apply {
-        hint=hintText;setText(value);singleLine=true;setPadding(dp(12),dp(8),dp(12),dp(8))
+        hint=hintText;setText(value);isSingleLine=true;setPadding(dp(12),dp(8),dp(12),dp(8))
     }
     private fun render() {
         root=LinearLayout(this).apply {
