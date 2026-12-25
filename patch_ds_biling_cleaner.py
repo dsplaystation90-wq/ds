@@ -12,7 +12,6 @@ import java.net.Socket
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
-import kotlin.concurrent.thread
 """
 if "import java.net.ServerSocket" not in s:
     anchor="import java.net.HttpURLConnection\n"
