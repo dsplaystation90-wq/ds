@@ -302,6 +302,9 @@ jobs:
           p.write_text(s)
           print('PASS: hourly add-time now extends the active bill even after partial/full payment; new sessions still reset the active bill link.')
           PY
+      - name: Add edit-remaining-time billing and visible PS change audit trail
+        run: python3 patch_ds_biling_remaining_time_audit.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
