@@ -27,6 +27,7 @@ class MainActivity : Activity() {
         host=prefs.getString("host","")?: ""
         token=prefs.getString("token","")?: ""
         render()
+        if(host.isNotBlank() && token.length==8) sync()
     }
     private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
     private fun label(s:String,size:Float=15f,bold:Boolean=false)=TextView(this).apply {
