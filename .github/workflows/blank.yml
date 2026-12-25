@@ -304,6 +304,8 @@ jobs:
           PY
       - name: Add edit-remaining-time billing and visible PS change audit trail
         run: python3 patch_ds_biling_remaining_time_audit.py project/DS_GAME_RENTAL_SYSTEM_V1
+      - name: Complete PS change labels, Owner deletion audit, and printable report markers
+        run: python3 patch_ds_biling_change_audit_completeness.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Save generated Kotlin source for diagnosis
         if: always()
