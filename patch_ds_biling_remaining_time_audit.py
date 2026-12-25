@@ -51,7 +51,7 @@ helper = r'''
             c.addView(label("⚠ " + a[3].uppercase(Locale.ROOT) + " • " + a[1],14f,yellow,true))
             c.addView(label(SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(at)) +
                 " • Oleh: " + a[2],11f,muted))
-            c.addView(label("Waktu tercatat: " + beforeMin + " → " + afterMin + " menit",12f,white))
+            c.addView(label("Durasi catatan sebelumnya: " + beforeMin + " menit • Sisa waktu baru: " + afterMin + " menit",12f,white))
             c.addView(label("Tagihan: Rp" + rupiah(beforeRp) + " → Rp" + rupiah(afterRp) +
                 " • Selisih " + (if(delta>=0) "+" else "-") + "Rp" + rupiah(kotlin.math.abs(delta)),
                 13f, if(delta>=0) green else red, true))
@@ -117,6 +117,17 @@ new = '''                val price=dsHalfHourPrice(roomHourlyRate(unit,room),dur
                     (updatedBill?.ps?:price)-price,updatedBill?.ps?:price,activeBill)'''
 if s.count(old) != 1: raise SystemExit("addTime audit insertion anchor missing")
 s = s.replace(old,new,1)
+
+# Repair escaped-newline persistence in the pre-existing correction routine.
+# Kotlin "\\\\n" writes literal backslash+n; stored rows must remain line-separated.
+old_ps_store = 'prefs.edit().putString("ps_sessions",raw.joinToString("\\\\n")).apply()'
+new_ps_store = 'prefs.edit().putString("ps_sessions",raw.joinToString("\\n")).apply()'
+if s.count(old_ps_store) != 1: raise SystemExit("PS history newline storage anchor mismatch")
+s = s.replace(old_ps_store,new_ps_store,1)
+old_receipt_store = 'prefs.edit().putString("ps_receipt_rows",receipt.joinToString("\\\\n")).apply()'
+new_receipt_store = 'prefs.edit().putString("ps_receipt_rows",receipt.joinToString("\\n")).apply()'
+if s.count(old_receipt_store) != 1: raise SystemExit("Receipt history newline storage anchor mismatch")
+s = s.replace(old_receipt_store,new_receipt_store,1)
 
 # Put the audit trail directly into the final period report, with the same
 # date-range and cashier filter as the surrounding PS/F&B totals.
