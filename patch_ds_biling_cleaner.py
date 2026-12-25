@@ -99,6 +99,9 @@ code=r'''
                             JSONObject().put("ok",false).put("error","invalid_tv")
                         else{
                             val ns=names();val isx=ips();val ps=ports();val ms=mins()
+                            while(isx.size<ns.size)isx.add("")
+                            while(ps.size<ns.size)ps.add("8765")
+                            while(ms.size<ns.size)ms.add("60")
                             if(index==-1&&ns.size<64){ns.add(name);isx.add(ip);ps.add(port);ms.add("60");saveTvs(ns,isx,ps,ms);JSONObject().put("ok",true)}
                             else if(index in ns.indices){ns[index]=name;isx[index]=ip;while(ps.size<=index)ps.add("8765");ps[index]=port;while(ms.size<=index)ms.add("60");saveTvs(ns,isx,ps,ms);JSONObject().put("ok",true)}
                             else JSONObject().put("ok",false).put("error","tv_not_found")
