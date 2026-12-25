@@ -332,7 +332,7 @@ jobs:
           mkdir -p diagnostics
           cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt diagnostics/TvServerService.kt
           cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/MainActivity.kt diagnostics/TvMainActivity.kt
-          cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvBootReceiver.kt diagnostics/TvBootReceiver.kt
+          if [ -f project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvBootReceiver.kt ]; then cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvBootReceiver.kt diagnostics/TvBootReceiver.kt; else echo "TvBootReceiver.kt tidak digunakan pada sumber ini"; fi
           cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/AndroidManifest.xml diagnostics/TV-AndroidManifest.xml
       - name: Upload TV server timer audit source
         if: always()
