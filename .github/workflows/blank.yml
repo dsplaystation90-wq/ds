@@ -287,6 +287,21 @@ jobs:
       - name: Harden TV boot diagnostics and Android 14 foreground service compatibility
         run: python3 patch_ds_biling_tv_boot_diagnostics_fgs.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Merge hourly extensions into the active paid bill
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt')
+          s=p.read_text()
+          old='if(active!=null && started>0L && started<=active.created){'
+          new='if(active!=null && started>0L){'
+          count=s.count(old)
+          if count != 1:
+              raise SystemExit(f'Expected exactly one active-bill guard, found {count}; refusing unsafe patch')
+          s=s.replace(old,new,1)
+          p.write_text(s)
+          print('PASS: hourly add-time now extends the active bill even after partial/full payment; new sessions still reset the active bill link.')
+          PY
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
