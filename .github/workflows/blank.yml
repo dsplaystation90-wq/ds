@@ -3,7 +3,7 @@ name: Build DS BILING APKs
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/ds-biling-cleaner]
 
 jobs:
   build:
@@ -13,6 +13,7 @@ jobs:
 
       - name: Extract Android source project
         run: unzip -o "DS_GAME_RENTAL_SYSTEM_TIMER_MANUAL_EDIT (1).zip" -d project
+
 
       - name: Inspect HP-TV network implementation
         run: |
@@ -309,6 +310,9 @@ jobs:
       - name: Move BERSIHKAN to prominent staff quick action and wake TV before setup
         run: python3 patch_ds_biling_clean_button_quick_access.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add separate DS BILING CLEANER companion APK
+        run: python3 patch_ds_biling_cleaner.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Save generated Kotlin source for diagnosis
         if: always()
         run: |
@@ -328,7 +332,7 @@ jobs:
           mkdir -p diagnostics
           cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvServerService.kt diagnostics/TvServerService.kt
           cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/MainActivity.kt diagnostics/TvMainActivity.kt
-          cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvBootReceiver.kt diagnostics/TvBootReceiver.kt
+          if [ -f project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvBootReceiver.kt ]; then cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/java/id/dsgame/tvserver/TvBootReceiver.kt diagnostics/TvBootReceiver.kt; else echo "TvBootReceiver.kt tidak digunakan pada sumber ini"; fi
           cp project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/src/main/AndroidManifest.xml diagnostics/TV-AndroidManifest.xml
       - name: Upload TV server timer audit source
         if: always()
@@ -360,7 +364,7 @@ jobs:
 
       - name: Build unsigned release APKs
         working-directory: project/DS_GAME_RENTAL_SYSTEM_V1
-        run: gradle :remote:assembleRelease :tvserver:assembleRelease -x :tvserver:lintVitalRelease -x :remote:lintVitalRelease
+        run: gradle :remote:assembleRelease :tvserver:assembleRelease :cleaner:assembleRelease -x :tvserver:lintVitalRelease -x :remote:lintVitalRelease -x :cleaner:lintVitalRelease
 
       - name: Sign HP and TV APKs with the permanent DS BILING key
         env:
@@ -389,20 +393,24 @@ jobs:
 
           mapfile -t HP_APKS < <(find project/DS_GAME_RENTAL_SYSTEM_V1/remote/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | sort)
           mapfile -t TV_APKS < <(find project/DS_GAME_RENTAL_SYSTEM_V1/tvserver/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | sort)
-          if [ "${#HP_APKS[@]}" -ne 1 ] || [ "${#TV_APKS[@]}" -ne 1 ]; then
-            echo "::error::Seharusnya ditemukan tepat satu APK release untuk HP dan satu untuk TV."
+          mapfile -t CLEANER_APKS < <(find project/DS_GAME_RENTAL_SYSTEM_V1/cleaner/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | sort)
+          if [ "${#HP_APKS[@]}" -ne 1 ] || [ "${#TV_APKS[@]}" -ne 1 ] || [ "${#CLEANER_APKS[@]}" -ne 1 ]; then
+            echo "::error::Seharusnya ditemukan tepat satu APK release untuk HP, TV, dan Cleaner."
             exit 1
           fi
 
           "$ZIPALIGN" -c -v 4 "${HP_APKS[0]}"
           "$ZIPALIGN" -c -v 4 "${TV_APKS[0]}"
+          "$ZIPALIGN" -c -v 4 "${CLEANER_APKS[0]}"
 
           "$APKSIGNER" sign --ks "$RUNNER_TEMP/ds-biling-sign/release.jks" --ks-key-alias "$DS_BILING_KEY_ALIAS" --ks-pass env:DS_BILING_KEYSTORE_PASSWORD --key-pass env:DS_BILING_KEY_PASSWORD --out dist/DS_BILING_HP.apk "${HP_APKS[0]}"
           "$APKSIGNER" sign --ks "$RUNNER_TEMP/ds-biling-sign/release.jks" --ks-key-alias "$DS_BILING_KEY_ALIAS" --ks-pass env:DS_BILING_KEYSTORE_PASSWORD --key-pass env:DS_BILING_KEY_PASSWORD --out dist/DS_BILING_TV.apk "${TV_APKS[0]}"
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/ds-biling-sign/release.jks" --ks-key-alias "$DS_BILING_KEY_ALIAS" --ks-pass env:DS_BILING_KEYSTORE_PASSWORD --key-pass env:DS_BILING_KEY_PASSWORD --out dist/DS_BILING_CLEANER.apk "${CLEANER_APKS[0]}"
 
           "$APKSIGNER" verify --verbose --print-certs dist/DS_BILING_HP.apk
           "$APKSIGNER" verify --verbose --print-certs dist/DS_BILING_TV.apk
-          sha256sum dist/DS_BILING_HP.apk dist/DS_BILING_TV.apk
+          "$APKSIGNER" verify --verbose --print-certs dist/DS_BILING_CLEANER.apk
+          sha256sum dist/DS_BILING_HP.apk dist/DS_BILING_TV.apk dist/DS_BILING_CLEANER.apk
 
       - name: Upload signed APKs
         uses: actions/upload-artifact@v4
@@ -411,6 +419,7 @@ jobs:
           path: |
             dist/DS_BILING_HP.apk
             dist/DS_BILING_TV.apk
+            dist/DS_BILING_CLEANER.apk
           if-no-files-found: error
 
 # APK release signing is intentionally blocked until the permanent GitHub Actions secrets are configured.
