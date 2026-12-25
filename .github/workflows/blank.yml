@@ -203,8 +203,6 @@ jobs:
         run: python3 patch_ds_biling_tv_auto_reconnect.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Stabilize HP-TV connection status and concurrent TV server requests
         run: python3 patch_ds_biling_stable_tv_connection.py project/DS_GAME_RENTAL_SYSTEM_V1
-      - name: Synchronize HP dashboard and Monitor TV connection labels per TV
-        run: python3 patch_ds_biling_shared_tv_connection_status.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Add standalone F&B-only cashier sales without PS rental
         run: python3 patch_ds_biling_standalone_fnb_cashier.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Fix dashboard to show actual F&B ingredient stock
