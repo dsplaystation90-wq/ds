@@ -352,6 +352,8 @@ jobs:
         run: python3 patch_ds_biling_tv_remaining_balance_display.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Show F&B order details and allow safe item deletion from bill
         run: python3 patch_ds_biling_bill_fnb_item_delete.py project/DS_GAME_RENTAL_SYSTEM_V1
+      - name: Add F&B item details and stock-restoring delete to Biling TV Reguler bills
+        run: python3 patch_ds_biling_relay_bill_fnb_detail.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Diagnose final dashboard Kotlin source
         run: sed -n '1688,1705p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
