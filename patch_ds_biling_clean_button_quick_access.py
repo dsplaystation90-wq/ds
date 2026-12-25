@@ -54,3 +54,5 @@ if s.index('box.addView(cleanButton)') > s.index('box.addView(label("PESAN UNTUK
 
 p.write_text(s,encoding="utf-8")
 print("PASS: BERSIHKAN moved to top of TV control popup as a larger dedicated row; it clears manual sleep/lock, sends WAKE then SETUP10; other controls and billing code untouched.")
+
+# Build trigger: quick-access UI patch is included as the final source transformation.
