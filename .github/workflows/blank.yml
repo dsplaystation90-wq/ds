@@ -14,8 +14,6 @@ jobs:
       - name: Extract Android source project
         run: unzip -o "DS_GAME_RENTAL_SYSTEM_TIMER_MANUAL_EDIT (1).zip" -d project
 
-      - name: Add separate DS BILING CLEANER companion APK
-        run: python3 patch_ds_biling_cleaner.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Inspect HP-TV network implementation
         run: |
@@ -311,6 +309,9 @@ jobs:
         run: python3 patch_ds_biling_change_audit_completeness.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Move BERSIHKAN to prominent staff quick action and wake TV before setup
         run: python3 patch_ds_biling_clean_button_quick_access.py project/DS_GAME_RENTAL_SYSTEM_V1
+
+      - name: Add separate DS BILING CLEANER companion APK
+        run: python3 patch_ds_biling_cleaner.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Save generated Kotlin source for diagnosis
         if: always()
