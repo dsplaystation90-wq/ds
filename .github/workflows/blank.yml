@@ -3,7 +3,7 @@ name: Build DS BILING APKs
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/ds-biling-cleaner]
 
 jobs:
   build:
