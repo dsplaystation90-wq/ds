@@ -306,6 +306,8 @@ jobs:
         run: python3 patch_ds_biling_remaining_time_audit.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Complete PS change labels, Owner deletion audit, and printable report markers
         run: python3 patch_ds_biling_change_audit_completeness.py project/DS_GAME_RENTAL_SYSTEM_V1
+      - name: Move BERSIHKAN to prominent staff quick action and wake TV before setup
+        run: python3 patch_ds_biling_clean_button_quick_access.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Save generated Kotlin source for diagnosis
         if: always()
