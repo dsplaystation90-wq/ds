@@ -64,6 +64,17 @@ if s.count(anchor) != 1:
     raise SystemExit("payCorrectLatestPsSession anchor missing or duplicated")
 s = s.replace(anchor, helper + "\n" + anchor, 1)
 
+# Use the selected room's tariff rather than silently falling back to Reguler.
+old_sig = "private fun payCorrectLatestPsSession(tv:String,minutes:Int,unit:PsUnit):Boolean"
+new_sig = "private fun payCorrectLatestPsSession(tv:String,minutes:Int,unit:PsUnit,room:Int):Boolean"
+if s.count(old_sig) != 1: raise SystemExit("PS correction signature mismatch")
+s = s.replace(old_sig,new_sig,1)
+if s.count("val rate=unit.hourlyRate") != 1: raise SystemExit("PS correction rate expression mismatch")
+s = s.replace("val rate=unit.hourlyRate","val rate=roomHourlyRate(unit,room)",1)
+old_call = "payCorrectLatestPsSession(tvName,duration,unit)"
+if s.count(old_call) != 1: raise SystemExit("Atur Waktu correction call mismatch")
+s = s.replace(old_call,"payCorrectLatestPsSession(tvName,duration,unit,room)",1)
+
 # Make the latest transaction belonging to this active TV bill editable by Owner
 # or employee; do not require its creator to equal the currently logged-in user.
 old_filter = 'a.size>=9 && a[3]==tv && a[6].equals(user,true) && (a[0].toLongOrNull()?:0L)>=bill.created-300000L'
