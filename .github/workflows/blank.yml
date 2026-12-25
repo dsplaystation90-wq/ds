@@ -348,6 +348,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Show paid amount and remaining balance in TV controls
+        run: python3 patch_ds_biling_tv_remaining_balance_display.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Diagnose final dashboard Kotlin source
         run: sed -n '1688,1705p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
 
