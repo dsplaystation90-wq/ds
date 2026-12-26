@@ -108,7 +108,7 @@ new_add = r'''    private fun relayAddTime(id:Int,remaining:Int){
                     val fixed=prefs.getInt(relayKey(id,"fixed"),0)+extraAmount
                     val planned=prefs.getInt(relayKey(id,"planned_minutes"),0)+billed
                     prefs.edit().putInt(relayKey(id,"fixed"),fixed).putInt(relayKey(id,"planned_minutes"),prefs.getInt(relayKey(id,"planned_minutes"),0)+entered).apply()
-                    Toast.makeText(this@MainActivity,"Timer bertambah "+entered+" menit • tagihan dihitung "+billed+" menit (Rp"+rupiah(extraAmount)+"),Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity,"Timer bertambah "+entered+" menit • tagihan dihitung "+billed+" menit (Rp"+rupiah(extraAmount)+")",Toast.LENGTH_LONG).show()
                     relayLoadStatus()
                 }
             }
