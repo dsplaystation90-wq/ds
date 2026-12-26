@@ -18,7 +18,9 @@ new = '''    private fun relayBill(id:Int){
         val foods=if(start>0L)fnbSales().filter{it.tv==tvKey&&it.orderId in start..end}.sortedBy{it.id}else emptyList()
         val f=foods.sumOf{it.qty*it.unitPrice}
         val box=dialogColumn()
-        box.addView(label(relayTvName(id)+" • "+mode,15f,cyan,true))
+        val savedUnit=if(activeStart>0L)(prefs.getString(relayKey(id,"unit_name"),"")?: "") else (last?.unit?: "")
+        val billTvName=savedUnit.takeIf{it.isNotBlank()}?:relayTvName(id)
+        box.addView(label(billTvName+" • "+mode,15f,cyan,true))
         if(start>0L)box.addView(label("WAKTU: "+SimpleDateFormat("dd/MM/yyyy HH:mm",Locale("id","ID")).format(Date(start))+" – "+SimpleDateFormat("HH:mm",Locale("id","ID")).format(Date(end)),11f,muted))
         box.addView(label("TOTAL TV: Rp"+rupiah(ps),15f,white,true))
         box.addView(label("RINCIAN PESANAN F&B",15f,cyan,true))
