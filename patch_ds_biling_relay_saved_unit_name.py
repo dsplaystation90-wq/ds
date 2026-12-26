@@ -18,8 +18,18 @@ elif new not in s:
 # that the live detail label is backed by the persisted transaction name too.
 if 'val billTvName=savedUnit.takeIf{it.isNotBlank()}?:relayTvName(id)' not in s:
     raise SystemExit("Saved transaction name is not used by relay bill detail")
-if 'val sale=RelaySale(end,id,mode,start,end,relayMinutes(start,end),amount,user,prefs.getString(relayKey(id,"unit_name"),"")?: "")' not in s:
-    raise SystemExit("Automatic/STOP sale persistence does not capture the selected TV name")
+# saveRelaySale is the single persistence path used by both manual STOP and
+# automatic duration expiry. Verify its actual implementation rather than an
+# obsolete inline RelaySale constructor.
+sale_start = s.find("    private fun saveRelaySale(")
+sale_end = s.find("\n    private fun ", sale_start + 1)
+if sale_start < 0 or sale_end < 0:
+    raise SystemExit("saveRelaySale persistence function not found")
+sale_block = s[sale_start:sale_end]
+if 'prefs.getString(relayKey(id,"unit_name"),"")' not in sale_block:
+    raise SystemExit("saveRelaySale does not capture the selected TV name")
+if 'it.unit.replace("|","/")' not in sale_block:
+    raise SystemExit("saveRelaySale does not persist the historical TV name")
 
 p.write_text(s, encoding="utf-8")
 print("PASS: bill detail and live receipt use the unit name saved with that session; report rows retain the historical unit name.")
