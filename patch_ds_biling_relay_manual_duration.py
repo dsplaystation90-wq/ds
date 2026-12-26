@@ -73,9 +73,9 @@ new_start = r'''    private fun relayStart(id:Int){
                 val rate=relayHourlyRate(id)
                 if(rate<=0){Toast.makeText(this@MainActivity,"Harga per jam unit PS ini belum diatur",Toast.LENGTH_LONG).show();return@setOnClickListener}
                 getButton(AlertDialog.BUTTON_POSITIVE).isEnabled=false
-                relayCommand("/api/timer/start",org.json.JSONObject().put("relay",id).put("seconds",billed*60)){
-                    prefs.edit().putLong(relayKey(id,"start"),System.currentTimeMillis()).putString(relayKey(id,"mode"),"DURASI").putInt(relayKey(id,"rate"),rate).putInt(relayKey(id,"fixed"),rate*billed/60).putInt(relayKey(id,"planned_minutes"),billed).apply()
-                    Toast.makeText(this@MainActivity,"Rental dimulai. Tagihan dihitung "+billed+" menit.",Toast.LENGTH_LONG).show()
+                relayCommand("/api/timer/start",org.json.JSONObject().put("relay",id).put("seconds",entered*60)){
+                    prefs.edit().putLong(relayKey(id,"start"),System.currentTimeMillis()).putString(relayKey(id,"mode"),"DURASI").putInt(relayKey(id,"rate"),rate).putInt(relayKey(id,"fixed"),rate*billed/60).putInt(relayKey(id,"planned_minutes"),entered).apply()
+                    Toast.makeText(this@MainActivity,"Timer berjalan "+entered+" menit. Tagihan dihitung "+billed+" menit.",Toast.LENGTH_LONG).show()
                     relayLoadStatus()
                 }
             }
@@ -103,12 +103,12 @@ new_add = r'''    private fun relayAddTime(id:Int,remaining:Int){
                 val rate=prefs.getInt(relayKey(id,"rate"),relayHourlyRate(id))
                 if(rate<=0){Toast.makeText(this@MainActivity,"Harga per jam unit PS ini belum diatur",Toast.LENGTH_LONG).show();return@setOnClickListener}
                 getButton(AlertDialog.BUTTON_POSITIVE).isEnabled=false
-                relayCommand("/api/timer/start",org.json.JSONObject().put("relay",id).put("seconds",remaining+billed*60)){
+                relayCommand("/api/timer/start",org.json.JSONObject().put("relay",id).put("seconds",remaining+entered*60)){
                     val extraAmount=rate*billed/60
                     val fixed=prefs.getInt(relayKey(id,"fixed"),0)+extraAmount
                     val planned=prefs.getInt(relayKey(id,"planned_minutes"),0)+billed
-                    prefs.edit().putInt(relayKey(id,"fixed"),fixed).putInt(relayKey(id,"planned_minutes"),planned).apply()
-                    Toast.makeText(this@MainActivity,"Tambahan "+billed+" menit • tagihan bertambah Rp"+rupiah(extraAmount),Toast.LENGTH_LONG).show()
+                    prefs.edit().putInt(relayKey(id,"fixed"),fixed).putInt(relayKey(id,"planned_minutes"),prefs.getInt(relayKey(id,"planned_minutes"),0)+entered).apply()
+                    Toast.makeText(this@MainActivity,"Timer bertambah "+entered+" menit • tagihan dihitung "+billed+" menit (Rp"+rupiah(extraAmount)+"),Toast.LENGTH_LONG).show()
                     relayLoadStatus()
                 }
             }
