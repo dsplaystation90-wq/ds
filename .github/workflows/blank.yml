@@ -360,6 +360,8 @@ jobs:
         run: python3 patch_ds_biling_relay_bill_fnb_detail.py project/DS_GAME_RENTAL_SYSTEM_V1
       - name: Use the saved TV unit name in Biling TV Reguler bill details and live receipts
         run: python3 patch_ds_biling_relay_saved_unit_name.py project/DS_GAME_RENTAL_SYSTEM_V1
+      - name: Resolve legacy Biling TV Reguler names through configured relay mapping
+        run: python3 patch_ds_biling_relay_legacy_name_fallback.py project/DS_GAME_RENTAL_SYSTEM_V1
 
       - name: Diagnose final dashboard Kotlin source
         run: sed -n '1688,1705p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
