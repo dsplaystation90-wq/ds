@@ -365,6 +365,9 @@ jobs:
       - name: Harden automatic TV lock sync and wake grace period
         run: python3 patch_ds_biling_auto_lock_sync.py project/DS_GAME_RENTAL_SYSTEM_V1
 
+      - name: Add searchable standalone F&B transaction history and receipt reprint
+        run: python3 patch_ds_biling_fnb_standalone_history.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Diagnose final dashboard Kotlin source
         run: sed -n '1688,1705p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
 
