@@ -37,7 +37,9 @@ new='''.setNegativeButton("BATAL",null).create().also{countDialog=it}.apply{
 # The first dialog chain ends before the outer callback; use the exact boundary instead.
 if old not in b:
     old='''.setNegativeButton("BATAL",null).show()
-            }.setNegativeButton("BATAL",null).show()'''
+            }.setNegativeButton("BATAL",null).create().also{countDialog=it}.apply{
+                setOnShowListener{window?.setLayout((resources.displayMetrics.widthPixels*0.96f).toInt(),(resources.displayMetrics.heightPixels*0.90f).toInt())}
+            }.show()'''
     if old not in b: raise SystemExit("Form stok: akhir dialog tidak cocok")
 b=b.replace(old,new,1)
 
