@@ -24,7 +24,7 @@ b=b.replace(
 )
 
 old1='.setNegativeButton("BATAL",null).show()'
-new1='.setNegativeButton("BATAL",null).create().apply{setOnShowListener{window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);window?.setLayout((resources.displayMetrics.widthPixels*0.96f).toInt(),(resources.displayMetrics.heightPixels*0.78f).toInt())}}.show()'
+new1='.setNegativeButton("BATAL",null).create().apply{setOnShowListener{getButton(AlertDialog.BUTTON_POSITIVE)?.apply{visibility=android.view.View.VISIBLE;isEnabled=true;text="SIMPAN & TUTUP SHIFT"};getButton(AlertDialog.BUTTON_NEGATIVE)?.visibility=android.view.View.VISIBLE;window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);window?.setLayout((resources.displayMetrics.widthPixels*0.96f).toInt(),(resources.displayMetrics.heightPixels*0.78f).toInt())}}.show()'
 old2='.setNegativeButton("KEMBALI HITUNG",null).show()'
 new2='.setNegativeButton("KEMBALI HITUNG",null).create().apply{setOnShowListener{window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);window?.setLayout((resources.displayMetrics.widthPixels*0.96f).toInt(),(resources.displayMetrics.heightPixels*0.78f).toInt())}}.show()'
 
