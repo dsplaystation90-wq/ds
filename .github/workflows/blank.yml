@@ -370,6 +370,7 @@ jobs:
 
       - name: Keep shift stock count and close buttons visible in fixed footer
         run: python3 patch_ds_biling_stock_close_fixed_footer.py project/DS_GAME_RENTAL_SYSTEM_V1
+        # Explicitly restore the positive closeout button after dialog show.
         # Dialogs are screen-height constrained; native action buttons remain fixed.
 
       - name: Diagnose final dashboard Kotlin source
