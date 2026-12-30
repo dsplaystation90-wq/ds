@@ -373,6 +373,9 @@ jobs:
         # Explicitly restore the positive closeout button after dialog show.
         # Dialogs are screen-height constrained; native action buttons remain fixed.
 
+      - name: Reapply visible shift close action after dialog layout patch
+        run: python3 patch_ds_biling_stock_close_title_action.py project/DS_GAME_RENTAL_SYSTEM_V1
+
       - name: Diagnose final dashboard Kotlin source
         run: sed -n '1688,1705p' project/DS_GAME_RENTAL_SYSTEM_V1/remote/src/main/java/id/dsgame/remote/MainActivity.kt
 
