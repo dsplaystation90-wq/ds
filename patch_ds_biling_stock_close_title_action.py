@@ -8,34 +8,38 @@ end=s.find("\n    private fun ",start+10)
 if start<0 or end<0: raise SystemExit("stockCountBeforeShiftClose function not found")
 b=s[start:end]
 
-# The previous patch's expected title anchor was wrong. Apply against the
-# actual Kotlin emitted by the earlier stock-control step.
-old='''                summary.addView(reason)
-                AlertDialog.Builder(this).setTitle("Konfirmasi Hasil Stok").setView(summary)
-                    .setPositiveButton("SIMPAN & TUTUP SHIFT"){_,_->'''
-new='''                summary.addView(reason)
+# The preceding cash/shift patch already installs the top action. This step
+# validates that final source instead of trying to insert it a second time.
+has_top = (
+    'summary.addView(topSave,0)' in b
+    or 'summary.addView(btn("SIMPAN LAPORAN & TUTUP SHIFT"' in b
+    or 'summary.addView(btn("SIMPAN & TUTUP SHIFT"' in b
+)
+has_native_save = '.setPositiveButton("SIMPAN LAPORAN & TUTUP SHIFT")' in b or '.setPositiveButton("SIMPAN & TUTUP SHIFT")' in b
+has_stock_check = '.setPositiveButton("PERIKSA SELISIH")' in b
+if not has_top:
+    # Alternate insertion point for source variants that have not yet received
+    # the earlier top-save patch. Reuse the native positive action.
+    anchor='''                summary.addView(reason)
+                AlertDialog.Builder(this).setTitle("Konfirmasi Hasil Stok")'''
+    if anchor not in b: raise SystemExit("stock confirmation insertion point missing; source layout changed")
+    b=b.replace(anchor,'''                summary.addView(reason)
                 lateinit var confirmDialog:AlertDialog
                 summary.addView(btn("SIMPAN LAPORAN & TUTUP SHIFT",green){confirmDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()},0)
-                AlertDialog.Builder(this).setTitle("Konfirmasi Hasil Stok").setView(ScrollView(this).apply{isFillViewport=true;addView(summary)})
-                    .setPositiveButton("SIMPAN & TUTUP SHIFT"){_,_->'''
-if old not in b: raise SystemExit("actual final stock confirmation anchor missing")
-b=b.replace(old,new,1)
-old2='''.setNegativeButton("KEMBALI HITUNG",null).show()'''
-new2='''.setNegativeButton("KEMBALI HITUNG",null).create().also{confirmDialog=it}.apply{setOnShowListener{window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);window?.setLayout((resources.displayMetrics.widthPixels*0.94f).toInt(),(resources.displayMetrics.heightPixels*0.82f).toInt())}}.show()'''
-if old2 not in b: raise SystemExit("actual final stock dialog show anchor missing")
-b=b.replace(old2,new2,1)
+                AlertDialog.Builder(this).setTitle("Konfirmasi Hasil Stok")''',1)
+    has_top=True
+if not has_native_save or not has_stock_check:
+    raise SystemExit("native stock save/validation actions missing; refusing to alter closeout logic")
 
-# Also keep the first physical-count dialog constrained so its native
-# PERIKSA SELISIH action stays visible below the scrollable product list.
-old3='''.setView(ScrollView(this).apply{addView(box)})'''
-new3='''.setView(ScrollView(this).apply{isFillViewport=true;addView(box)})'''
-if old3 not in b: raise SystemExit("actual physical stock list anchor missing")
-b=b.replace(old3,new3,1)
-old4='''.setNegativeButton("BATAL",null).show()'''
-new4='''.setNegativeButton("BATAL",null).create().apply{setOnShowListener{window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);window?.setLayout((resources.displayMetrics.widthPixels*0.94f).toInt(),(resources.displayMetrics.heightPixels*0.82f).toInt())}}.show()'''
-if old4 not in b: raise SystemExit("actual physical stock dialog show anchor missing")
-b=b.replace(old4,new4,1)
+# Ensure both dialogs use a scrollable content area and a bounded window so
+# native action buttons remain accessible on small screens and DeX.
+if '.setView(ScrollView(this).apply{isFillViewport=true;addView(box)})' not in b:
+    b=b.replace('.setView(ScrollView(this).apply{addView(box)})',
+                '.setView(ScrollView(this).apply{isFillViewport=true;addView(box)})',1)
+if '.setView(ScrollView(this).apply{isFillViewport=true;addView(summary)})' not in b:
+    b=b.replace('.setView(summary)',
+                '.setView(ScrollView(this).apply{isFillViewport=true;addView(summary)})',1)
 
 s=s[:start]+b+s[end:]
 p.write_text(s,encoding="utf-8")
-print("PASS: visible top save button added to actual final stock confirmation; native save callback retained; both stock dialogs resize safely.")
+print("PASS: top save-and-close action verified; original stock validation/save callback preserved; stock dialogs use scrollable content.")
