@@ -5,25 +5,37 @@ p=Path(sys.argv[1])/"remote/src/main/java/id/dsgame/remote/MainActivity.kt"
 s=p.read_text(encoding="utf-8")
 start=s.find("    private fun stockCountBeforeShiftClose(){")
 end=s.find("\n    private fun ",start+10)
-if start<0 or end<0:
-    raise SystemExit("stockCountBeforeShiftClose function not found")
+if start<0 or end<0: raise SystemExit("stockCountBeforeShiftClose function not found")
 b=s[start:end]
 
-# The preceding cash/shift patch already adds the primary save action at the
-# beginning of the final stock-confirmation content. Do not add a second
-# title-row button that depends on a dialog reference being initialized.
-if 'summary.addView(topSave,0)' not in b and 'SIMPAN LAPORAN & TUTUP SHIFT' not in b:
-    raise SystemExit("Final stock save action is missing; inspect stock closeout source")
-if 'setPositiveButton("SIMPAN LAPORAN & TUTUP SHIFT")' not in b:
-    raise SystemExit("Native save-and-close confirmation action is missing")
+# The previous patch's expected title anchor was wrong. Apply against the
+# actual Kotlin emitted by the earlier stock-control step.
+old='''                summary.addView(reason)
+                AlertDialog.Builder(this).setTitle("Konfirmasi Hasil Stok").setView(summary)
+                    .setPositiveButton("SIMPAN & TUTUP SHIFT"){_,_->'''
+new='''                summary.addView(reason)
+                lateinit var confirmDialog:AlertDialog
+                summary.addView(btn("SIMPAN LAPORAN & TUTUP SHIFT",green){confirmDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()},0)
+                AlertDialog.Builder(this).setTitle("Konfirmasi Hasil Stok").setView(ScrollView(this).apply{isFillViewport=true;addView(summary)})
+                    .setPositiveButton("SIMPAN & TUTUP SHIFT"){_,_->'''
+if old not in b: raise SystemExit("actual final stock confirmation anchor missing")
+b=b.replace(old,new,1)
+old2='''.setNegativeButton("KEMBALI HITUNG",null).show()'''
+new2='''.setNegativeButton("KEMBALI HITUNG",null).create().also{confirmDialog=it}.apply{setOnShowListener{window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);window?.setLayout((resources.displayMetrics.widthPixels*0.94f).toInt(),(resources.displayMetrics.heightPixels*0.82f).toInt())}}.show()'''
+if old2 not in b: raise SystemExit("actual final stock dialog show anchor missing")
+b=b.replace(old2,new2,1)
 
-# Keep the long stock list and result details scrollable while ensuring that
-# the explicit save action remains the first visible item in the result view.
-b=b.replace(
-    '.setView(ScrollView(this).apply{addView(summary)})',
-    '.setView(ScrollView(this).apply{isFillViewport=true;addView(summary)})',
-    1
-)
+# Also keep the first physical-count dialog constrained so its native
+# PERIKSA SELISIH action stays visible below the scrollable product list.
+old3='''.setView(ScrollView(this).apply{addView(box)})'''
+new3='''.setView(ScrollView(this).apply{isFillViewport=true;addView(box)})'''
+if old3 not in b: raise SystemExit("actual physical stock list anchor missing")
+b=b.replace(old3,new3,1)
+old4='''.setNegativeButton("BATAL",null).show()'''
+new4='''.setNegativeButton("BATAL",null).create().apply{setOnShowListener{window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);window?.setLayout((resources.displayMetrics.widthPixels*0.94f).toInt(),(resources.displayMetrics.heightPixels*0.82f).toInt())}}.show()'''
+if old4 not in b: raise SystemExit("actual physical stock dialog show anchor missing")
+b=b.replace(old4,new4,1)
+
 s=s[:start]+b+s[end:]
 p.write_text(s,encoding="utf-8")
-print("PASS: verified visible top save action and native save callback; no duplicate title action added.")
+print("PASS: visible top save button added to actual final stock confirmation; native save callback retained; both stock dialogs resize safely.")
